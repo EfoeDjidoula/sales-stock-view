@@ -83,33 +83,75 @@ const SynthesisModule = lazy(() => import("@/components/synthesis/SynthesisModul
 const WorkflowModule = lazy(() => import("@/components/workflow/WorkflowModule"));
 const HseModule = lazy(() => import("@/components/hse/HseModule"));
 const AssetsMaintenanceModule = lazy(() => import("@/components/maintenance/AssetsMaintenanceModule"));
-const TenantSettingsModule = lazy(() => import("@/components/tenant/TenantSettingsModule").then((m) => ({ default: m.TenantSettingsModule })));
+const TenantSettingsModule = lazy(() =>
+  import("@/components/tenant/TenantSettingsModule").then((m) => ({ default: m.TenantSettingsModule })),
+);
 const BiModule = lazy(() => import("@/components/bi/BiModule").then((m) => ({ default: m.BiModule })));
 const OrdersModule = lazy(() => import("@/components/orders/OrdersModule").then((m) => ({ default: m.OrdersModule })));
-const DepotageModule = lazy(() => import("@/components/depotage/DepotageModule").then((m) => ({ default: m.DepotageModule })));
+const DepotageModule = lazy(() =>
+  import("@/components/depotage/DepotageModule").then((m) => ({ default: m.DepotageModule })),
+);
 const TrucksModule = lazy(() => import("@/components/trucks/TrucksModule").then((m) => ({ default: m.TrucksModule })));
 const UsersModule = lazy(() => import("@/components/users/UsersModule").then((m) => ({ default: m.UsersModule })));
-const StockEngineModule = lazy(() => import("@/components/stock/StockEngineModule").then((m) => ({ default: m.StockEngineModule })));
-const LogisticsModule = lazy(() => import("@/components/logistics/LogisticsModule").then((m) => ({ default: m.LogisticsModule })));
-const SupplyWorkflowModule = lazy(() => import("@/components/supply/SupplyWorkflowModule").then((m) => ({ default: m.SupplyWorkflowModule })));
-const SalesClosureModule = lazy(() => import("@/components/sales/SalesClosureModule").then((m) => ({ default: m.SalesClosureModule })));
-const ReconciliationModule = lazy(() => import("@/components/reconciliation/ReconciliationModule").then((m) => ({ default: m.ReconciliationModule })));
-const FraudCenterModule = lazy(() => import("@/components/fraud/FraudCenterModule").then((m) => ({ default: m.FraudCenterModule })));
-const FuelCardsModule = lazy(() => import("@/components/fuel/FuelCardsModule").then((m) => ({ default: m.FuelCardsModule })));
-const StationManagement = lazy(() => import("@/components/stations/StationManagement").then((m) => ({ default: m.StationManagement })));
-const FiscalYearModule = lazy(() => import("@/components/fiscal/FiscalYearModule").then((m) => ({ default: m.FiscalYearModule })));
-const HistoryModule = lazy(() => import("@/components/history/HistoryModule").then((m) => ({ default: m.HistoryModule })));
-const PerequationModule = lazy(() => import("@/components/perequation/PerequationModule").then((m) => ({ default: m.PerequationModule })));
-const ClientsModule = lazy(() => import("@/components/clients/ClientsModule").then((m) => ({ default: m.ClientsModule })));
+const StockEngineModule = lazy(() =>
+  import("@/components/stock/StockEngineModule").then((m) => ({ default: m.StockEngineModule })),
+);
+const LogisticsModule = lazy(() =>
+  import("@/components/logistics/LogisticsModule").then((m) => ({ default: m.LogisticsModule })),
+);
+const SupplyWorkflowModule = lazy(() =>
+  import("@/components/supply/SupplyWorkflowModule").then((m) => ({ default: m.SupplyWorkflowModule })),
+);
+const SalesClosureModule = lazy(() =>
+  import("@/components/sales/SalesClosureModule").then((m) => ({ default: m.SalesClosureModule })),
+);
+const ReconciliationModule = lazy(() =>
+  import("@/components/reconciliation/ReconciliationModule").then((m) => ({ default: m.ReconciliationModule })),
+);
+const FraudCenterModule = lazy(() =>
+  import("@/components/fraud/FraudCenterModule").then((m) => ({ default: m.FraudCenterModule })),
+);
+const FuelCardsModule = lazy(() =>
+  import("@/components/fuel/FuelCardsModule").then((m) => ({ default: m.FuelCardsModule })),
+);
+const StationManagement = lazy(() =>
+  import("@/components/stations/StationManagement").then((m) => ({ default: m.StationManagement })),
+);
+const FiscalYearModule = lazy(() =>
+  import("@/components/fiscal/FiscalYearModule").then((m) => ({ default: m.FiscalYearModule })),
+);
+const HistoryModule = lazy(() =>
+  import("@/components/history/HistoryModule").then((m) => ({ default: m.HistoryModule })),
+);
+const PerequationModule = lazy(() =>
+  import("@/components/perequation/PerequationModule").then((m) => ({ default: m.PerequationModule })),
+);
+const ClientsModule = lazy(() =>
+  import("@/components/clients/ClientsModule").then((m) => ({ default: m.ClientsModule })),
+);
 const B2BModule = lazy(() => import("@/components/clients/B2BModule").then((m) => ({ default: m.B2BModule })));
-const SuppliersModule = lazy(() => import("@/components/suppliers/SuppliersModule").then((m) => ({ default: m.SuppliersModule })));
-const PriceStructureModule = lazy(() => import("@/components/pricing/PriceStructureModule").then((m) => ({ default: m.PriceStructureModule })));
-const ProformaModule = lazy(() => import("@/components/proforma/ProformaModule").then((m) => ({ default: m.ProformaModule })));
-const StationAnalysisModule = lazy(() => import("@/components/analysis/StationAnalysisModule").then((m) => ({ default: m.StationAnalysisModule })));
-const SupportTickets = lazy(() => import("@/components/support/SupportTickets").then((m) => ({ default: m.SupportTickets })));
+const SuppliersModule = lazy(() =>
+  import("@/components/suppliers/SuppliersModule").then((m) => ({ default: m.SuppliersModule })),
+);
+const PriceStructureModule = lazy(() =>
+  import("@/components/pricing/PriceStructureModule").then((m) => ({ default: m.PriceStructureModule })),
+);
+const ProformaModule = lazy(() =>
+  import("@/components/proforma/ProformaModule").then((m) => ({ default: m.ProformaModule })),
+);
+const StationAnalysisModule = lazy(() =>
+  import("@/components/analysis/StationAnalysisModule").then((m) => ({ default: m.StationAnalysisModule })),
+);
+const SupportTickets = lazy(() =>
+  import("@/components/support/SupportTickets").then((m) => ({ default: m.SupportTickets })),
+);
 const StockModule = lazy(() => import("@/components/dashboard/StockModule").then((m) => ({ default: m.StockModule })));
-const ExcelImportDialog = lazy(() => import("@/components/import/ExcelImportDialog").then((m) => ({ default: m.ExcelImportDialog })));
-const ExcelExportDialog = lazy(() => import("@/components/import/ExcelExportDialog").then((m) => ({ default: m.ExcelExportDialog })));
+const ExcelImportDialog = lazy(() =>
+  import("@/components/import/ExcelImportDialog").then((m) => ({ default: m.ExcelImportDialog })),
+);
+const ExcelExportDialog = lazy(() =>
+  import("@/components/import/ExcelExportDialog").then((m) => ({ default: m.ExcelExportDialog })),
+);
 
 // Define tab access by role
 const TAB_PERMISSIONS: Record<string, AppRole[]> = {
@@ -207,7 +249,15 @@ const TAB_RBAC: Record<string, string[] | null> = {
   camions: ["trucks.view"],
   stations: ["stations.view"],
   maintenance: ["maintenance.view"],
-  hse: ["hse_scores.view", "hse_inspections.view", "hse_events.view", "hse_nonconformities.view", "hse_safety.view", "hse_checklists.view", "hse_agents.view"],
+  hse: [
+    "hse_scores.view",
+    "hse_inspections.view",
+    "hse_events.view",
+    "hse_nonconformities.view",
+    "hse_safety.view",
+    "hse_checklists.view",
+    "hse_agents.view",
+  ],
   perequation: ["perequation.view"],
   structure_prix: ["price_structures.view"],
   proforma: ["proforma.view"],
@@ -288,8 +338,17 @@ const Index = () => {
   const license = useLicenseState();
   const queryClient = useQueryClient();
 
-  const { totalSales, totalSuper, totalGasoil, salesByStation, chartData, chartRawEntries, stations, isLoading, isFetching } =
-    useDashboardData(period, selectedStation?.id);
+  const {
+    totalSales,
+    totalSuper,
+    totalGasoil,
+    salesByStation,
+    chartData,
+    chartRawEntries,
+    stations,
+    isLoading,
+    isFetching,
+  } = useDashboardData(period, selectedStation?.id);
 
   // Get allowed tabs for current user
   // Onglets affichés selon les permissions RBAC réelles (Super Admin : tout).
@@ -332,7 +391,10 @@ const Index = () => {
 
   // Navigation demandée par un module (ex. Dépotages → Logistique, réception)
   useEffect(() => {
-    const onOpen = (e: Event) => { const tab = (e as CustomEvent<string>).detail; if (tab && tab in TAB_META) selectTab(tab); };
+    const onOpen = (e: Event) => {
+      const tab = (e as CustomEvent<string>).detail;
+      if (tab && tab in TAB_META) selectTab(tab);
+    };
     window.addEventListener("lumatek:open-tab", onOpen);
     return () => window.removeEventListener("lumatek:open-tab", onOpen);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -350,8 +412,7 @@ const Index = () => {
       toast({
         variant: "destructive",
         title: "Section indisponible",
-        description:
-          "Cette section n'est pas activée pour votre société / pays ou vous n'y avez pas accès.",
+        description: "Cette section n'est pas activée pour votre société / pays ou vous n'y avez pas accès.",
       });
     }
     if (allowedTabs.length > 0) setActiveTab(allowedTabs[0]);
@@ -366,7 +427,18 @@ const Index = () => {
 
   const refreshAll = async () => {
     setIsRefreshing(true);
-    for (const key of ["dashboard-entries", "dashboard-chart", "latest-jauge", "db-stations", "stock-jauges", "indexEntries", "orders", "supplies", "stations", "nav-badges"]) {
+    for (const key of [
+      "dashboard-entries",
+      "dashboard-chart",
+      "latest-jauge",
+      "db-stations",
+      "stock-jauges",
+      "indexEntries",
+      "orders",
+      "supplies",
+      "stations",
+      "nav-badges",
+    ]) {
       await queryClient.invalidateQueries({ queryKey: [key] });
     }
     setIsRefreshing(false);
@@ -379,23 +451,30 @@ const Index = () => {
       style={{ "--sidebar-width": "17.5rem" } as CSSProperties}
     >
       <div className="min-h-screen flex w-full bg-background">
-        <div className="contents md:hidden xl:contents"><AppSidebar
-          tabMeta={TAB_META}
-          canAccessTab={canAccessTab}
-          activeTab={activeTab}
-          onSelect={selectTab}
-          badges={badges}
-        /></div>
+        <div className="contents md:hidden xl:contents">
+          <AppSidebar
+            tabMeta={TAB_META}
+            canAccessTab={canAccessTab}
+            activeTab={activeTab}
+            onSelect={selectTab}
+            badges={badges}
+          />
+        </div>
 
         <div className="flex-1 min-w-0 flex flex-col">
           {/* En-tête épuré : fil d'Ariane, contexte, actions */}
           <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 md:px-6 py-2.5">
-              <SidebarTrigger className="shrink-0 h-10 w-10 md:hidden xl:inline-flex xl:h-7 xl:w-7" aria-label={t("Afficher / masquer le menu")} />
+              <SidebarTrigger
+                className="shrink-0 h-10 w-10 md:hidden xl:inline-flex xl:h-7 xl:w-7"
+                aria-label={t("Afficher / masquer le menu")}
+              />
               <div className="hidden sm:block h-6 w-px bg-border" />
               <nav aria-label="Fil d'Ariane" className="min-w-[10rem] flex-1">
                 <p className="truncate text-[11px] uppercase tracking-wider text-muted-foreground">
-                  {currentPole ? `${currentPole.number ? `${currentPole.number} · ` : ""}${t(currentPole.label)}` : brand.companyName}
+                  {currentPole
+                    ? `${currentPole.number ? `${currentPole.number} · ` : ""}${t(currentPole.label)}`
+                    : brand.companyName}
                 </p>
                 <h1 className="truncate font-display text-base md:text-lg font-semibold leading-tight">
                   {currentMeta ? t(currentMeta.label) : brand.companyName}
@@ -424,7 +503,12 @@ const Index = () => {
                 <HelpButton label="Manuel / Guide" />
                 <ThemeToggle />
                 {isPlatformAdmin && (
-                  <Button asChild variant="outline" size="sm" className="gap-2 border-primary/40 text-primary hover:text-primary">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-primary/40 text-primary hover:text-primary"
+                  >
                     <Link to="/lumatek" title="LUMATEK SaaS">
                       <ShieldAlert className="w-4 h-4" />
                       <span className="hidden lg:inline">LUMATEK SaaS</span>
@@ -458,14 +542,23 @@ const Index = () => {
                       </DropdownMenuItem>
                     )}
                     {(canEnterIndex || canExport) && <DropdownMenuSeparator />}
-                    <DropdownMenuItem className="gap-2 cursor-pointer" disabled={isRefreshing} onSelect={() => void refreshAll()}>
+                    <DropdownMenuItem
+                      className="gap-2 cursor-pointer"
+                      disabled={isRefreshing}
+                      onSelect={() => void refreshAll()}
+                    >
                       <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} /> {t("Actualiser")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative h-9 w-9" aria-label={t("Alertes en attente")}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="relative h-9 w-9"
+                      aria-label={t("Alertes en attente")}
+                    >
                       <Bell className="w-4 h-4" />
                       {alertTotal > 0 && (
                         <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold leading-4 text-center">
@@ -487,7 +580,9 @@ const Index = () => {
                           <DropdownMenuItem key={tab} className="gap-2 cursor-pointer" onSelect={() => selectTab(tab)}>
                             <Icon className="w-4 h-4" />
                             <span className="flex-1">{t(meta.label)}</span>
-                            <span className={`rounded-full px-1.5 text-[10px] font-semibold ${CRITICAL_BADGES.has(tab) ? "bg-destructive text-destructive-foreground" : "bg-primary/20 text-primary"}`}>
+                            <span
+                              className={`rounded-full px-1.5 text-[10px] font-semibold ${CRITICAL_BADGES.has(tab) ? "bg-destructive text-destructive-foreground" : "bg-primary/20 text-primary"}`}
+                            >
                               {formatBadge(n)}
                             </span>
                           </DropdownMenuItem>
@@ -499,7 +594,13 @@ const Index = () => {
                 <ProfileMenu />
               </div>
             </div>
-            <TabletPoleBar tabMeta={TAB_META} canAccessTab={canAccessTab} activeTab={activeTab} onSelect={selectTab} badges={badges} />
+            <TabletPoleBar
+              tabMeta={TAB_META}
+              canAccessTab={canAccessTab}
+              activeTab={activeTab}
+              onSelect={selectTab}
+              badges={badges}
+            />
           </header>
           <Suspense fallback={null}>
             {canEnterIndex && importOpen && <ExcelImportDialog open={importOpen} onOpenChange={setImportOpen} />}
@@ -509,300 +610,353 @@ const Index = () => {
           {/* Main Content */}
           <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 md:px-6 py-6">
             <LicenseBanner />
-            <Suspense fallback={<div className="space-y-4 py-6"><Skeleton className="h-10 w-1/3" /><Skeleton className="h-64 w-full" /></div>}>
-            <Tabs value={activeTab} onValueChange={selectTab} className="space-y-6">
-              {activeTab === "ventes" && (
-                <div className="flex justify-end">
-                  <PeriodTabs selected={period} onSelect={setPeriod} />
+            <Suspense
+              fallback={
+                <div className="space-y-4 py-6">
+                  <Skeleton className="h-10 w-1/3" />
+                  <Skeleton className="h-64 w-full" />
                 </div>
-              )}
-
-          {/* Ventes Tab */}
-          {canAccessTab("command") && (
-            <TabsContent value="command" className="animate-fade-in"><CommandCenter /></TabsContent>
-          )}
-          <TabsContent value="bi" className="animate-fade-in">{canAccessTab("bi") ? <BiModule /> : <AccessDenied onGoBack={() => setActiveTab("command")} />}</TabsContent>
-          <TabsContent value="ventes" className="space-y-6 animate-fade-in">
-            {isFetching ? (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="h-28 w-full rounded-xl" />
-                  ))}
-                </div>
-                <Skeleton className="h-[360px] w-full rounded-xl" />
-                <Skeleton className="h-[420px] w-full rounded-xl" />
-                {!selectedStation && (
-                  <div className="space-y-4">
-                    <Skeleton className="h-6 w-64" />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {[0, 1, 2, 3, 4, 5].map((i) => (
-                        <Skeleton key={i} className="h-44 w-full rounded-xl" />
-                      ))}
-                    </div>
+              }
+            >
+              <Tabs value={activeTab} onValueChange={selectTab} className="space-y-6">
+                {activeTab === "ventes" && (
+                  <div className="flex justify-end">
+                    <PeriodTabs selected={period} onSelect={setPeriod} />
                   </div>
                 )}
-              </>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <SalesCard
-                    title="Ventes totales"
-                    value={formatCurrency(totalSales)}
-                    subtitle={
-                      period === "day"
-                        ? "Aujourd'hui"
-                        : period === "week"
-                        ? "Cette semaine"
-                        : "Ce mois"
-                    }
-                    icon={<TrendingUp className="w-5 h-5" />}
-                    variant="primary"
-                  />
-                  <SalesCard
-                    title="Super"
-                    value={formatCurrency(totalSuper)}
-                    subtitle={`${totalSales > 0 ? Math.round((totalSuper / totalSales) * 100) : 0}% du total`}
-                    icon={<Fuel className="w-5 h-5" />}
-                  />
-                  <SalesCard
-                    title="Gasoil"
-                    value={formatCurrency(totalGasoil)}
-                    subtitle={`${totalSales > 0 ? Math.round((totalGasoil / totalSales) * 100) : 0}% du total`}
-                    icon={<Fuel className="w-5 h-5" />}
-                  />
-                </div>
 
-                <SalesChart chartData={chartData} />
-
-                <SalesTrendByStation rawChartEntries={chartRawEntries} stations={stations} />
-
-                {!selectedStation && (
-                  <div className="space-y-4">
-                    <h2 className="text-lg font-display font-semibold">
-                      Performance par station
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {stations.map((station) => {
-                        const stationSales = salesByStation.get(station.id);
-                        return (
-                          <StationCard
-                            key={station.id}
-                            stationId={station.id}
-                            name={station.name}
-                            location={station.location}
-                            totalSales={stationSales?.total || 0}
-                            superJauge={stationSales?.superJauge || 0}
-                            gasoilJauge={stationSales?.gasoilJauge || 0}
-                            period={period}
-                            onClick={() => setSelectedStation(station)}
-                            isSelected={selectedStation?.id === station.id}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
+                {/* Ventes Tab */}
+                {canAccessTab("command") && (
+                  <TabsContent value="command" className="animate-fade-in">
+                    <CommandCenter />
+                  </TabsContent>
                 )}
-              </>
-            )}
-          </TabsContent>
+                <TabsContent value="bi" className="animate-fade-in">
+                  {canAccessTab("bi") ? <BiModule /> : <AccessDenied onGoBack={() => setActiveTab("command")} />}
+                </TabsContent>
+                <TabsContent value="ventes" className="space-y-6 animate-fade-in">
+                  {isFetching ? (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {[0, 1, 2].map((i) => (
+                          <Skeleton key={i} className="h-28 w-full rounded-xl" />
+                        ))}
+                      </div>
+                      <Skeleton className="h-[360px] w-full rounded-xl" />
+                      <Skeleton className="h-[420px] w-full rounded-xl" />
+                      {!selectedStation && (
+                        <div className="space-y-4">
+                          <Skeleton className="h-6 w-64" />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {[0, 1, 2, 3, 4, 5].map((i) => (
+                              <Skeleton key={i} className="h-44 w-full rounded-xl" />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <SalesCard
+                          title="Ventes totales"
+                          value={formatCurrency(totalSales)}
+                          subtitle={period === "day" ? "Aujourd'hui" : period === "week" ? "Cette semaine" : "Ce mois"}
+                          icon={<TrendingUp className="w-5 h-5" />}
+                          variant="primary"
+                        />
+                        <SalesCard
+                          title="Super"
+                          value={formatCurrency(totalSuper)}
+                          subtitle={`${totalSales > 0 ? Math.round((totalSuper / totalSales) * 100) : 0}% du total`}
+                          icon={<Fuel className="w-5 h-5" />}
+                        />
+                        <SalesCard
+                          title="Gasoil"
+                          value={formatCurrency(totalGasoil)}
+                          subtitle={`${totalSales > 0 ? Math.round((totalGasoil / totalSales) * 100) : 0}% du total`}
+                          icon={<Fuel className="w-5 h-5" />}
+                        />
+                      </div>
 
-          <TabsContent value="anti_fraude" className="animate-fade-in">
-            {canAccessTab("anti_fraude") ? <FraudCenterModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="reconciliation" className="animate-fade-in">
-            {canAccessTab("reconciliation") ? <ReconciliationModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="ventes_cloture" className="animate-fade-in">
-            {canAccessTab("ventes_cloture") ? <SalesClosureModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="moteur_stock" className="animate-fade-in">
-            {canAccessTab("moteur_stock") ? <StockEngineModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                      <SalesChart chartData={chartData} />
 
-          {/* Stock Tab */}
-          <TabsContent value="stock" className="animate-fade-in">
-            {canAccessTab("stock") ? (
-              <StockModule stationId={selectedStation?.id} />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
-            )}
-          </TabsContent>
+                      <SalesTrendByStation rawChartEntries={chartRawEntries} stations={stations} />
 
-          {/* Historique Tab */}
-          <TabsContent value="historique" className="animate-fade-in">
-            {canAccessTab("historique") ? (
-              <HistoryModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
-            )}
-          </TabsContent>
+                      {!selectedStation && (
+                        <div className="space-y-4">
+                          <h2 className="text-lg font-display font-semibold">Performance par station</h2>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {stations.map((station) => {
+                              const stationSales = salesByStation.get(station.id);
+                              return (
+                                <StationCard
+                                  key={station.id}
+                                  stationId={station.id}
+                                  name={station.name}
+                                  location={station.location}
+                                  totalSales={stationSales?.total || 0}
+                                  superJauge={stationSales?.superJauge || 0}
+                                  gasoilJauge={stationSales?.gasoilJauge || 0}
+                                  period={period}
+                                  onClick={() => setSelectedStation(station)}
+                                  isSelected={selectedStation?.id === station.id}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </TabsContent>
 
-          {/* Commandes Tab */}
-          <TabsContent value="commandes" className="animate-fade-in">
-            {canAccessTab("commandes") ? (
-              <OrdersModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="anti_fraude" className="animate-fade-in">
+                  {canAccessTab("anti_fraude") ? (
+                    <FraudCenterModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="reconciliation" className="animate-fade-in">
+                  {canAccessTab("reconciliation") ? (
+                    <ReconciliationModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="ventes_cloture" className="animate-fade-in">
+                  {canAccessTab("ventes_cloture") ? (
+                    <SalesClosureModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="moteur_stock" className="animate-fade-in">
+                  {canAccessTab("moteur_stock") ? (
+                    <StockEngineModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="chaine_appro" className="animate-fade-in">
-            {canAccessTab("chaine_appro") ? <SupplyWorkflowModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                {/* Stock Tab */}
+                <TabsContent value="stock" className="animate-fade-in">
+                  {canAccessTab("stock") ? (
+                    <StockModule stationId={selectedStation?.id} />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="maintenance" className="animate-fade-in">
-            {canAccessTab("maintenance") ? <AssetsMaintenanceModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="workflows" className="animate-fade-in">
-            {canAccessTab("workflows") ? <WorkflowModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="hse" className="animate-fade-in">
-            {canAccessTab("hse") ? <HseModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
-          <TabsContent value="logistique_avancee" className="animate-fade-in">
-            {/* Le gérant (Dépotages seul) n'y accède que pour le volet 5, via « Saisir une réception » */}
-            {canAccessTab("logistique_avancee") || canAccessTab("depotage") ? <LogisticsModule dischargesOnly={!canAccessTab("logistique_avancee")} /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                {/* Historique Tab */}
+                <TabsContent value="historique" className="animate-fade-in">
+                  {canAccessTab("historique") ? (
+                    <HistoryModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="depotage_compartiment" className="animate-fade-in">
-            {canAccessTab("depotage_compartiment") ? <LogisticsModule dischargesOnly /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                {/* Commandes Tab */}
+                <TabsContent value="commandes" className="animate-fade-in">
+                  {canAccessTab("commandes") ? (
+                    <OrdersModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          {/* Dépotages Tab */}
-          <TabsContent value="depotage" className="animate-fade-in">
-            {canAccessTab("depotage") ? (
-              <DepotageModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="chaine_appro" className="animate-fade-in">
+                  {canAccessTab("chaine_appro") ? (
+                    <SupplyWorkflowModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          {/* Camions Tab */}
-          <TabsContent value="camions" className="animate-fade-in">
-            {canAccessTab("camions") ? (
-              <TrucksModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="maintenance" className="animate-fade-in">
+                  {canAccessTab("maintenance") ? (
+                    <AssetsMaintenanceModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="workflows" className="animate-fade-in">
+                  {canAccessTab("workflows") ? (
+                    <WorkflowModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="hse" className="animate-fade-in">
+                  {canAccessTab("hse") ? (
+                    <HseModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="logistique_avancee" className="animate-fade-in">
+                  {/* Le gérant (Dépotages seul) n'y accède que pour le volet 5, via « Saisir une réception » */}
+                  {canAccessTab("logistique_avancee") || canAccessTab("depotage") ? (
+                    <LogisticsModule dischargesOnly={!canAccessTab("logistique_avancee")} />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="clients" className="animate-fade-in">
-            {canAccessTab("clients") ? (
-              <ClientsModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="depotage_compartiment" className="animate-fade-in">
+                  {canAccessTab("depotage_compartiment") ? (
+                    <LogisticsModule dischargesOnly />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="fuel_cards" className="animate-fade-in">
-            {canAccessTab("fuel_cards") ? <FuelCardsModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                {/* Dépotages Tab */}
+                <TabsContent value="depotage" className="animate-fade-in">
+                  {canAccessTab("depotage") ? (
+                    <DepotageModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="b2b" className="animate-fade-in">
-            {canAccessTab("b2b") ? <B2BModule /> : <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />}
-          </TabsContent>
+                {/* Camions Tab */}
+                <TabsContent value="camions" className="animate-fade-in">
+                  {canAccessTab("camions") ? (
+                    <TrucksModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="fournisseurs" className="animate-fade-in">
-            {canAccessTab("fournisseurs") ? (
-              <SuppliersModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="clients" className="animate-fade-in">
+                  {canAccessTab("clients") ? (
+                    <ClientsModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
+                <TabsContent value="fuel_cards" className="animate-fade-in">
+                  {canAccessTab("fuel_cards") ? (
+                    <FuelCardsModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
+                <TabsContent value="b2b" className="animate-fade-in">
+                  {canAccessTab("b2b") ? (
+                    <B2BModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
+                <TabsContent value="fournisseurs" className="animate-fade-in">
+                  {canAccessTab("fournisseurs") ? (
+                    <SuppliersModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
+                {/* Péréquation Tab */}
+                <TabsContent value="perequation" className="animate-fade-in">
+                  {canAccessTab("perequation") ? (
+                    <PerequationModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
+                {/* Stations Tab */}
+                <TabsContent value="stations" className="animate-fade-in">
+                  {canAccessTab("stations") ? (
+                    <StationManagement isAdmin={currentUserRole === "admin"} />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
+                  )}
+                </TabsContent>
 
+                {/* Structure de prix Tab */}
+                <TabsContent value="structure_prix" className="animate-fade-in">
+                  {canAccessTab("structure_prix") ? (
+                    <PriceStructureModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          {/* Péréquation Tab */}
-          <TabsContent value="perequation" className="animate-fade-in">
-            {canAccessTab("perequation") ? (
-              <PerequationModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="support" className="animate-fade-in">
+                  <SupportTickets mode="client" />
+                </TabsContent>
 
-          {/* Stations Tab */}
-          <TabsContent value="stations" className="animate-fade-in">
-            {canAccessTab("stations") ? (
-              <StationManagement isAdmin={currentUserRole === "admin"} />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
-            )}
-          </TabsContent>
+                {/* Analyse IA Tab */}
+                <TabsContent value="analyse_ia" className="animate-fade-in">
+                  {canAccessTab("analyse_ia") ? (
+                    <StationAnalysisModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          {/* Structure de prix Tab */}
-          <TabsContent value="structure_prix" className="animate-fade-in">
-            {canAccessTab("structure_prix") ? (
-              <PriceStructureModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                <TabsContent value="rapports" className="animate-fade-in">
+                  {canAccessTab("rapports") ? (
+                    <PeriodicReportsModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="etats_synthese" className="animate-fade-in">
+                  {canAccessTab("etats_synthese") ? (
+                    <SynthesisModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
+                <TabsContent value="suite_pro" className="animate-fade-in">
+                  {canAccessTab("suite_pro") ? (
+                    <ProSuiteModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="support" className="animate-fade-in">
-            <SupportTickets mode="client" />
-          </TabsContent>
+                {/* Proforma Tab */}
+                <TabsContent value="proforma" className="animate-fade-in">
+                  {canAccessTab("proforma") ? (
+                    <ProformaModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          {/* Analyse IA Tab */}
-          <TabsContent value="analyse_ia" className="animate-fade-in">
-            {canAccessTab("analyse_ia") ? (
-              <StationAnalysisModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
+                {/* Exercices Tab */}
+                <TabsContent value="exercices" className="animate-fade-in">
+                  {canAccessTab("exercices") ? (
+                    <FiscalYearModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
 
-          <TabsContent value="rapports" className="animate-fade-in">
-            {canAccessTab("rapports") ? <PeriodicReportsModule /> : <AccessDenied onGoBack={() => setActiveTab("ventes")} />}
-          </TabsContent>
-          <TabsContent value="etats_synthese" className="animate-fade-in">
-            {canAccessTab("etats_synthese") ? <SynthesisModule /> : <AccessDenied onGoBack={() => setActiveTab("ventes")} />}
-          </TabsContent>
-          <TabsContent value="suite_pro" className="animate-fade-in">
-            {canAccessTab("suite_pro") ? <ProSuiteModule /> : <AccessDenied onGoBack={() => setActiveTab("ventes")} />}
-          </TabsContent>
+                {/* Gestion des droits Tab */}
+                <TabsContent value="droits" className="animate-fade-in">
+                  {canAccessTab("droits") ? <UsersModule /> : <AccessDenied onGoBack={() => setActiveTab("ventes")} />}
+                </TabsContent>
 
-          {/* Proforma Tab */}
-          <TabsContent value="proforma" className="animate-fade-in">
-            {canAccessTab("proforma") ? (
-              <ProformaModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
-
-          {/* Exercices Tab */}
-          <TabsContent value="exercices" className="animate-fade-in">
-            {canAccessTab("exercices") ? (
-              <FiscalYearModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
-
-          {/* Gestion des droits Tab */}
-          <TabsContent value="droits" className="animate-fade-in">
-            {canAccessTab("droits") ? (
-              <UsersModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
-
-          {/* Paramètres client (tenant) Tab */}
-          <TabsContent value="societe" className="animate-fade-in">
-            {canAccessTab("societe") ? (
-              <TenantSettingsModule />
-            ) : (
-              <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-            )}
-          </TabsContent>
-        </Tabs>
+                {/* Paramètres client (tenant) Tab */}
+                <TabsContent value="societe" className="animate-fade-in">
+                  {canAccessTab("societe") ? (
+                    <TenantSettingsModule />
+                  ) : (
+                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
+                  )}
+                </TabsContent>
+              </Tabs>
             </Suspense>
           </main>
 
