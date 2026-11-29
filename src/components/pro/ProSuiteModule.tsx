@@ -128,7 +128,7 @@ export default function ProSuiteModule() {
         </div>
       </div>
 
-      <Tabs defaultValue="regl">
+      <Tabs defaultValue="regl" permissionMap={{ ecmr: "ecmr.view" }}>
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="regl"><FileText className="h-4 w-4 mr-1" />1. États réglementaires</TabsTrigger>
           <TabsTrigger value="compta"><BookOpen className="h-4 w-4 mr-1" />2. Passerelle comptable</TabsTrigger>

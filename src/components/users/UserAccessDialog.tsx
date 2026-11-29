@@ -41,9 +41,7 @@ export const UserAccessDialog = ({ open, onOpenChange, targetUser, onToggleActiv
     roles,
     getUserRoleId,
     getUserCountryIds,
-    setUserRole,
-    setUserCountries,
-    setUserStations,
+    setUserAccess,
   } = useRbac();
 
   const [roleId, setRoleId] = useState<string>("");
@@ -84,11 +82,11 @@ export const UserAccessDialog = ({ open, onOpenChange, targetUser, onToggleActiv
 
   const handleSave = async () => {
     if (!targetUser) return;
+    if (!roleId) return toast.error("Choisissez un profil métier");
+    if (!countryIds.length) return toast.error("Choisissez au moins un pays autorisé");
     setSaving(true);
     try {
-      await setUserRole(targetUser.id, roleId || null);
-      await setUserCountries(targetUser.id, countryIds);
-      await setUserStations(targetUser.id, stationIds);
+      await setUserAccess(targetUser.id, roleId, countryIds, stationIds);
       if (onToggleActive && isActive !== targetUser.is_active) {
         await onToggleActive(targetUser.id, isActive);
       }

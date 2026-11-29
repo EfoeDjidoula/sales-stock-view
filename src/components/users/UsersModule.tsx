@@ -441,7 +441,7 @@ export const UsersModule = () => {
                               >
                                 {u.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
                               </Button>
-                              {u.role && (
+                              {u.role && can("users.administer") && (
                                 <Button
                                   variant="ghost"
                                   size="sm"

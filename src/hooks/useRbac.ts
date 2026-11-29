@@ -23,6 +23,7 @@ export interface RbacPermission {
   screen_label?: string | null;
   group_label?: string;
   prerequisites?: string[];
+  help_text?: string | null;
 }
 
 export interface RbacAssignment {
@@ -201,33 +202,13 @@ export const useRbac = () => {
     return true;
   };
 
-  /** Active / désactive une permission sur un rôle de la société. */
-  const toggleRolePermission = async (
-    roleId: string,
-    permissionId: string,
-    enabled: boolean
-  ) => {
-    try {
-      if (enabled) {
-        const { error } = await supabase
-          .from("role_permissions")
-          .insert({ role_id: roleId, permission_id: permissionId });
-        if (error && error.code !== "23505") throw error;
-      } else {
-        const { error } = await supabase
-          .from("role_permissions")
-          .delete()
-          .eq("role_id", roleId)
-          .eq("permission_id", permissionId);
-        if (error) throw error;
-      }
-      invalidate();
-    } catch (e) {
-      console.error(e);
-      toast.error("Modification impossible", {
-        description: "Vous ne pouvez modifier que les rôles de votre société.",
-      });
-    }
+  const setUserAccess = async (userId: string, roleId: string, countries: string[], stations: string[]) => {
+    const { error } = await supabase.rpc("rbac_save_user_access", {
+      _user: userId, _role: roleId, _countries: countries, _stations: stations,
+    });
+    if (error) { toast.error(error.message); throw error; }
+    invalidate();
+    queryClient.invalidateQueries({ queryKey: ["station-assignments"] });
   };
 
   /** Copie un rôle fourni d'origine dans la société pour pouvoir l'adapter. */
@@ -362,8 +343,8 @@ export const useRbac = () => {
       rolesQuery.isLoading ||
       permissionsQuery.isLoading ||
       rolePermissionsQuery.isLoading,
-    toggleRolePermission,
     saveRolePermissions,
+    setUserAccess,
     duplicateRole,
     createRole,
     deleteRole,

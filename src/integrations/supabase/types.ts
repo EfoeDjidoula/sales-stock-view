@@ -6708,6 +6708,7 @@ export type Database = {
           code: string
           created_at: string
           group_label: string
+          help_text: string | null
           id: string
           label: string
           module: string
@@ -6719,6 +6720,7 @@ export type Database = {
           code: string
           created_at?: string
           group_label?: string
+          help_text?: string | null
           id?: string
           label: string
           module: string
@@ -6730,6 +6732,7 @@ export type Database = {
           code?: string
           created_at?: string
           group_label?: string
+          help_text?: string | null
           id?: string
           label?: string
           module?: string
@@ -9836,6 +9839,15 @@ export type Database = {
       }
       rbac_save_role_permissions: {
         Args: { _permission_ids: string[]; _role: string }
+        Returns: undefined
+      }
+      rbac_save_user_access: {
+        Args: {
+          _countries: string[]
+          _role: string
+          _stations: string[]
+          _user: string
+        }
         Returns: undefined
       }
       recon_classify: {

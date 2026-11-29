@@ -1,1 +1,2 @@
 - Business roles: user create/edit pick an RBAC role; legacy user_roles derived via src/lib/businessRoles.ts; why: one role choice.
+- Granular permissions are database metadata; save profiles and user access via atomic authorized RPCs, paginate role_permissions, and never fall back to legacy roles for empty rights; why: unchecked rights must be withdrawn without partial saves or truncated catalogues.

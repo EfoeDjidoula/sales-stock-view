@@ -764,6 +764,20 @@
       "when": 1795869669753,
       "tag": "0108_permission_guards_finalize",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795914200559,
+      "tag": "0109_granular_permission_read_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795914240316,
+      "tag": "0110_atomic_user_access_permissions",
+      "breakpoints": true
     }
   ]
 }

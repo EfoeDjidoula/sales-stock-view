@@ -9,7 +9,8 @@ export type PermissionAction =
   | "validate"
   | "delete"
   | "export"
-  | "administer";
+  | "administer"
+  | "manage";
 
 /**
  * Permissions effectives de l'utilisateur connecté (via ses rôles).
@@ -21,20 +22,22 @@ export const usePermissions = () => {
   const query = useQuery({
     queryKey: ["my-permissions", user?.id],
     queryFn: async () => {
+      if (!user) return new Set<string>();
       const { data, error } = await supabase.rpc("get_user_permissions", {
-        _user_id: user!.id,
+        _user_id: user.id,
       });
       if (error) throw error;
       return new Set(((data || []) as { code: string }[]).map((r) => r.code));
     },
     enabled: !!user?.id,
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
   // Garde-fou : un cache restauré pourrait rendre autre chose qu'un Set.
   const raw = query.data as unknown;
   const codes: Set<string> =
-    raw instanceof Set ? (raw as Set<string>) : new Set(Array.isArray(raw) ? (raw as string[]) : []);
+    user && raw instanceof Set ? (raw as Set<string>) : new Set(user && Array.isArray(raw) ? (raw as string[]) : []);
 
   /** `can("clients", "create")` ou `can("clients.create")` */
   const can = (module: string, action?: PermissionAction) =>
