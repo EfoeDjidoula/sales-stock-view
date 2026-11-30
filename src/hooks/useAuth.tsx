@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from "react";
+import { useState, useEffect, createContext, useContext, ReactNode, type Context } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { User, Session } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
@@ -29,7 +29,10 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// Kept on globalThis so a hot reload of this file reuses the same context
+// instead of orphaning consumers from the already-mounted provider.
+const authContextStore = globalThis as typeof globalThis & { __lumatekAuthContext?: Context<AuthContextType | undefined> };
+const AuthContext = (authContextStore.__lumatekAuthContext ??= createContext<AuthContextType | undefined>(undefined));
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
