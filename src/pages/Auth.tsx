@@ -129,7 +129,7 @@ const Auth = () => {
         </Button>
       )}
       <div className={`w-full max-w-md space-y-6 transition-opacity duration-700 ${showSplash && !splashLeaving ? "opacity-0" : "opacity-100"}`}>
-        <div className="flex justify-end"><LanguageSwitcher /></div>
+        <div className="flex items-center justify-end gap-2"><DemoAccess /><LanguageSwitcher /></div>
         {/* Logo */}
         <div className="flex flex-col items-center gap-4">
           <ClientLogo workspace={params.get("tenant")} />
@@ -223,8 +223,6 @@ const Auth = () => {
             </form>
           </CardContent>
         </Card>
-
-        <DemoAccess />
 
         {/* Footer */}
         <p className="text-center text-xs text-muted-foreground">
