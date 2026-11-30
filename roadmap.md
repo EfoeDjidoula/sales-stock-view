@@ -88,3 +88,4 @@
 - [x] Régulariser les stocks initiaux et ventes validées absents du registre, sans doublon.
 - [x] Recalculer les écarts d'inventaire à la date du comptage et aligner les réconciliations sur la même ouverture.
 - [x] Tester les formules et vérifier les niveaux après régularisation.
+- [x] Adapter le lettrage officiel LUMATEK et le logo contextuel de l’accueil ; espaces YATT/LUMATEK et accueil neutre vérifiés sur téléphone et ordinateur, thèmes clair/sombre, 9 tests réussis, lecture publique limitée au nom/logo.

@@ -813,6 +813,13 @@
       "when": 1796049612471,
       "tag": "0115_security_revocation_and_rbac_escalation",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796051124876,
+      "tag": "0116_login_public_branding_lookup",
+      "breakpoints": true
     }
   ]
 }

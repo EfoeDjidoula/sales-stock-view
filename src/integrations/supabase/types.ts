@@ -9730,6 +9730,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      login_branding: {
+        Args: { _tenant_id: string }
+        Returns: {
+          logo_url: string
+          name: string
+        }[]
+      }
       logistics_bl_action: {
         Args: { _action: string; _data?: Json; _id: string }
         Returns: Json

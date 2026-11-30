@@ -19,6 +19,7 @@ import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 import { supabase } from "@/integrations/supabase/client";
 import { isCaptchaRequired } from "@/lib/captcha";
 import { DemoAccess } from "@/components/demo/DemoAccess";
+import { WelcomeBranding } from "@/components/auth/WelcomeBranding";
 
 const CAPTCHA_ON = isCaptchaRequired();
 
@@ -117,18 +118,15 @@ const Auth = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       {showSplash && (
-        <div
-          role="button"
-          tabIndex={0}
+        <Button
+          variant="ghost"
           aria-label="Entrer"
           onClick={enter}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && enter()}
-          className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center gap-6 bg-background px-6 text-center transition-opacity duration-700 ${splashLeaving ? "opacity-0" : "opacity-100 animate-fade-in"}`}
+          className={`fixed inset-0 z-50 flex h-full w-full cursor-pointer flex-col items-center justify-center gap-8 whitespace-normal rounded-none bg-background px-6 py-10 text-center hover:bg-background hover:text-foreground motion-reduce:transition-none transition-opacity duration-700 ${splashLeaving ? "opacity-0" : "opacity-100 animate-fade-in motion-reduce:animate-none"}`}
         >
-          <img src="/email/lumatek-logo.png" alt="LUMATEK TECHNOLOGY" className="h-24 w-24 object-contain" />
-          <h1 className="font-display text-3xl font-bold tracking-wide text-primary sm:text-5xl">LUMATEK TECHNOLOGY</h1>
+          <WelcomeBranding workspace={params.get("tenant")} />
           <p className="max-w-xl text-lg font-bold italic text-muted-foreground sm:text-xl">Committed To a Data Driven Decision Making.</p>
-        </div>
+        </Button>
       )}
       <div className={`w-full max-w-md space-y-6 transition-opacity duration-700 ${showSplash && !splashLeaving ? "opacity-0" : "opacity-100"}`}>
         <div className="flex justify-end"><LanguageSwitcher /></div>
