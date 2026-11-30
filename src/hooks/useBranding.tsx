@@ -74,10 +74,16 @@ export const BrandingProvider = ({ children }: { children: React.ReactNode }) =>
   useEffect(() => {
     setActiveBrand(brand);
     void preloadLetterheadLogo(brand.logoUrl);
-    applyColor("--primary", brand.primaryColor);
-    applyColor("--ring", brand.primaryColor);
-    applyColor("--sidebar-primary", brand.primaryColor);
-    applyColor("--accent", brand.secondaryColor);
+    // Sans couleur propre à la société, la palette CSS (claire/sombre) s'applique.
+    const ownPrimary = brand.primaryColor !== DEFAULT_BRAND.primaryColor ? brand.primaryColor : null;
+    const ownAccent = brand.secondaryColor !== DEFAULT_BRAND.secondaryColor ? brand.secondaryColor : null;
+    applyColor("--primary", ownPrimary);
+    applyColor("--ring", ownPrimary);
+    applyColor("--sidebar-primary", ownPrimary);
+    applyColor("--sidebar-ring", ownPrimary);
+    applyColor("--chart-1", ownPrimary);
+    applyColor("--accent", ownAccent);
+    applyColor("--chart-4", ownAccent);
     applyFavicon(brand.faviconUrl);
     document.title = brand.appTitle || `${brand.companyName} — Gestion des stations`;
     const desc = document.querySelector<HTMLMetaElement>("meta[name='description']");

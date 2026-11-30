@@ -5,24 +5,24 @@
 @tailwind utilities;
 
 /* Design System white label - couleurs surchargées par société
-   Palette: Deep slate backgrounds with amber/orange energy accents
+   Palette par défaut LUMATEK (bleu / vert) ; chaque société la remplace par les couleurs de son logo
 */
 
 @layer base {
   :root {
-    --background: 40 33% 97%;
+    --background: 210 33% 98%;
     --foreground: 222 47% 13%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 13%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 13%;
-    --primary: 32 95% 44%;
+    --primary: 212 100% 36%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 35 25% 91%;
+    --secondary: 214 32% 92%;
     --secondary-foreground: 222 47% 15%;
-    --muted: 35 20% 92%;
+    --muted: 214 28% 93%;
     --muted-foreground: 222 30% 18%;
-    --accent: 25 90% 48%;
+    --accent: 87 80% 36%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
@@ -43,26 +43,26 @@
     --super-foreground: 0 0% 100%;
     --gasoil: 217 80% 46%;
     --gasoil-foreground: 0 0% 100%;
-    --border: 30 15% 84%;
-    --input: 30 15% 80%;
-    --ring: 32 95% 44%;
+    --border: 214 24% 85%;
+    --input: 214 22% 80%;
+    --ring: 212 100% 36%;
     --radius: 0.75rem;
-    --sidebar-background: 36 30% 94%;
+    --sidebar-background: 214 40% 95%;
     --sidebar-foreground: 222 47% 15%;
-    --sidebar-primary: 32 95% 44%;
+    --sidebar-primary: 212 100% 36%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 35 30% 88%;
+    --sidebar-accent: 214 40% 89%;
     --sidebar-accent-foreground: 222 47% 13%;
-    --sidebar-border: 30 15% 84%;
-    --sidebar-ring: 32 95% 44%;
-    --chart-1: 32 95% 44%;
+    --sidebar-border: 214 24% 85%;
+    --sidebar-ring: 212 100% 36%;
+    --chart-1: 212 100% 36%;
     --chart-2: 217 80% 46%;
     --chart-3: 142 64% 32%;
-    --chart-4: 25 90% 48%;
+    --chart-4: 87 80% 36%;
     --chart-5: 280 55% 50%;
-    --gradient-primary: linear-gradient(135deg, hsl(32 95% 44%) 0%, hsl(25 90% 48%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(36 30% 97%) 100%);
-    --gradient-glow: radial-gradient(ellipse at center, hsl(32 95% 44% / 0.12) 0%, transparent 70%);
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(214 40% 97%) 100%);
+    --gradient-glow: radial-gradient(ellipse at center, hsl(var(--primary) / 0.14) 0%, transparent 70%);
   }
 
   .dark {
@@ -79,8 +79,8 @@
     --popover-foreground: 210 40% 98%;
 
     /* Primary - Amber/Orange energy color */
-    --primary: 38 92% 50%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 211 90% 54%;
+    --primary-foreground: 0 0% 100%;
 
     /* Secondary - Muted slate */
     --secondary: 217 33% 20%;
@@ -91,7 +91,7 @@
     --muted-foreground: 215 20% 65%;
 
     /* Accent - Orange glow */
-    --accent: 25 95% 53%;
+    --accent: 87 70% 45%;
     --accent-foreground: 222 47% 11%;
 
     /* Destructive - Red alert */
@@ -119,31 +119,31 @@
     /* Borders and inputs */
     --border: 217 33% 25%;
     --input: 217 33% 25%;
-    --ring: 38 92% 50%;
+    --ring: 211 90% 54%;
 
     --radius: 0.75rem;
 
     /* Sidebar */
     --sidebar-background: 222 47% 9%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 38 92% 50%;
-    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-primary: 211 90% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 217 33% 17%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217 33% 20%;
-    --sidebar-ring: 38 92% 50%;
+    --sidebar-ring: 211 90% 54%;
 
     /* Chart colors */
-    --chart-1: 38 92% 50%;
+    --chart-1: 211 90% 54%;
     --chart-2: 217 91% 60%;
     --chart-3: 142 71% 45%;
-    --chart-4: 25 95% 53%;
+    --chart-4: 87 70% 45%;
     --chart-5: 280 65% 60%;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(38 92% 50%) 0%, hsl(25 95% 53%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
     --gradient-card: linear-gradient(180deg, hsl(217 33% 17%) 0%, hsl(217 33% 13%) 100%);
-    --gradient-glow: radial-gradient(ellipse at center, hsl(38 92% 50% / 0.15) 0%, transparent 70%);
+    --gradient-glow: radial-gradient(ellipse at center, hsl(var(--primary) / 0.14) 0%, transparent 70%);
   }
 }
 
