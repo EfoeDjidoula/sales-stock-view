@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode, type Context } from "react";
 import { logAudit } from "@/lib/audit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -36,7 +36,9 @@ interface CountryContextType {
   setCountryId: (id: string) => void;
 }
 
-const CountryContext = createContext<CountryContextType | undefined>(undefined);
+// Kept on globalThis so a hot reload reuses the context of the mounted provider.
+const countryContextStore = globalThis as typeof globalThis & { __lumatekCountryContext?: Context<CountryContextType | undefined> };
+const CountryContext = (countryContextStore.__lumatekCountryContext ??= createContext<CountryContextType | undefined>(undefined));
 
 export const CountryProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode, type Context } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,7 +45,9 @@ interface TenantContextType {
   refetchTenants: () => void;
 }
 
-const TenantContext = createContext<TenantContextType | undefined>(undefined);
+// Kept on globalThis so a hot reload reuses the context of the mounted provider.
+const tenantContextStore = globalThis as typeof globalThis & { __lumatekTenantContext?: Context<TenantContextType | undefined> };
+const TenantContext = (tenantContextStore.__lumatekTenantContext ??= createContext<TenantContextType | undefined>(undefined));
 
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
