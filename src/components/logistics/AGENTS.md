@@ -18,3 +18,4 @@
 - Purchase order edit/delete: depot_po_edit (supplies.validate) updates or deletes a pro-forma/PO only while no lifting order references it and nothing is lifted; edits log a PO event, deletes go to audit_logs; why: an allocated PO stays frozen.
 - Client visibility: clients SELECT is permission-based (clients/b2b/lifting_orders/transport/supplies/delivery_notes .view) within tenant+country, never creator- or legacy-role-based; BE destination lists show active clients only; why: logistics must pick B2B sites created by colleagues.
 - Discharge capacity: logistics_discharge checks tank capacity on the physical after-gauge and sets lumatek.discharge_gauge so stock_movement_before skips the theoretical-balance capacity check for that entry only; why: pending index sales must not block a physically verified discharge.
+- Compartment removal: only via logistics_compartment_remove (fleet.edit, scope, never used in a trip load); why: loaded compartments stay traceable.

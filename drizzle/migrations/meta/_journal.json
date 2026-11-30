@@ -792,6 +792,13 @@
       "when": 1796036645325,
       "tag": "0112_discharge_capacity_by_gauge",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796041363945,
+      "tag": "0113_fleet_compartment_remove",
+      "breakpoints": true
     }
   ]
 }

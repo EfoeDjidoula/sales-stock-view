@@ -9743,6 +9743,10 @@ export type Database = {
         Returns: Json
       }
       logistics_bl_received: { Args: { _note: string }; Returns: Json }
+      logistics_compartment_remove: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       logistics_confirm_site: {
         Args: { _lines: Json; _note?: string; _trip: string }
         Returns: number

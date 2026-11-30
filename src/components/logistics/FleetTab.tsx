@@ -74,8 +74,6 @@ export const FleetTab = ({ d, canWrite, L, tenantId, countryId, onSaved }: Props
     const cap = Number(form.capacity_litres) || 0;
     if (!form.registration?.trim()) return toast.error(L("Immatriculation obligatoire", "Registration required"));
     if (tractor && !form.trailer_registration?.trim()) return toast.error(L("Immatriculation de la citerne / remorque obligatoire", "Trailer registration required"));
-    const existing = Number(form.orig_count) || 0;
-    if (rows.length < existing) return toast.error(L(`Ce véhicule a déjà ${existing} compartiments : on ne peut pas en retirer (traçabilité des chargements).`, `This vehicle already has ${existing} compartments and they cannot be removed.`));
     const errs = compartmentErrors(rows, cap);
     if (errs.length) return toast.error(errs.join(" "));
     setBusy(true);
@@ -94,6 +92,10 @@ export const FleetTab = ({ d, canWrite, L, tenantId, countryId, onSaved }: Props
       } else {
         loadUnitId = await upsert(form.id, { ...base, kind: form.kind, registration: form.registration.trim(), capacity_litres: cap || null, default_trailer_id: null,
           default_driver_id: isTowed(form.kind) ? null : form.default_driver_id || null });
+      }
+      const keep = new Set(rows.map((r) => r.id).filter(Boolean));
+      for (const c of compsOf(loadUnitId)) if (!keep.has(c.id)) {
+        const del = await db.rpc("logistics_compartment_remove", { _id: c.id }); if (del.error) throw del.error;
       }
       for (const r of rows) {
         const p = { vehicle_id: loadUnitId, position: r.position, capacity_litres: Number(r.capacity_litres), calibration_ref: r.calibration_ref || null };
