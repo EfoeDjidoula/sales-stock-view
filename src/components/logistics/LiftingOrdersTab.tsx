@@ -75,7 +75,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
       q("logistics_drivers", "id,full_name,phone,license_number").order("full_name"),
       q("petroleum_products", "id,name").order("name"),
       q("stations", "id,name").order("name"),
-      db.from("clients").select("id,name").eq("tenant_id", tenantId).order("name"),
+      db.from("clients").select("id,name").eq("tenant_id", tenantId).eq("is_active", true).order("name"),
       q("depots", "id,name").order("name"),
       q("logistics_trip_loads"),
       q("logistics_trips", "id,reference,status"),

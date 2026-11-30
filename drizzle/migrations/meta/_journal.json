@@ -778,6 +778,13 @@
       "when": 1795914240316,
       "tag": "0110_atomic_user_access_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796025251756,
+      "tag": "0111_clients_read_by_permission",
+      "breakpoints": true
     }
   ]
 }
