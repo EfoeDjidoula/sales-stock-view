@@ -89,3 +89,5 @@
 - [x] Recalculer les écarts d'inventaire à la date du comptage et aligner les réconciliations sur la même ouverture.
 - [x] Tester les formules et vérifier les niveaux après régularisation.
 - [x] Adapter le lettrage officiel LUMATEK et le logo contextuel de l’accueil ; espaces YATT/LUMATEK et accueil neutre vérifiés sur téléphone et ordinateur, thèmes clair/sombre, 9 tests réussis, lecture publique limitée au nom/logo.
+
+- [x] Conserver le logo du dernier espace après déconnexion et au retour sur l’accueil : déconnexion réelle client vérifiée, logos client/LUMATEK testés sur Chromium, Firefox et WebKit en format mobile ; 14 tests réussis. Internet Explorer non pris en charge par l’application.

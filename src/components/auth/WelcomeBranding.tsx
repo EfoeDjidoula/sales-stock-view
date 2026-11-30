@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { loginLogo, loginWorkspaceId } from "@/lib/loginBranding";
+import { loginLogo, resolveLoginWorkspace } from "@/lib/loginBranding";
 import officialLogo from "@/assets/lumatek-symbol.asset.json";
 import wordmarkLight from "@/assets/lumatek-wordmark-light.asset.json";
 import wordmarkDark from "@/assets/lumatek-wordmark-dark.asset.json";
 
 export function WelcomeBranding({ workspace }: { workspace: string | null }) {
-  const tenantId = loginWorkspaceId(workspace);
+  const tenantId = resolveLoginWorkspace(workspace);
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { data: brand, isPending, isError } = useQuery({
     queryKey: ["login-branding", tenantId],

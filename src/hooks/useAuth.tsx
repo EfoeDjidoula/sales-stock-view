@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { User, Session } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
 import { clearOfflineCache } from "@/lib/offlineCache";
+import { logoutWelcomeUrl } from "@/lib/loginBranding";
 
 /**
  * Without network an expired access token cannot be refreshed, so the auth client
@@ -65,6 +66,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
+    // Capture before SIGNED_OUT clears the active workspace and its URL.
+    const welcomeUrl = logoutWelcomeUrl(new URLSearchParams(window.location.search).get("tenant"));
     try {
       await logAudit("logout", "authentification");
       await supabase.auth.signOut();
@@ -77,8 +80,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Force clear local state regardless of API response
     setSession(null);
     setUser(null);
-    // Retour à l'écran d'accueil LUMATEK (page vierge sans paramètres de société/pays)
-    window.location.replace("/auth");
+    // Keep only the public workspace identity; no session or country is retained.
+    window.location.replace(welcomeUrl);
   };
 
   return (

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { rememberLoginWorkspace } from "@/lib/loginBranding";
 
 export interface Tenant {
   id: string;
@@ -100,6 +101,13 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     () => tenants.find((t) => t.id === tenantId) ?? null,
     [tenants, tenantId]
   );
+
+  useEffect(() => {
+    // Remember only an authenticated, resolved workspace, not an arbitrary login link.
+    if (user && tenant && user.app_metadata?.provider !== "demo") {
+      rememberLoginWorkspace(tenant.id);
+    }
+  }, [user, tenant]);
 
   const setTenantId = (id: string) => {
     setOverride(id);

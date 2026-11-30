@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { loginLogo, loginWorkspaceId } from "./loginBranding";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loginLogo, loginWorkspaceId, logoutWelcomeUrl, rememberLoginWorkspace, resolveLoginWorkspace } from "./loginBranding";
+
+beforeEach(() => {
+  const values = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  });
+});
 
 describe("login workspace identity", () => {
   it("uses the exact workspace in the shared link", () => {
@@ -18,5 +26,32 @@ describe("login workspace identity", () => {
   });
   it("does not substitute another company's logo when a client has none", () => {
     expect(loginLogo({ name: "Autre client", logo_url: null }, "official")).toBeNull();
+  });
+  it("retains the last client's workspace after logout and a bare welcome visit", () => {
+    const client = "c58205dd-0099-4c98-afaf-2f15b9a4aeff";
+    rememberLoginWorkspace(client);
+    expect(logoutWelcomeUrl(null)).toBe(`/auth?tenant=${client}`);
+    expect(resolveLoginWorkspace(null)).toBe(client);
+  });
+  it("replaces the client identity after using the LUMATEK space", () => {
+    rememberLoginWorkspace("c58205dd-0099-4c98-afaf-2f15b9a4aeff");
+    rememberLoginWorkspace("4f64e886-ad49-4b58-afa4-3045d0c64b7c");
+    expect(resolveLoginWorkspace(null)).toBe("4f64e886-ad49-4b58-afa4-3045d0c64b7c");
+  });
+  it("gives an explicit workspace link priority over the remembered identity", () => {
+    rememberLoginWorkspace("c58205dd-0099-4c98-afaf-2f15b9a4aeff");
+    expect(logoutWelcomeUrl("4f64e886-ad49-4b58-afa4-3045d0c64b7c"))
+      .toBe("/auth?tenant=4f64e886-ad49-4b58-afa4-3045d0c64b7c");
+  });
+  it("does not break the welcome page when browser storage is disabled", () => {
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } });
+    expect(() => rememberLoginWorkspace("c58205dd-0099-4c98-afaf-2f15b9a4aeff")).not.toThrow();
+    expect(logoutWelcomeUrl(null)).toBe("/auth");
+    expect(logoutWelcomeUrl("4f64e886-ad49-4b58-afa4-3045d0c64b7c"))
+      .toBe("/auth?tenant=4f64e886-ad49-4b58-afa4-3045d0c64b7c");
+  });
+  it("never stores malformed workspace identifiers", () => {
+    rememberLoginWorkspace("not-an-id");
+    expect(resolveLoginWorkspace(null)).toBeNull();
   });
 });
