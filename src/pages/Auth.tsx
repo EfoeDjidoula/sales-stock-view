@@ -12,14 +12,14 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Fuel, LogIn, Loader2 } from "lucide-react";
+import { LogIn, Loader2 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 import { supabase } from "@/integrations/supabase/client";
 import { isCaptchaRequired } from "@/lib/captcha";
 import { DemoAccess } from "@/components/demo/DemoAccess";
-import { WelcomeBranding } from "@/components/auth/WelcomeBranding";
+import { WelcomeBranding, ClientLogo } from "@/components/auth/WelcomeBranding";
 
 const CAPTCHA_ON = isCaptchaRequired();
 
@@ -124,7 +124,7 @@ const Auth = () => {
           onClick={enter}
           className={`fixed inset-0 z-50 flex h-full w-full cursor-pointer flex-col items-center justify-center gap-8 whitespace-normal rounded-none bg-background px-6 py-10 text-center hover:bg-background hover:text-foreground motion-reduce:transition-none transition-opacity duration-700 ${splashLeaving ? "opacity-0" : "opacity-100 animate-fade-in motion-reduce:animate-none"}`}
         >
-          <WelcomeBranding workspace={params.get("tenant")} />
+          <WelcomeBranding />
           <p className="max-w-xl text-lg font-bold italic text-muted-foreground sm:text-xl">Committed To a Data Driven Decision Making.</p>
         </Button>
       )}
@@ -132,9 +132,7 @@ const Auth = () => {
         <div className="flex justify-end"><LanguageSwitcher /></div>
         {/* Logo */}
         <div className="flex flex-col items-center gap-4">
-          <div className="p-4 rounded-2xl bg-primary/10 glow-primary">
-            <Fuel className="w-12 h-12 text-primary" />
-          </div>
+          <ClientLogo workspace={params.get("tenant")} />
           <div className="text-center">
             <h1 className="text-2xl font-display font-bold">
                {t("Gestion des stations-service")}

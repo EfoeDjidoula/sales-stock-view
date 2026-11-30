@@ -7,7 +7,7 @@ import officialLogo from "@/assets/lumatek-symbol.asset.json";
 import wordmarkLight from "@/assets/lumatek-wordmark-light.asset.json";
 import wordmarkDark from "@/assets/lumatek-wordmark-dark.asset.json";
 
-export function WelcomeBranding({ workspace }: { workspace: string | null }) {
+export function ClientLogo({ workspace }: { workspace: string | null }) {
   const tenantId = resolveLoginWorkspace(workspace);
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const { data: brand, isPending, isError } = useQuery({
@@ -28,10 +28,9 @@ export function WelcomeBranding({ workspace }: { workspace: string | null }) {
   const name = brand?.name || (tenantId ? null : "LUMATEK TECHNOLOGY");
 
   return (
-    <>
-      <div className="flex h-36 w-full max-w-64 items-center justify-center sm:h-40" aria-busy={loading}>
+      <div className="flex h-24 w-full max-w-56 items-center justify-center" aria-busy={loading}>
         {loading ? (
-          <div className="h-24 w-24 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
+          <div className="h-20 w-20 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
         ) : logo && failedLogo !== logo ? (
           <img src={logo} alt={name || "Logo de l’espace"} className="max-h-full max-w-full object-contain" onError={() => setFailedLogo(logo)} />
         ) : (
@@ -40,6 +39,15 @@ export function WelcomeBranding({ workspace }: { workspace: string | null }) {
             {name && <span className="text-base font-semibold">{name}</span>}
           </div>
         )}
+      </div>
+  );
+}
+
+export function WelcomeBranding() {
+  return (
+    <>
+      <div className="flex h-36 w-full max-w-64 items-center justify-center sm:h-40">
+        <img src={officialLogo.url} alt="LUMATEK TECHNOLOGY" className="max-h-full max-w-full object-contain" />
       </div>
       <h1 className="w-full max-w-2xl">
         <span className="sr-only">LUMATEK TECHNOLOGY</span>
