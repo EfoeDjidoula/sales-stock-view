@@ -290,7 +290,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           </Table></CardContent>
         </Card>
       </div>
-      <p className="text-xs text-muted-foreground">{L("Pour rendre un camion disponible : enregistrez ses documents (assurance, carte grise, visite technique) dans « Documents », et le permis poids lourd du chauffeur. Un camion reste indisponible tant que son chargement précédent n'est pas entièrement dépoté.", "To make a truck available: record its documents (insurance, registration, technical inspection) under “Documents”, and the driver's HGV licence. A truck stays unavailable until its previous load is fully unloaded.")}</p>
+      <p className="text-xs text-muted-foreground">{L("Les documents manquants ou expirés (assurance, carte grise, visite technique) sont signalés « à régulariser » mais ne bloquent pas le BE. Un camion reste indisponible tant que son chargement précédent n'est pas entièrement dépoté ou si son statut n'est pas actif.", "Missing or expired documents (insurance, registration, technical inspection) are flagged “to regularise” but do not block the lifting order. A truck stays unavailable until its previous load is fully unloaded or while its status is not active.")}</p>
 
       <Dialog open={open} onOpenChange={(value) => { if (!departing) setOpen(value); }}>
         <DialogContent className="w-[calc(100vw-1rem)] min-w-0 max-w-6xl max-h-[90vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
