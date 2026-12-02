@@ -3,6 +3,8 @@
  * Refuses (and cleans up) in dev, Lovable previews, iframes, or with ?sw=off,
  * so the editor preview never serves stale cached code.
  */
+import { toast } from "sonner";
+
 const PREVIEW_HOST_SUFFIXES = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
 const DEV_LABEL = /^project--[a-z0-9-]+-dev$/;
@@ -37,8 +39,32 @@ export const setupServiceWorker = async () => {
     return;
   }
   const { registerSW } = await import("virtual:pwa-register");
-  registerSW({
+  const updateServiceWorker = registerSW({
     immediate: true,
+    // A new release is ready: offer a one-click reload, and apply it silently
+    // as soon as the page leaves the foreground so a running entry is never cut off.
+    onNeedRefresh() {
+      let applied = false;
+      const apply = () => {
+        if (applied) return;
+        applied = true;
+        document.removeEventListener("visibilitychange", onHidden);
+        updateServiceWorker(true);
+      };
+      const onHidden = () => {
+        if (document.visibilityState === "hidden") apply();
+      };
+      document.addEventListener("visibilitychange", onHidden);
+      if (document.visibilityState === "hidden") {
+        apply();
+        return;
+      }
+      toast("Nouvelle version disponible", {
+        description: "L'application se rechargera toute seule dès que vous quitterez cet onglet.",
+        action: { label: "Recharger", onClick: apply },
+        duration: 12_000,
+      });
+    },
     // Ask the browser to check for a new release regularly and whenever the app comes back to the foreground.
     onRegisteredSW(_url, reg) {
       if (!reg) return;
