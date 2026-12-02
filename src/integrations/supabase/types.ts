@@ -6742,6 +6742,61 @@ export type Database = {
           },
         ]
       }
+      perequation_localities: {
+        Row: {
+          country_id: string
+          created_at: string
+          distance_km: number | null
+          effective_from: string
+          id: string
+          imported_by: string | null
+          name: string
+          rate_per_liter: number
+          tenant_id: string
+          tier: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          created_at?: string
+          distance_km?: number | null
+          effective_from: string
+          id?: string
+          imported_by?: string | null
+          name: string
+          rate_per_liter: number
+          tenant_id: string
+          tier?: string | null
+        }
+        Update: {
+          country_id?: string
+          created_at?: string
+          distance_km?: number | null
+          effective_from?: string
+          id?: string
+          imported_by?: string | null
+          name?: string
+          rate_per_liter?: number
+          tenant_id?: string
+          tier?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perequation_localities_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perequation_localities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perequation_rates: {
         Row: {
           country_id: string | null
@@ -10012,6 +10067,16 @@ export type Database = {
           registration: string
           vehicle_id: string
         }[]
+      }
+      perequation_import_grid: {
+        Args: {
+          _country: string
+          _effective: string
+          _grid: Json
+          _stations: Json
+          _tenant: string
+        }
+        Returns: Json
       }
       perequation_resync: {
         Args: { _country: string; _tenant: string }

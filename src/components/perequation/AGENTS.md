@@ -1,0 +1,1 @@
+- Perequation grid: official localities in perequation_localities, replaced only via perequation_import_grid (perequation.edit) from .xlsx parsed by src/lib/perequationGrid.ts (tested); zone = station locality, each import adds dated Super/Gasoil rates then resyncs pending rows; why: tariff updates never rewrite past rates.

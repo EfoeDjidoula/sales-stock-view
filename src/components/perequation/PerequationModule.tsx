@@ -17,6 +17,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Trash2, MapPin, Coins, Truck, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { PerequationBordereau } from "./PerequationBordereau";
+import { PerequationGridImport } from "./PerequationGridImport";
 import { fr } from "date-fns/locale";
 
 const formatCurrency = (v: number) =>
@@ -137,9 +138,14 @@ export const PerequationModule = () => {
         <TabsList className="bg-secondary">
           <TabsTrigger value="bordereau"><Truck className="w-4 h-4 mr-2" />Bordereau automatique</TabsTrigger>
           <TabsTrigger value="entries"><Truck className="w-4 h-4 mr-2" />Entrées</TabsTrigger>
+          <TabsTrigger value="grid"><MapPin className="w-4 h-4 mr-2" />Grille officielle</TabsTrigger>
           <TabsTrigger value="rates"><Coins className="w-4 h-4 mr-2" />Taux par zone</TabsTrigger>
           <TabsTrigger value="zones"><MapPin className="w-4 h-4 mr-2" />Zones</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="grid">
+          <PerequationGridImport stations={stations} zones={zones} canEdit={canEdit} onChanged={() => { refresh(); refetchStations(); }} />
+        </TabsContent>
 
         <TabsContent value="bordereau">
           <PerequationBordereau entries={entries} zones={zones} stations={stations} canEdit={canEdit} onChanged={() => { refresh(); refetchStations(); }} />
