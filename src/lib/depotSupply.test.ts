@@ -92,3 +92,16 @@ describe("décomposition fiscale Bénin (pro-forma dépôt)", () => {
     expect(lineBreakdown({ qty_litres: 100, unit_price: 10, tax_rate: 18 }).amount_ttc).toBe(1180);
   });
 });
+
+import { structureTaxes } from "./depotSupply";
+describe("structureTaxes", () => {
+  const els = [
+    { label: "TAXE SPECIFIQUE UNIQUE SUR LES PRODUITS PETROLIERS (TSUPP)", super: 172.19, gasoil: 116 },
+    { label: "REGULATION CONTRÔLE DU SECTEUR", super: 4, gasoil: 4 },
+    { label: "STOCK DE SECURITE", super: 2, gasoil: 2 },
+  ];
+  it("lit la TSUPP Gasoil et Super de la structure", () => {
+    expect(structureTaxes(els, "GASOIL")).toEqual({ tsupp: 116, rcs: 4, sts: 2 });
+    expect(structureTaxes(els, "Super")).toEqual({ tsupp: 172.19, rcs: 4, sts: 2 });
+  });
+});

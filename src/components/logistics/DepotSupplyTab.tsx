@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { isEditableOrder, lineBreakdown, orderCounters, productCounters, proformaTotals, type PaymentStatus } from "@/lib/depotSupply";
+import { isEditableOrder, lineBreakdown, orderCounters, productCounters, proformaTotals, structureTaxes, type PaymentStatus } from "@/lib/depotSupply";
 import { jsPDF } from "@/lib/pdf";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,22 +54,25 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const [reason, setReason] = useState("");
   const [history, setHistory] = useState<Row | null>(null);
   const [events, setEvents] = useState<Row[]>([]);
+  const [priceEls, setPriceEls] = useState<Row[]>([]);
   const [editId, setEditId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!tenantId) return;
     setLoading(true);
-    const [s, dp, p, c, f] = await Promise.all([
+    const [s, dp, p, c, ps, f] = await Promise.all([
       scopeQuery(db.from("suppliers").select("id,name")).order("name"),
       scopeQuery(db.from("depots").select("id,name")).order("name"),
       scopeQuery(db.from("petroleum_products").select("id,name")).order("name"),
       scopeQuery(db.from("clients").select("id,name")).order("name"),
+      scopeQuery(db.from("price_structures").select("effective_date,elements")).eq("is_active", true).lte("effective_date", new Date().toISOString().slice(0, 10)).order("effective_date", { ascending: false }).limit(1),
       scopeQuery(db.from("depot_proformas").select("*, suppliers(name), depots(name), depot_proforma_lines(*, petroleum_products(name)), depot_purchase_orders(*, depot_lifting_orders(id))"))
         .order("proforma_date", { ascending: false }).limit(500),
     ]);
     setLoading(false);
     if (f.error) toast.error(f.error.message);
     setRef({ suppliers: s.data ?? [], depots: dp.data ?? [], products: p.data ?? [], clients: c.data ?? [] });
+    setPriceEls((ps.data?.[0]?.elements as Row[]) ?? []);
     setProformas((f.data ?? []).map((x: Row) => ({ ...x, order: Array.isArray(x.depot_purchase_orders) ? x.depot_purchase_orders[0] : x.depot_purchase_orders })));
   }, [tenantId, countryId, scopeQuery]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
@@ -305,7 +308,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
               return (
                 <div key={i} className="rounded-md border border-border p-2 space-y-2">
                   <div className="grid grid-cols-12 gap-2 items-end">
-                    <div className="col-span-6 md:col-span-4"><Label className="text-xs">{L("Produit", "Product")}</Label><Select value={l.product_id} onValueChange={(v) => set("product_id", v)}><SelectTrigger><SelectValue placeholder={L("Produit", "Product")} /></SelectTrigger>
+                    <div className="col-span-6 md:col-span-4"><Label className="text-xs">{L("Produit", "Product")}</Label><Select value={l.product_id} onValueChange={(v) => { const t = structureTaxes(priceEls as never, (ref.products ?? []).find((p) => p.id === v)?.name ?? ""); setLines(lines.map((x, j) => (j === i ? { ...x, product_id: v, ...(t?.tsupp != null && { tsupp_per_l: String(t.tsupp) }), ...(t?.rcs != null && { rcs_per_l: String(t.rcs) }), ...(t?.sts != null && { sts_per_l: String(t.sts) }) } : x))); }}><SelectTrigger><SelectValue placeholder={L("Produit", "Product")} /></SelectTrigger>
                       <SelectContent>{(ref.products ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
                     <div className="col-span-6 md:col-span-3"><Label className="text-xs">{L("Quantité (L)", "Quantity (L)")}</Label><Input type="number" min={0} value={l.qty_litres} onChange={(e) => set("qty_litres", e.target.value)} /></div>
                     <div className="col-span-6 md:col-span-3"><Label className="text-xs">{L("PU HT (F/L)", "Unit price excl. tax")}</Label><Input type="number" min={0} step="0.001" value={l.unit_price} onChange={(e) => set("unit_price", e.target.value)} /></div>

@@ -122,3 +122,15 @@ export function depotBalances(
   }
   return out;
 }
+
+/** Per-litre TSUPP/RCS/STS read from a price structure's elements for a product name (Super / Gasoil). */
+export function structureTaxes(elements: { label: string; super: number; gasoil: number }[] | null | undefined, productName: string) {
+  const n = (productName || "").toLowerCase();
+  const col = /gasoil|gazole|ago|diesel/.test(n) ? "gasoil" : /super|essence|pms|sans plomb/.test(n) ? "super" : null;
+  if (!col || !elements?.length) return null;
+  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const find = (re: RegExp) => { const e = elements.find((x) => re.test(norm(x.label))); return e ? Number(e[col]) || 0 : null; };
+  const tsupp = find(/TSUPP|TAXE SPECIFIQUE UNIQUE/), rcs = find(/\bRCS\b|REGULATION/), sts = find(/\bSTS\b|STOCK DE SECURITE/);
+  if (tsupp === null && rcs === null && sts === null) return null;
+  return { tsupp, rcs, sts };
+}
