@@ -35,3 +35,4 @@
 - Country legal identity: tenant_countries legal fields (set_country_identity) override tenant ones via applyCountryIdentity; why: PDFs follow the active country.
 - create-user requires country_ids checked against tenant + caller access; why: no default all-country access.
 - Theme: :root light, .dark dark, via src/lib/theme.ts; why: one switch.
+- Session guard: src/lib/sessionGuard.ts (tested) + useAuth sign out after 60 min idle (warning 2 min before, shared across tabs) and when the browser was closed (sessionStorage marker + tab heartbeat); why: unattended devices never stay signed in.

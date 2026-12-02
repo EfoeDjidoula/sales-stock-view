@@ -4,6 +4,16 @@ import { User, Session } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
 import { clearOfflineCache } from "@/lib/offlineCache";
 import { logoutWelcomeUrl } from "@/lib/loginBranding";
+import { toast } from "sonner";
+import {
+  ACTIVITY_KEY, BROWSER_SESSION_KEY, HEARTBEAT_KEY, TAB_HEARTBEAT_MS,
+  browserWasClosed, idleState,
+} from "@/lib/sessionGuard";
+
+const readNum = (k: string): number | null => {
+  try { const v = Number(localStorage.getItem(k)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; }
+};
+const writeNum = (k: string, v: number) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
 
 /**
  * Without network an expired access token cannot be refreshed, so the auth client
@@ -86,6 +96,60 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Keep only the public workspace identity; no session or country is retained.
     window.location.replace(welcomeUrl);
   };
+
+  // Session guard: closed browser on startup, then 60 min of inactivity.
+  useEffect(() => {
+    if (!user) return;
+    const now = Date.now();
+    let hasMarker = false;
+    try { hasMarker = sessionStorage.getItem(BROWSER_SESSION_KEY) === "1"; } catch { /* ignore */ }
+    const last = readNum(ACTIVITY_KEY);
+    if (browserWasClosed(hasMarker, readNum(HEARTBEAT_KEY), now) || (last && idleState(last, now) === "expired")) {
+      void signOut();
+      return;
+    }
+    try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* ignore */ }
+    writeNum(HEARTBEAT_KEY, now);
+    writeNum(ACTIVITY_KEY, now);
+
+    let lastWrite = now;
+    let warned = false;
+    const onActivity = () => {
+      const t = Date.now();
+      if (t - lastWrite > 10_000) { lastWrite = t; writeNum(ACTIVITY_KEY, t); }
+      if (warned) { warned = false; toast.dismiss("idle-warning"); }
+    };
+    const check = () => {
+      const t = Date.now();
+      writeNum(HEARTBEAT_KEY, t);
+      const state = idleState(readNum(ACTIVITY_KEY) ?? t, t);
+      if (state === "expired") {
+        toast.dismiss("idle-warning");
+        void signOut();
+      } else if (state === "warning" && !warned) {
+        warned = true;
+        toast.warning("Vous serez déconnecté dans 2 minutes pour inactivité.", {
+          id: "idle-warning",
+          duration: Infinity,
+          action: { label: "Rester connecté", onClick: () => { writeNum(ACTIVITY_KEY, Date.now()); lastWrite = Date.now(); warned = false; } },
+        });
+      } else if (state === "active" && warned) {
+        warned = false;
+        toast.dismiss("idle-warning");
+      }
+    };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart", "wheel"] as const;
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
+    const onVisible = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(check, TAB_HEARTBEAT_MS);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, onActivity));
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   return (
     <AuthContext.Provider value={{ user, session, loading, signIn, signOut }}>
