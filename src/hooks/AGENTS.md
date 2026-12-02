@@ -1,1 +1,2 @@
 - Station isolation: useStations hooks filter by station_assignments (src/lib/myStations.ts); none = network; why: managers can't pick other stations.
+- Session guard: src/lib/sessionGuard.ts (tested) + useAuth sign out after 60 min idle (warning 2 min before, shared across tabs) and when the browser was closed (sessionStorage marker + tab heartbeat); why: unattended devices never stay signed in.
