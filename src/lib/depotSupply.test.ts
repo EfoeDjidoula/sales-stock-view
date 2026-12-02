@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depotBalances, depotBalances as _depotBalances, lineAmounts, orderCounters, planExcess, productBalances, proformaTotals, sumCounters } from "./depotSupply";
+import { depotBalances, depotBalances as _depotBalances, lineAmounts, lineBreakdown, orderCounters, planExcess, productBalances, proformaTotals, sumCounters } from "./depotSupply";
 
 describe("approvisionnement dépôt", () => {
   it("calcule HT, taxes et TTC d'une ligne", () => {
@@ -79,5 +79,16 @@ describe("depotBalances", () => {
     const orders = [{ depot_id: "D1", status: "paiement_direct" as const, lines: [{ id: "x", product_id: "SUPER", qty_litres: 20000 }] }];
     const lift = [{ proforma_line_id: null, qty_litres: 4000, status: "signed" as const, product_id: "SUPER", depot_id: "D1" }, { proforma_line_id: null, qty_litres: 3000, status: "cancelled" as const, product_id: "SUPER", depot_id: "D1" }];
     expect(depotBalances(orders, "D1", lift, [{ depot_id: "D1", product_id: "SUPER", quantity: 10000 }])).toEqual({ SUPER: 26000 });
+  });
+});
+
+describe("décomposition fiscale Bénin (pro-forma dépôt)", () => {
+  it("reproduit la facture dépôt : 35 000 L Gasoil", () => {
+    const b = lineBreakdown({ qty_litres: 35000, unit_price: 470.228, tsupp_per_l: 116, rcs_per_l: 4, sts_per_l: 2, tax_rate: 18 });
+    expect(b.base).toBe(16457980); expect(b.tsupp).toBe(4060000); expect(b.amount_ht).toBe(20517980);
+    expect(b.rcs).toBe(140000); expect(b.sts).toBe(70000); expect(b.vat).toBe(3693236); expect(b.amount_ttc).toBe(24421216);
+  });
+  it("garde le calcul simple sans taxes par litre", () => {
+    expect(lineBreakdown({ qty_litres: 100, unit_price: 10, tax_rate: 18 }).amount_ttc).toBe(1180);
   });
 });

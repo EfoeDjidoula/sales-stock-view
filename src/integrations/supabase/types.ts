@@ -1904,45 +1904,69 @@ export type Database = {
         Row: {
           amount_ht: number
           amount_ttc: number
+          base_amount: number | null
           country_id: string
           id: string
           product_id: string
           proforma_id: string
           qty_lifted: number
           qty_litres: number
+          rcs_amount: number
+          rcs_per_l: number
+          sts_amount: number
+          sts_per_l: number
           tax_amount: number
           tax_rate: number
           tenant_id: string
+          tsupp_amount: number
+          tsupp_per_l: number
           unit_price: number
+          vat_amount: number | null
         }
         ComputedFields: never
         Insert: {
           amount_ht: number
           amount_ttc: number
+          base_amount?: number | null
           country_id: string
           id?: string
           product_id: string
           proforma_id: string
           qty_lifted?: number
           qty_litres: number
+          rcs_amount?: number
+          rcs_per_l?: number
+          sts_amount?: number
+          sts_per_l?: number
           tax_amount: number
           tax_rate?: number
           tenant_id: string
+          tsupp_amount?: number
+          tsupp_per_l?: number
           unit_price: number
+          vat_amount?: number | null
         }
         Update: {
           amount_ht?: number
           amount_ttc?: number
+          base_amount?: number | null
           country_id?: string
           id?: string
           product_id?: string
           proforma_id?: string
           qty_lifted?: number
           qty_litres?: number
+          rcs_amount?: number
+          rcs_per_l?: number
+          sts_amount?: number
+          sts_per_l?: number
           tax_amount?: number
           tax_rate?: number
           tenant_id?: string
+          tsupp_amount?: number
+          tsupp_per_l?: number
           unit_price?: number
+          vat_amount?: number | null
         }
         Relationships: [
           {

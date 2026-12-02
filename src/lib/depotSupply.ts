@@ -1,20 +1,32 @@
 /** Approvisionnement dépôt : calculs purs pro-forma / bon de commande (miroir des règles serveur). */
 export type PaymentStatus = "non_paye" | "pret_credit" | "paiement_direct";
-export interface LineInput { qty_litres: number; unit_price: number; tax_rate: number }
+export interface LineInput { qty_litres: number; unit_price: number; tax_rate: number; tsupp_per_l?: number; rcs_per_l?: number; sts_per_l?: number }
 export interface LineAmounts { amount_ht: number; tax_amount: number; amount_ttc: number }
+export interface LineBreakdown extends LineAmounts { base: number; tsupp: number; rcs: number; sts: number; vat: number }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-export function lineAmounts(l: LineInput): LineAmounts {
-  const ht = r2((l.qty_litres || 0) * (l.unit_price || 0));
-  const tax = r2((ht * (l.tax_rate || 0)) / 100);
-  return { amount_ht: ht, tax_amount: tax, amount_ttc: r2(ht + tax) };
+/** Miroir du trigger depot_proforma_line_breakdown : HT [B] = base + TSUPP ; TVA = B × taux (arrondie au franc) ; TTC = B + RCS + STS + TVA. */
+export function lineBreakdown(l: LineInput): LineBreakdown {
+  const q = l.qty_litres || 0; const base = r2(q * (l.unit_price || 0));
+  const ts = l.tsupp_per_l || 0, rc = l.rcs_per_l || 0, sc = l.sts_per_l || 0;
+  if (!ts && !rc && !sc) {
+    const vat = r2((base * (l.tax_rate || 0)) / 100);
+    return { base, tsupp: 0, rcs: 0, sts: 0, vat, amount_ht: base, tax_amount: vat, amount_ttc: r2(base + vat) };
+  }
+  const tsupp = r2(q * ts), rcs = r2(q * rc), sts = r2(q * sc);
+  const ht = r2(base + tsupp); const vat = Math.round((ht * (l.tax_rate || 0)) / 100);
+  return { base, tsupp, rcs, sts, vat, amount_ht: ht, tax_amount: r2(rcs + sts + vat), amount_ttc: r2(ht + rcs + sts + vat) };
 }
 
-export function proformaTotals(lines: LineInput[]): LineAmounts {
-  return lines.map(lineAmounts).reduce(
-    (a, x) => ({ amount_ht: r2(a.amount_ht + x.amount_ht), tax_amount: r2(a.tax_amount + x.tax_amount), amount_ttc: r2(a.amount_ttc + x.amount_ttc) }),
-    { amount_ht: 0, tax_amount: 0, amount_ttc: 0 },
+export function lineAmounts(l: LineInput): LineAmounts {
+  const b = lineBreakdown(l); return { amount_ht: b.amount_ht, tax_amount: b.tax_amount, amount_ttc: b.amount_ttc };
+}
+
+export function proformaTotals(lines: LineInput[]): LineBreakdown {
+  return lines.map(lineBreakdown).reduce(
+    (a, x) => ({ base: r2(a.base + x.base), tsupp: r2(a.tsupp + x.tsupp), rcs: r2(a.rcs + x.rcs), sts: r2(a.sts + x.sts), vat: r2(a.vat + x.vat), amount_ht: r2(a.amount_ht + x.amount_ht), tax_amount: r2(a.tax_amount + x.tax_amount), amount_ttc: r2(a.amount_ttc + x.amount_ttc) }),
+    { base: 0, tsupp: 0, rcs: 0, sts: 0, vat: 0, amount_ht: 0, tax_amount: 0, amount_ttc: 0 },
   );
 }
 

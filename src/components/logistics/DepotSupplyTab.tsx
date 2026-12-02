@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { isEditableOrder, lineAmounts, orderCounters, productCounters, proformaTotals, type PaymentStatus } from "@/lib/depotSupply";
+import { isEditableOrder, lineBreakdown, orderCounters, productCounters, proformaTotals, type PaymentStatus } from "@/lib/depotSupply";
 import { jsPDF } from "@/lib/pdf";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,7 +30,8 @@ const STATUS: Record<PaymentStatus, { fr: string; en: string; variant: "destruct
   paiement_direct: { fr: "PAIEMENT DIRECT", en: "DIRECT PAYMENT", variant: "secondary" },
   non_paye: { fr: "NON PAYÉ", en: "UNPAID", variant: "destructive" },
 };
-const emptyLine = () => ({ product_id: "", qty_litres: "", unit_price: "", tax_rate: "0" });
+const emptyLine = () => ({ product_id: "", qty_litres: "", unit_price: "", tsupp_per_l: "", rcs_per_l: "4", sts_per_l: "2", tax_rate: "18" });
+const brk = (l: Row) => ({ base: Number(l.base_amount ?? l.amount_ht) || 0, tsupp: Number(l.tsupp_amount) || 0, rcs: Number(l.rcs_amount) || 0, sts: Number(l.sts_amount) || 0, vat: Number(l.vat_amount ?? l.tax_amount) || 0 });
 
 /** 1. Approvisionnement dépôt : pro-formas → bons de commande → statut de règlement (écritures via depot_supply_action). */
 export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; canValidate: boolean }) => {
@@ -81,7 +82,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     toast.success(ok); load(); return (id as string) || true;
   };
 
-  const numLines = lines.map((l) => ({ ...l, qty_litres: Number(l.qty_litres) || 0, unit_price: Number(l.unit_price) || 0, tax_rate: Number(l.tax_rate) || 0 }));
+  const numLines = lines.map((l) => ({ ...l, qty_litres: Number(l.qty_litres) || 0, unit_price: Number(l.unit_price) || 0, tax_rate: Number(l.tax_rate) || 0, tsupp_per_l: Number(l.tsupp_per_l) || 0, rcs_per_l: Number(l.rcs_per_l) || 0, sts_per_l: Number(l.sts_per_l) || 0 }));
   const draftTotals = proformaTotals(numLines);
   const counters = useMemo(() => proformas.map((p) => orderCounters(p.depot_proforma_lines ?? [], p.order?.payment_status)), [proformas]);
   const byProduct = useMemo(() => productCounters(proformas.map((p) => ({ status: p.order?.payment_status, lines: (p.depot_proforma_lines ?? []).map((l: Row) => ({ ...l, product_name: l.petroleum_products?.name })) }))), [proformas]);
@@ -89,7 +90,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const startEdit = (p: Row) => {
     setEditId(p.id); setDirect(false);
     setPf({ supplier_id: p.supplier_id, depot_id: p.depot_id, number: p.number, proforma_date: p.proforma_date, valid_until: p.valid_until ?? "", observations: p.observations ?? "" });
-    setLines((p.depot_proforma_lines ?? []).map((l: Row) => ({ product_id: l.product_id, qty_litres: String(l.qty_litres), unit_price: String(l.unit_price), tax_rate: String(l.tax_rate) })));
+    setLines((p.depot_proforma_lines ?? []).map((l: Row) => ({ product_id: l.product_id, qty_litres: String(l.qty_litres), unit_price: String(l.unit_price), tsupp_per_l: String(l.tsupp_per_l ?? 0), rcs_per_l: String(l.rcs_per_l ?? 0), sts_per_l: String(l.sts_per_l ?? 0), tax_rate: String(l.tax_rate) })));
     setBenef({ client_id: p.order?.beneficiary_client_id ?? "", name: p.order?.beneficiary_name ?? "" });
     setOpenPf(true);
   };
@@ -107,11 +108,11 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const rowsForExport = () => proformas.flatMap((p) => (p.depot_proforma_lines ?? []).map((l: Row) => ({
     bc: p.order?.number ?? "", date: p.order?.issue_date ?? p.proforma_date, pf: p.number, fournisseur: p.suppliers?.name ?? "", depot: p.depots?.name ?? "",
     beneficiaire: p.order?.beneficiary_name ?? "", produit: l.petroleum_products?.name ?? "", qte: Number(l.qty_litres), enleve: Number(l.qty_lifted || 0),
-    pu: Number(l.unit_price), ht: Number(l.amount_ht), taxes: Number(l.tax_amount), ttc: Number(l.amount_ttc), reste: Math.max(0, Number(l.qty_litres) - Number(l.qty_lifted || 0)), statut: p.order ? STATUS[p.order.payment_status as PaymentStatus].fr : "Pro-forma",
+    pu: Number(l.unit_price), base: brk(l).base, tsupp: brk(l).tsupp, ht: Number(l.amount_ht), rcs: brk(l).rcs, sts: brk(l).sts, tva: brk(l).vat, taxes: Number(l.tax_amount), ttc: Number(l.amount_ttc), reste: Math.max(0, Number(l.qty_litres) - Number(l.qty_lifted || 0)), statut: p.order ? STATUS[p.order.payment_status as PaymentStatus].fr : "Pro-forma",
   })));
   const exportExcel = async () => {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Bons de commande");
-    ws.columns = [["N° BC","bc",16],["Date","date",12],["Pro-forma","pf",14],["Fournisseur","fournisseur",20],["Dépôt","depot",18],["Bénéficiaire","beneficiaire",22],["Produit","produit",14],["Quantité (L)","qte",14],["Enlevé (L)","enleve",14],["PU HT","pu",12],["Montant HT","ht",16],["Taxes","taxes",14],["Montant TTC","ttc",16],["Reste (L)","reste",12],["Statut","statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
+    ws.columns = [["N° BC","bc",16],["Date","date",12],["Pro-forma","pf",14],["Fournisseur","fournisseur",20],["Dépôt","depot",18],["Bénéficiaire","beneficiaire",22],["Produit","produit",14],["Quantité (L)","qte",14],["Enlevé (L)","enleve",14],["PU HT","pu",12],["Montant produit HT","base",18],["TSUPP","tsupp",14],["Total HT [B]","ht",16],["RCS","rcs",12],["STS","sts",12],["TVA","tva",14],["Montant TTC","ttc",16],["Reste (L)","reste",12],["Statut","statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
     ws.getRow(1).font = { bold: true };
     rowsForExport().forEach((r) => ws.addRow(r));
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -122,18 +123,18 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }); const W = doc.internal.pageSize.getWidth();
     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("LISTE DES BONS DE COMMANDE", W / 2, 14, { align: "center" });
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`${brand.legalName || brand.companyName || ""} · édité le ${new Date().toLocaleDateString("fr-FR")}`, W / 2, 19, { align: "center" });
-    const rows = rowsForExport(); const sum = (k: "qte" | "enleve" | "ht" | "taxes" | "ttc" | "reste") => rows.reduce((t, r) => t + r[k], 0);
+    const rows = rowsForExport(); const sum = (k: "qte" | "enleve" | "base" | "tsupp" | "ht" | "rcs" | "sts" | "tva" | "ttc" | "reste") => rows.reduce((t, r) => t + r[k], 0);
     autoTable(doc, {
       startY: 23, theme: "grid", margin: { left: 8, right: 8 },
-      styles: { fontSize: 7, cellPadding: 1.4, valign: "middle", lineColor: [180, 180, 180], lineWidth: 0.15 },
+      styles: { fontSize: 6.3, cellPadding: 1.1, valign: "middle", lineColor: [180, 180, 180], lineWidth: 0.15 },
       headStyles: { fillColor: [0, 87, 184], textColor: 255, fontStyle: "bold", halign: "center" },
       footStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [247, 249, 252] },
-      head: [["N° BC", "Date", "Pro-forma", "Fournisseur / Dépôt", "Bénéficiaire", "Produit", "Qté (L)", "PU HT", "Montant HT", "Taxes", "Total TTC", "Enlevé (L)", "Reste (L)", "Statut"]],
-      body: rows.map((r) => [r.bc || "—", new Date(r.date).toLocaleDateString("fr-FR"), r.pf, `${r.fournisseur}${r.depot ? " / " + r.depot : ""}`, r.beneficiaire, r.produit, fmt(r.qte), fmt(r.pu, 3), fmt(r.ht), fmt(r.taxes), fmt(r.ttc), fmt(r.enleve), fmt(r.reste), r.statut]),
-      foot: [["TOTAL", "", "", "", "", "", fmt(sum("qte")), "", fmt(sum("ht")), fmt(sum("taxes")), fmt(sum("ttc")), fmt(sum("enleve")), fmt(sum("reste")), ""]],
-      columnStyles: { 0: { cellWidth: 21, fontStyle: "bold" }, 1: { cellWidth: 16, halign: "center" }, 2: { cellWidth: 19 }, 3: { cellWidth: 38 }, 4: { cellWidth: 30 }, 5: { cellWidth: 15, halign: "center" },
-        6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right" }, 9: { halign: "right" }, 10: { halign: "right", fontStyle: "bold" }, 11: { halign: "right" }, 12: { halign: "right" }, 13: { cellWidth: 22, halign: "center" } },
+      head: [["N° BC", "Date", "Pro-forma", "Fournisseur / Dépôt", "Bénéficiaire", "Produit", "Qté (L)", "PU HT", "Produit HT", "TSUPP", "HT [B]", "RCS", "STS", "TVA", "Total TTC", "Enlevé (L)", "Reste (L)", "Statut"]],
+      body: rows.map((r) => [r.bc || "—", new Date(r.date).toLocaleDateString("fr-FR"), r.pf, `${r.fournisseur}${r.depot ? " / " + r.depot : ""}`, r.beneficiaire, r.produit, fmt(r.qte), fmt(r.pu, 3), fmt(r.base), fmt(r.tsupp), fmt(r.ht), fmt(r.rcs), fmt(r.sts), fmt(r.tva), fmt(r.ttc), fmt(r.enleve), fmt(r.reste), r.statut]),
+      foot: [["TOTAL", "", "", "", "", "", fmt(sum("qte")), "", fmt(sum("base")), fmt(sum("tsupp")), fmt(sum("ht")), fmt(sum("rcs")), fmt(sum("sts")), fmt(sum("tva")), fmt(sum("ttc")), fmt(sum("enleve")), fmt(sum("reste")), ""]],
+      columnStyles: { 0: { cellWidth: 18, fontStyle: "bold" }, 1: { cellWidth: 14, halign: "center" }, 2: { cellWidth: 15 }, 3: { cellWidth: 26 }, 4: { cellWidth: 20 }, 5: { cellWidth: 12, halign: "center" },
+        ...Object.fromEntries([6, 7, 8, 9, 10, 11, 12, 13, 15, 16].map((k) => [k, { halign: "right" as const }])), 14: { halign: "right", fontStyle: "bold" }, 17: { cellWidth: 17, halign: "center" } },
     });
     let y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 30) + 6;
     autoTable(doc, {
@@ -170,7 +171,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     setEvents(data ?? []);
   };
 
-  const pdfOrder = (p: Row) => {
+  const pdfOrder = async (p: Row) => {
     const o = p.order; const doc = new jsPDF({ unit: "mm", format: "a4" });
     const W = doc.internal.pageSize.getWidth(); let y = 18;
     doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(`BON DE COMMANDE N° ${o.number}`, W / 2, y, { align: "center" }); y += 9;
@@ -183,15 +184,25 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     ];
     info.forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(String(v), 60, y); y += 6; });
     y += 3;
-    const cols = [14, 70, 100, 130, 148, 172]; const head = ["Produit", "Quantité (L)", "Prix unit.", "Taxe %", "Montant HT", "Montant TTC"];
-    doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F"); doc.setFont("helvetica", "bold");
-    head.forEach((h, i) => doc.text(h, cols[i], y)); y += 7; doc.setFont("helvetica", "normal");
-    (p.depot_proforma_lines ?? []).forEach((l: Row) => {
-      [l.petroleum_products?.name ?? "—", fmt(l.qty_litres), fmt(l.unit_price, 2), fmt(l.tax_rate, 2), fmt(l.amount_ht), fmt(l.amount_ttc)].forEach((v, i) => doc.text(String(v), cols[i], y));
-      doc.line(12, y + 2, W - 12, y + 2); y += 7;
-    });
-    y += 2; doc.setFont("helvetica", "bold");
-    [["Total HT", p.total_ht], ["Taxes", p.total_tax], ["Total TTC", p.total_ttc]].forEach(([k, v]) => { doc.text(String(k), 130, y); doc.text(`${fmt(Number(v))} FCFA`, W - 14, y, { align: "right" }); y += 6; });
+    const { default: autoTable } = await import("jspdf-autotable");
+    const pl: Row[] = p.depot_proforma_lines ?? [];
+    const body: string[][] = [];
+    pl.forEach((l) => { const k = brk(l); const name = l.petroleum_products?.name ?? "—";
+      body.push([name.toUpperCase(), fmt(l.qty_litres), fmt(l.unit_price, 3), "0", fmt(k.base)]);
+      if (k.tsupp) body.push(["TSUPP", fmt(l.qty_litres), fmt(l.tsupp_per_l, 3), "0", fmt(k.tsupp)]); });
+    autoTable(doc, { startY: y, theme: "grid", margin: { left: 14, right: 14 }, styles: { fontSize: 9, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 },
+      headStyles: { fillColor: [0, 87, 184], textColor: 255, fontStyle: "bold", halign: "center" },
+      head: [["PRODUIT", "QTE (L)", "PU HT", "REDUCT", "TOTAL HT"]], body,
+      columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" } } });
+    y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 4;
+    const t = pl.reduce((a, l) => { const k = brk(l); return { rcs: a.rcs + k.rcs, sts: a.sts + k.sts, vat: a.vat + k.vat }; }, { rcs: 0, sts: 0, vat: 0 });
+    const rate = pl[0]?.tax_rate ?? 18;
+    const foot: [string, number][] = [["TOTAL HT [B]", Number(p.total_ht)], ["RCS [A]", t.rcs], ["STS [A]", t.sts], [`TVA ${fmt(rate, 0)} % [B]`, t.vat]];
+    autoTable(doc, { startY: y, theme: "grid", margin: { left: W - 14 - 95 }, tableWidth: 95, styles: { fontSize: 9, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 },
+      body: [...foot.map(([k, v]) => [k, fmt(v)]), ["TOTAL TTC", `${fmt(Number(p.total_ttc))} FCFA`]],
+      columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" } },
+      didParseCell: (h) => { if (h.row.index === foot.length) { h.cell.styles.fillColor = [106, 184, 21]; h.cell.styles.textColor = 255; h.cell.styles.fontStyle = "bold"; } } });
+    y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y);
     y += 14; doc.setFont("helvetica", "normal");
     doc.text("Le Responsable Logistique", 20, y); doc.text("La Direction", W - 60, y);
     doc.save(`${o.number}.pdf`);
@@ -289,22 +300,30 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
           <div className="space-y-2">
             <Label>{L("Lignes produits", "Product lines")}</Label>
             {lines.map((l, i) => {
-              const a = lineAmounts(numLines[i]);
+              const a = lineBreakdown(numLines[i]);
               const set = (k: string, v: string) => setLines(lines.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
               return (
-                <div key={i} className="grid grid-cols-12 gap-2 items-end">
-                  <div className="col-span-3"><Select value={l.product_id} onValueChange={(v) => set("product_id", v)}><SelectTrigger><SelectValue placeholder={L("Produit", "Product")} /></SelectTrigger>
-                    <SelectContent>{(ref.products ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
-                  <Input className="col-span-2" type="number" min={0} placeholder={L("Litres", "Litres")} value={l.qty_litres} onChange={(e) => set("qty_litres", e.target.value)} />
-                  <Input className="col-span-2" type="number" min={0} placeholder={L("Prix unit.", "Unit price")} value={l.unit_price} onChange={(e) => set("unit_price", e.target.value)} />
-                  <Input className="col-span-1" type="number" min={0} max={100} placeholder="%" value={l.tax_rate} onChange={(e) => set("tax_rate", e.target.value)} />
-                  <div className="col-span-3 text-xs text-right">HT {fmt(a.amount_ht)}<br />TTC <b>{fmt(a.amount_ttc)}</b></div>
-                  <Button className="col-span-1" size="icon" variant="ghost" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+                <div key={i} className="rounded-md border border-border p-2 space-y-2">
+                  <div className="grid grid-cols-12 gap-2 items-end">
+                    <div className="col-span-6 md:col-span-4"><Label className="text-xs">{L("Produit", "Product")}</Label><Select value={l.product_id} onValueChange={(v) => set("product_id", v)}><SelectTrigger><SelectValue placeholder={L("Produit", "Product")} /></SelectTrigger>
+                      <SelectContent>{(ref.products ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+                    <div className="col-span-6 md:col-span-3"><Label className="text-xs">{L("Quantité (L)", "Quantity (L)")}</Label><Input type="number" min={0} value={l.qty_litres} onChange={(e) => set("qty_litres", e.target.value)} /></div>
+                    <div className="col-span-6 md:col-span-3"><Label className="text-xs">{L("PU HT (F/L)", "Unit price excl. tax")}</Label><Input type="number" min={0} step="0.001" value={l.unit_price} onChange={(e) => set("unit_price", e.target.value)} /></div>
+                    <div className="col-span-6 md:col-span-2 flex justify-end"><Button size="icon" variant="ghost" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {([["tsupp_per_l", "TSUPP (F/L)"], ["rcs_per_l", "RCS (F/L)"], ["sts_per_l", "STS (F/L)"], ["tax_rate", "TVA %"]] as [string, string][]).map(([k, lab]) => (
+                      <div key={k}><Label className="text-xs">{lab}</Label><Input type="number" min={0} step="0.001" value={(l as Row)[k]} onChange={(e) => set(k, e.target.value)} /></div>))}
+                  </div>
+                  <div className="grid grid-cols-3 md:grid-cols-7 gap-1 text-[11px] text-right">
+                    {([["Produit HT", a.base], ["TSUPP", a.tsupp], ["HT [B]", a.amount_ht], ["RCS", a.rcs], ["STS", a.sts], ["TVA", a.vat], ["TTC", a.amount_ttc]] as [string, number][]).map(([k, v]) => (
+                      <div key={k}><div className="text-muted-foreground">{k}</div><div className={k === "TTC" ? "font-bold" : ""}>{fmt(v)}</div></div>))}
+                  </div>
                 </div>
               );
             })}
             <Button size="sm" variant="outline" onClick={() => setLines([...lines, emptyLine()])}><Plus className="h-4 w-4 mr-1" />{L("Ajouter une ligne", "Add line")}</Button>
-            <div className="text-right text-sm">HT {fmt(draftTotals.amount_ht)} · {L("Taxes", "Taxes")} {fmt(draftTotals.tax_amount)} · <b>TTC {fmt(draftTotals.amount_ttc)} FCFA</b></div>
+            <div className="text-right text-sm">HT [B] {fmt(draftTotals.amount_ht)} · RCS {fmt(draftTotals.rcs)} · STS {fmt(draftTotals.sts)} · TVA {fmt(draftTotals.vat)} · <b>TTC {fmt(draftTotals.amount_ttc)} FCFA</b></div>
           </div>
           <div><Label>{L("Observations", "Notes")}</Label><Textarea value={pf.observations ?? ""} onChange={(e) => setPf({ ...pf, observations: e.target.value })} /></div>
           {(direct || (editId && proformas.find((x) => x.id === editId)?.order)) && (
