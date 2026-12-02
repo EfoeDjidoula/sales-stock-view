@@ -19,3 +19,21 @@ describe("péréquation", () => {
     expect(missingSetup([l(null, "super", 100, 0), l("z1", "super", 100, 0), l("z1", "super", 100, 2)])).toHaveLength(2);
   });
 });
+
+import { collectedRate, peqDifferential } from "./perequation";
+describe("différentiel transport", () => {
+  it("positif pour Parakou (21 F/L vs 7 collectés)", () => {
+    expect(peqDifferential(9000, 21, 7)).toEqual({ provision: 189000, collected: 63000, differential: 126000 });
+  });
+  it("négatif pour Cotonou (4 F/L vs 7 collectés)", () => {
+    expect(peqDifferential(9000, 4, 7).differential).toBe(-27000);
+  });
+  it("lit la péréquation de la structure en vigueur à la date", () => {
+    const st = [
+      { effective_date: "2026-10-20", elements: [{ label: "PEREQUATION TRANSPORT", super: 7, gasoil: 7 }, { label: "CAISSE DE PEREQUATION TRANSPORT", super: 0, gasoil: 0 }] },
+      { effective_date: "2026-01-01", elements: [{ label: "PEREQUATION TRANSPORT", super: 5, gasoil: 6 }] },
+    ];
+    expect(collectedRate(st, "2026-11-28", "super")).toBe(7);
+    expect(collectedRate(st, "2026-05-01", "gasoil")).toBe(6);
+  });
+});

@@ -32,3 +32,22 @@ export function summarizeBordereau(lines: PeqLine[]): PeqSummary[] {
 export const missingSetup = (lines: PeqLine[]) => lines.filter((l) => !l.zone_id || !(Number(l.rate_per_liter) > 0));
 
 export const inPeriod = (l: { delivery_date: string }, from: string, to: string) => l.delivery_date >= from && l.delivery_date <= to;
+
+/** Taux « PEREQUATION TRANSPORT » (F/L) de la structure de prix active en vigueur à la date, par produit. */
+export function collectedRate(
+  structures: { effective_date: string; elements: { label: string; super: number; gasoil: number }[] | null }[],
+  date: string, product: string,
+): number {
+  const s = [...structures].filter((x) => x.effective_date <= date).sort((a, b) => b.effective_date.localeCompare(a.effective_date))[0];
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+  const el = s?.elements?.find((e) => /^PEREQUATION TRANSPORT/.test(norm(e.label)));
+  if (!el) return 0;
+  return Number(product === "gasoil" ? el.gasoil : el.super) || 0;
+}
+
+/** Provision transport (volume × tarif zone), péréquation collectée (volume × taux structure) et différentiel = provision − collectée. */
+export function peqDifferential(litres: number, tariff: number, collected: number) {
+  const provision = Math.round(Math.max(0, litres) * Math.max(0, tariff));
+  const collectedAmount = Math.round(Math.max(0, litres) * Math.max(0, collected));
+  return { provision, collected: collectedAmount, differential: provision - collectedAmount };
+}
