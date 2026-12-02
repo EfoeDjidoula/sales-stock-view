@@ -13,7 +13,7 @@ import { Upload, Download, Loader2 } from "lucide-react";
 import { parseGridWorkbook, type GridParse } from "@/lib/perequationGrid";
 
 interface Locality { name: string; distance_km: number | null; rate_per_liter: number; tier: string | null; effective_from: string }
-interface Props { stations: { id: string; name: string; zone_id?: string | null }[]; zones: { id: string; name: string }[]; canEdit: boolean; onChanged: () => void }
+interface Props { stations: { id: string; name: string; zone_id?: string | null; perequation_locality?: string | null }[]; zones: { id: string; name: string }[]; canEdit: boolean; onChanged: () => void }
 
 const isXlsx = async (f: File) => { const b = new Uint8Array(await f.slice(0, 4).arrayBuffer()); return b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04; };
 
@@ -37,8 +37,7 @@ export const PerequationGridImport = ({ stations, zones, canEdit, onChanged }: P
     if (!(await isXlsx(f))) return toast({ variant: "destructive", title: "Fichier refusé", description: "Seul le format .xlsx est accepté." });
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await f.arrayBuffer());
-    const zName = (id?: string | null) => zones.find((z) => z.id === id)?.name ?? null;
-    const res = parseGridWorkbook(wb, stations.map((s) => ({ id: s.id, name: s.name, currentLocality: zName(s.zone_id) })));
+    const res = parseGridWorkbook(wb, stations.map((s) => ({ id: s.id, name: s.name, currentLocality: s.perequation_locality ?? null })));
     if (!res.grid.length) return toast({ variant: "destructive", title: "Grille introuvable", description: "Aucune ligne Localité / Tarif détectée." });
     setPreview(res);
   };
@@ -52,7 +51,7 @@ export const PerequationGridImport = ({ stations, zones, canEdit, onChanged }: P
     });
     setBusy(false);
     if (error) return toast({ variant: "destructive", title: "Import refusé", description: error.message });
-    toast({ title: "Grille importée", description: `${data.localities} localités, ${data.stations} stations rattachées, taux en vigueur au ${effective.split("-").reverse().join("/")}. Lignes à recouvrer recalculées.` });
+    toast({ title: "Grille importée", description: `${data.localities} localités, ${data.zones} zones, ${data.stations} stations rattachées, taux en vigueur au ${effective.split("-").reverse().join("/")}. Lignes à recouvrer recalculées.` });
     setPreview(null); load(); onChanged();
   };
 
@@ -62,8 +61,8 @@ export const PerequationGridImport = ({ stations, zones, canEdit, onChanged }: P
     g.addRow(["N°", "Localité", "Distance (km)", "Tarif (F/L)", "Zone"]).font = { bold: true };
     grid.forEach((l, i) => g.addRow([i + 1, l.name, l.distance_km, Number(l.rate_per_liter), l.tier]));
     const r = wb.addWorksheet("Rapprochement stations");
-    r.addRow(["Station", "Localisation actuelle", "Localité retenue (grille)"]).font = { bold: true };
-    stations.forEach((s) => { const z = zones.find((x) => x.id === s.zone_id)?.name ?? ""; r.addRow([s.name, z, z]); });
+    r.addRow(["Station", "Localisation actuelle", "Localité retenue (grille)", "Zone"]).font = { bold: true };
+    stations.forEach((s) => { const l = s.perequation_locality ?? ""; r.addRow([s.name, l, l, zones.find((x) => x.id === s.zone_id)?.name ?? ""]); });
     [g, r].forEach((w) => w.columns.forEach((c) => { c.width = 24; }));
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "grille-perequation.xlsx"; a.click(); URL.revokeObjectURL(a.href);

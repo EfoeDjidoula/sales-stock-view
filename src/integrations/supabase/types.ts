@@ -7695,6 +7695,7 @@ export type Database = {
           id: string
           location: string
           name: string
+          perequation_locality: string | null
           status: string
           tenant_id: string | null
           updated_at: string
@@ -7708,6 +7709,7 @@ export type Database = {
           id?: string
           location: string
           name: string
+          perequation_locality?: string | null
           status?: string
           tenant_id?: string | null
           updated_at?: string
@@ -7720,6 +7722,7 @@ export type Database = {
           id?: string
           location?: string
           name?: string
+          perequation_locality?: string | null
           status?: string
           tenant_id?: string | null
           updated_at?: string
@@ -10067,6 +10070,15 @@ export type Database = {
           registration: string
           vehicle_id: string
         }[]
+      }
+      perequation_build_tier_zones: {
+        Args: {
+          _country: string
+          _effective: string
+          _tenant: string
+          _user: string
+        }
+        Returns: number
       }
       perequation_import_grid: {
         Args: {
