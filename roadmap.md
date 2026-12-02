@@ -1,3 +1,4 @@
+- [ ] Corriger le retour à l’accueil après une connexion explicite sans désactiver les protections de session.
 - [x] Refonte des droits : 315 droits / 65 domaines, choix par écran et action, profils personnalisables, contrôles serveur et accès atomiques ; 13 tests réussis, profil temporaire créé / enregistré / relu / supprimé depuis le compte connecté, aucune affectation existante modifiée.
 - [x] Ajouter un choix Français / English visible à côté du profil, conservé par utilisateur et initialisé selon la langue du client.
 - [x] Traduire les parcours visibles : connexion, choix de pays, navigation, tableau de bord, saisie et administration.

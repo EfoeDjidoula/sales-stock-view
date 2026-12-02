@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext, ReactNode, type Context } from "react";
+import { useState, useEffect, useRef, createContext, useContext, ReactNode, type Context } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { User, Session } from "@supabase/supabase-js";
 import { logAudit } from "@/lib/audit";
@@ -7,7 +7,7 @@ import { logoutWelcomeUrl } from "@/lib/loginBranding";
 import { toast } from "sonner";
 import {
   ACTIVITY_KEY, BROWSER_SESSION_KEY, HEARTBEAT_KEY, TAB_HEARTBEAT_MS,
-  browserWasClosed, idleState,
+  browserWasClosed, idleState, startBrowserSession,
 } from "@/lib/sessionGuard";
 
 const readNum = (k: string): number | null => {
@@ -48,10 +48,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const explicitLogin = useRef(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        // SIGNED_IN fires before signInWithPassword resolves. Initialize here,
+        // before the guard sees the user, and never reset a restored session.
+        if (event === "SIGNED_IN" && session && explicitLogin.current) {
+          startBrowserSession(Date.now());
+          explicitLogin.current = false;
+        }
         setSession(session);
         setUser(session?.user ?? (event === "SIGNED_OUT" ? null : storedOfflineUser()));
         setLoading(false);
@@ -69,13 +76,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (email: string, password: string, captchaToken?: string | null) => {
     await clearOfflineCache();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-      options: captchaToken ? { captchaToken } : undefined,
-    });
-    if (!error) void logAudit("login", "authentification");
-    return { error: error ? new Error(error.message) : null };
+    explicitLogin.current = true;
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captchaToken ? { captchaToken } : undefined,
+      });
+      if (!error) void logAudit("login", "authentification");
+      return { error: error ? new Error(error.message) : null };
+    } finally {
+      explicitLogin.current = false;
+    }
   };
 
   const signOut = async () => {

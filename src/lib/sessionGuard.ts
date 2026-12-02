@@ -11,6 +11,14 @@ export const ACTIVITY_KEY = "lumatek.lastActivity";
 export const HEARTBEAT_KEY = "lumatek.tabHeartbeat";
 export const BROWSER_SESSION_KEY = "lumatek.browserSession";
 
+/** Call only for a successful explicit login, before exposing its user to React. */
+export function startBrowserSession(now: number): void {
+  try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* storage unavailable */ }
+  for (const key of [ACTIVITY_KEY, HEARTBEAT_KEY]) {
+    try { localStorage.setItem(key, String(now)); } catch { /* storage unavailable */ }
+  }
+}
+
 export type IdleState = "active" | "warning" | "expired";
 
 export function idleState(lastActivity: number, now: number): IdleState {
