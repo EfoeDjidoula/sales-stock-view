@@ -36,7 +36,8 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const [showSplash, setShowSplash] = useState(true);
+  // Le splash ne s'affiche qu'une fois par onglet : jamais de retour après la vérification anti-robot.
+  const [showSplash, setShowSplash] = useState(() => { try { return sessionStorage.getItem("lumatek.splashSeen") !== "1"; } catch { return true; } });
   const [splashLeaving, setSplashLeaving] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const fieldsFilled = /^\S+@\S+\.\S+$/.test(loginEmail.trim()) && loginPassword.length > 0;
@@ -65,6 +66,7 @@ const Auth = () => {
   const enter = () => {
     if (splashLeaving) return;
     setSplashLeaving(true);
+    try { sessionStorage.setItem("lumatek.splashSeen", "1"); } catch { /* ignore */ }
     setTimeout(() => setShowSplash(false), 700);
   };
 

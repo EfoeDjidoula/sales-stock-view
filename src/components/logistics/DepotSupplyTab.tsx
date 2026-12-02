@@ -107,30 +107,43 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const rowsForExport = () => proformas.flatMap((p) => (p.depot_proforma_lines ?? []).map((l: Row) => ({
     bc: p.order?.number ?? "", date: p.order?.issue_date ?? p.proforma_date, pf: p.number, fournisseur: p.suppliers?.name ?? "", depot: p.depots?.name ?? "",
     beneficiaire: p.order?.beneficiary_name ?? "", produit: l.petroleum_products?.name ?? "", qte: Number(l.qty_litres), enleve: Number(l.qty_lifted || 0),
-    pu: Number(l.unit_price), ttc: Number(l.amount_ttc), statut: p.order ? STATUS[p.order.payment_status as PaymentStatus].fr : "Pro-forma",
+    pu: Number(l.unit_price), ht: Number(l.amount_ht), taxes: Number(l.tax_amount), ttc: Number(l.amount_ttc), reste: Math.max(0, Number(l.qty_litres) - Number(l.qty_lifted || 0)), statut: p.order ? STATUS[p.order.payment_status as PaymentStatus].fr : "Pro-forma",
   })));
   const exportExcel = async () => {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Bons de commande");
-    ws.columns = [["N° BC","bc",16],["Date","date",12],["Pro-forma","pf",14],["Fournisseur","fournisseur",20],["Dépôt","depot",18],["Bénéficiaire","beneficiaire",22],["Produit","produit",14],["Quantité (L)","qte",14],["Enlevé (L)","enleve",14],["Prix unit.","pu",12],["Montant TTC","ttc",16],["Statut","statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
+    ws.columns = [["N° BC","bc",16],["Date","date",12],["Pro-forma","pf",14],["Fournisseur","fournisseur",20],["Dépôt","depot",18],["Bénéficiaire","beneficiaire",22],["Produit","produit",14],["Quantité (L)","qte",14],["Enlevé (L)","enleve",14],["PU HT","pu",12],["Montant HT","ht",16],["Taxes","taxes",14],["Montant TTC","ttc",16],["Reste (L)","reste",12],["Statut","statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
     ws.getRow(1).font = { bold: true };
     rowsForExport().forEach((r) => ws.addRow(r));
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `bons-de-commande-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
-  const exportPdfList = () => {
-    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }); const W = doc.internal.pageSize.getWidth(); let y = 16;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("LISTE DES BONS DE COMMANDE", W / 2, y, { align: "center" }); y += 8;
-    doc.setFontSize(8.5);
-    const cols = [10, 38, 60, 100, 140, 170, 200, 225, 250]; const head = ["N° BC", "Date", "Fournisseur", "Bénéficiaire", "Produit", "Qté (L)", "Enlevé (L)", "TTC", "Statut"];
-    const header = () => { doc.setFont("helvetica", "bold"); doc.setFillColor(230, 230, 230); doc.rect(8, y - 4.5, W - 16, 6.5, "F"); head.forEach((h, i) => doc.text(h, cols[i], y)); y += 6.5; doc.setFont("helvetica", "normal"); };
-    header();
-    rowsForExport().forEach((r) => {
-      if (y > 195) { doc.addPage(); y = 16; header(); }
-      [r.bc || "—", new Date(r.date).toLocaleDateString("fr-FR"), r.fournisseur.slice(0, 22), r.beneficiaire.slice(0, 24), r.produit, fmt(r.qte), fmt(r.enleve), fmt(r.ttc), r.statut].forEach((v, i) => doc.text(String(v), cols[i], y));
-      y += 5.5;
+  const exportPdfList = async () => {
+    const { default: autoTable } = await import("jspdf-autotable");
+    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }); const W = doc.internal.pageSize.getWidth();
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("LISTE DES BONS DE COMMANDE", W / 2, 14, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`${brand.legalName || brand.companyName || ""} · édité le ${new Date().toLocaleDateString("fr-FR")}`, W / 2, 19, { align: "center" });
+    const rows = rowsForExport(); const sum = (k: "qte" | "enleve" | "ht" | "taxes" | "ttc" | "reste") => rows.reduce((t, r) => t + r[k], 0);
+    autoTable(doc, {
+      startY: 23, theme: "grid", margin: { left: 8, right: 8 },
+      styles: { fontSize: 7, cellPadding: 1.4, valign: "middle", lineColor: [180, 180, 180], lineWidth: 0.15 },
+      headStyles: { fillColor: [0, 87, 184], textColor: 255, fontStyle: "bold", halign: "center" },
+      footStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [247, 249, 252] },
+      head: [["N° BC", "Date", "Pro-forma", "Fournisseur / Dépôt", "Bénéficiaire", "Produit", "Qté (L)", "PU HT", "Montant HT", "Taxes", "Total TTC", "Enlevé (L)", "Reste (L)", "Statut"]],
+      body: rows.map((r) => [r.bc || "—", new Date(r.date).toLocaleDateString("fr-FR"), r.pf, `${r.fournisseur}${r.depot ? " / " + r.depot : ""}`, r.beneficiaire, r.produit, fmt(r.qte), fmt(r.pu, 3), fmt(r.ht), fmt(r.taxes), fmt(r.ttc), fmt(r.enleve), fmt(r.reste), r.statut]),
+      foot: [["TOTAL", "", "", "", "", "", fmt(sum("qte")), "", fmt(sum("ht")), fmt(sum("taxes")), fmt(sum("ttc")), fmt(sum("enleve")), fmt(sum("reste")), ""]],
+      columnStyles: { 0: { cellWidth: 21, fontStyle: "bold" }, 1: { cellWidth: 16, halign: "center" }, 2: { cellWidth: 19 }, 3: { cellWidth: 38 }, 4: { cellWidth: 30 }, 5: { cellWidth: 15, halign: "center" },
+        6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right" }, 9: { halign: "right" }, 10: { halign: "right", fontStyle: "bold" }, 11: { halign: "right" }, 12: { halign: "right" }, 13: { cellWidth: 22, halign: "center" } },
     });
-    y += 4; doc.setFont("helvetica", "bold");
-    byProduct.forEach((c) => { if (y > 200) { doc.addPage(); y = 16; } doc.text(`${c.product_name} : commandé ${fmt(c.ordered)} L · autorisé ${fmt(c.authorized)} L · enlevé ${fmt(c.lifted)} L · disponible ${fmt(c.available)} L`, 10, y); y += 5.5; });
+    let y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 30) + 6;
+    autoTable(doc, {
+      startY: y, theme: "grid", margin: { left: 8 }, tableWidth: 150,
+      styles: { fontSize: 7.5, cellPadding: 1.4, lineColor: [180, 180, 180], lineWidth: 0.15 },
+      headStyles: { fillColor: [106, 184, 21], textColor: 255, fontStyle: "bold", halign: "center" },
+      head: [["Produit", "Commandé (L)", "Autorisé (L)", "Enlevé (L)", "Disponible (L)"]],
+      body: byProduct.map((c) => [c.product_name, fmt(c.ordered), fmt(c.authorized), fmt(c.lifted), fmt(c.available)]),
+      columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right", fontStyle: "bold" } },
+    });
     doc.save(`bons-de-commande-${new Date().toISOString().slice(0, 10)}.pdf`);
   };
 
