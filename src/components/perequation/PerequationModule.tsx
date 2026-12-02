@@ -16,14 +16,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Plus, Trash2, MapPin, Coins, Truck, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { PerequationBordereau } from "./PerequationBordereau";
 import { fr } from "date-fns/locale";
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", minimumFractionDigits: 0 }).format(v);
 
 export const PerequationModule = () => {
-  const { zones, rates, entries, loading, createZone, deleteZone, createRate, deleteRate, createEntry, updateEntryStatus, deleteEntry } = usePerequation();
-  const { stations } = useStations();
+  const { zones, rates, entries, loading, createZone, deleteZone, createRate, deleteRate, createEntry, updateEntryStatus, deleteEntry, refresh } = usePerequation();
+  const { stations, refetch: refetchStations } = useStations();
   const { supplies } = useSupplies();
   const { currentUserRole } = useUserRoles();
 
@@ -132,12 +133,17 @@ export const PerequationModule = () => {
         </Card>
       </div>
 
-      <Tabs defaultValue="entries" className="space-y-4">
+      <Tabs defaultValue="bordereau" className="space-y-4">
         <TabsList className="bg-secondary">
+          <TabsTrigger value="bordereau"><Truck className="w-4 h-4 mr-2" />Bordereau automatique</TabsTrigger>
           <TabsTrigger value="entries"><Truck className="w-4 h-4 mr-2" />Entrées</TabsTrigger>
           <TabsTrigger value="rates"><Coins className="w-4 h-4 mr-2" />Taux par zone</TabsTrigger>
           <TabsTrigger value="zones"><MapPin className="w-4 h-4 mr-2" />Zones</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="bordereau">
+          <PerequationBordereau entries={entries} zones={zones} stations={stations} canEdit={canEdit} onChanged={() => { refresh(); refetchStations(); }} />
+        </TabsContent>
 
         {/* === Entrées === */}
         <TabsContent value="entries">

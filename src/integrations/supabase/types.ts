@@ -6626,19 +6626,24 @@ export type Database = {
           country_id: string | null
           created_at: string
           delivery_date: string
+          discharge_id: string | null
           id: string
           notes: string | null
           product_type: string
           quantity_liters: number
           rate_per_liter: number
           received_date: string | null
+          source: string
           station_id: string
           status: string
           supply_id: string | null
           tenant_id: string | null
           total_amount: number
+          trip_id: string | null
+          trip_reference: string | null
           updated_at: string
           user_id: string
+          vehicle_registration: string | null
           zone_id: string | null
         }
         ComputedFields: never
@@ -6647,19 +6652,24 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           delivery_date?: string
+          discharge_id?: string | null
           id?: string
           notes?: string | null
           product_type: string
           quantity_liters?: number
           rate_per_liter?: number
           received_date?: string | null
+          source?: string
           station_id: string
           status?: string
           supply_id?: string | null
           tenant_id?: string | null
           total_amount?: number
+          trip_id?: string | null
+          trip_reference?: string | null
           updated_at?: string
           user_id: string
+          vehicle_registration?: string | null
           zone_id?: string | null
         }
         Update: {
@@ -6667,19 +6677,24 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           delivery_date?: string
+          discharge_id?: string | null
           id?: string
           notes?: string | null
           product_type?: string
           quantity_liters?: number
           rate_per_liter?: number
           received_date?: string | null
+          source?: string
           station_id?: string
           status?: string
           supply_id?: string | null
           tenant_id?: string | null
           total_amount?: number
+          trip_id?: string | null
+          trip_reference?: string | null
           updated_at?: string
           user_id?: string
+          vehicle_registration?: string | null
           zone_id?: string | null
         }
         Relationships: [
@@ -6688,6 +6703,13 @@ export type Database = {
             columns: ["country_id"]
             isOneToOne: false
             referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perequation_entries_discharge_id_fkey"
+            columns: ["discharge_id"]
+            isOneToOne: true
+            referencedRelation: "logistics_discharges"
             referencedColumns: ["id"]
           },
           {
@@ -6702,6 +6724,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perequation_entries_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "logistics_trips"
             referencedColumns: ["id"]
           },
           {
@@ -9983,6 +10012,18 @@ export type Database = {
           registration: string
           vehicle_id: string
         }[]
+      }
+      perequation_resync: {
+        Args: { _country: string; _tenant: string }
+        Returns: number
+      }
+      perequation_set_station_zone: {
+        Args: { _station: string; _zone: string }
+        Returns: undefined
+      }
+      perequation_sync_discharge: {
+        Args: { _discharge: string }
+        Returns: undefined
       }
       rbac_assign_role: {
         Args: { _role?: string; _user: string }
