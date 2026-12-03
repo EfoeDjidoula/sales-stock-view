@@ -10,10 +10,10 @@ describe("péréquation", () => {
   });
   it("récapitule par zone et produit", () => {
     const s = summarizeBordereau([l("z1", "super", 9000, 2), l("z1", "super", 1000, 2), l("z1", "gasoil", 5000, 3)]);
-    const sup = s.find((x) => x.product_type === "super")!;
-    expect(sup.litres).toBe(10000);
-    expect(sup.amount).toBe(20000);
-    expect(s.find((x) => x.product_type === "gasoil")!.amount).toBe(15000);
+    const sup = s.find((x) => x.product_type === "super");
+    expect(sup?.litres).toBe(10000);
+    expect(sup?.amount).toBe(20000);
+    expect(s.find((x) => x.product_type === "gasoil")?.amount).toBe(15000);
   });
   it("signale les lignes sans zone ou sans taux", () => {
     expect(missingSetup([l(null, "super", 100, 0), l("z1", "super", 100, 0), l("z1", "super", 100, 2)])).toHaveLength(2);
@@ -35,5 +35,16 @@ describe("différentiel transport", () => {
     ];
     expect(collectedRate(st, "2026-11-28", "super")).toBe(7);
     expect(collectedRate(st, "2026-05-01", "gasoil")).toBe(6);
+  });
+});
+
+ describe("données manquantes du bordereau", () => {
+  it("ne transforme pas une structure absente en collecte nulle", () => {
+    expect(collectedRate([], "2026-11-28", "super")).toBeNull();
+    expect(peqDifferential(9000, 4, null)).toEqual({ provision: 36000, collected: null, differential: null });
+  });
+  it("conserve un taux zéro explicitement configuré", () => {
+    expect(collectedRate([{ effective_date: "2026-01-01", elements: [{ label: "PEREQUATION TRANSPORT", super: 0, gasoil: 7 }] }], "2026-11-28", "super")).toBe(0);
+    expect(peqDifferential(1000, 7, 7).differential).toBe(0);
   });
 });

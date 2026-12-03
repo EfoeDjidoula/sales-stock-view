@@ -94,3 +94,6 @@
 - [x] Adapter le lettrage officiel LUMATEK et le logo contextuel de l’accueil ; espaces YATT/LUMATEK et accueil neutre vérifiés sur téléphone et ordinateur, thèmes clair/sombre, 9 tests réussis, lecture publique limitée au nom/logo.
 
 - [x] Conserver le logo du dernier espace après déconnexion et au retour sur l’accueil : déconnexion réelle client vérifiée, logos client/LUMATEK testés sur Chromium, Firefox et WebKit en format mobile ; 14 tests réussis. Internet Explorer non pris en charge par l’application.
+
+## Bordereau péréquation — présentation
+- [x] Tableau selon la maquette : 15 colonnes, données BE/BL/localité/chargement, différentiel signé et coloré, PDF et Excel cohérents ; vérifiés en session connectée sur données réelles sans écriture (8 tests).
