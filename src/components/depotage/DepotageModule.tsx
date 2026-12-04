@@ -117,6 +117,7 @@ export const DepotageModule = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {canFix && <TableHead>{t("Action")}</TableHead>}
                     <TableHead>{t("Date")}</TableHead>
                     <TableHead>{t("Référence")}</TableHead>
                     <TableHead>{t("Station")}</TableHead>
@@ -129,12 +130,12 @@ export const DepotageModule = () => {
                     <TableHead className="text-right">{t("Jauge après")}</TableHead>
                     <TableHead className="text-right">{t("Constatée")}</TableHead>
                     <TableHead className="text-right">{t("Écart camion")}</TableHead>
-                    {canFix && <TableHead />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {receptions.map((r: any) => (
                     <TableRow key={r.id}>
+                      {canFix && <TableCell>{r.canReverse && <Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => setTarget(r)}><Undo2 className="h-4 w-4" />{t("Annuler")}</Button>}</TableCell>}
                       <TableCell className="whitespace-nowrap">{r.received_at ? format(new Date(r.received_at), "dd MMM yyyy HH:mm", { locale: fr }) : "—"}</TableCell>
                       <TableCell className="font-medium">{r.reference}</TableCell>
                       <TableCell>{r.stations?.name ?? "—"}</TableCell>
@@ -147,7 +148,6 @@ export const DepotageModule = () => {
                       <TableCell className="text-right tabular-nums">{fmt(r.gauge_after)} L</TableCell>
                       <TableCell className="text-right tabular-nums">{fmt(r.qty_received)} L</TableCell>
                       {(() => { const gap = Number(r.qty_loaded) > 0 ? (Number(r.qty_received) || 0) - Number(r.qty_loaded) : 0; return <TableCell className={`text-right tabular-nums font-semibold ${gap ? "text-warning" : ""}`}>{fmt(gap)} L</TableCell>; })()}
-                      {canFix && <TableCell>{r.canReverse && <Button size="sm" variant="ghost" className="gap-1 text-destructive" onClick={() => setTarget(r)}><Undo2 className="h-4 w-4" />{t("Annuler")}</Button>}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
