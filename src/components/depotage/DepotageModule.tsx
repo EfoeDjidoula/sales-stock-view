@@ -7,17 +7,16 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Textarea } from "@/components/ui/textarea";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowRight, Droplets, History, Truck } from "lucide-react";
+import { ArrowRight, Building2, Droplets, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useScope } from "@/hooks/useScope";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useDepotages } from "@/hooks/useDepotages";
 import { depotageReceptions, receptionPages } from "@/lib/depotageReceptions";
 import { B2BSiteDeliveries } from "./B2BSiteDeliveries";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -35,19 +34,18 @@ const openLogistics = openDischarges;
 /**
  * Dépotages : source unique = réceptions validées de la Logistique (jauges avant/après, BL, chauffeur).
  * Ce sont elles qui alimentent automatiquement la saisie des index et le stock officiel.
- * L'ancien registre n'est plus alimenté ; ses lignes restent consultables.
  */
 export const DepotageModule = () => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { scopeQuery, tenantId, countryId } = useScope();
-  const { depotages: legacy, loading: legacyLoading } = useDepotages();
   const { can } = usePermissions();
   const canFix = can("supplies.validate");
   const qc = useQueryClient();
   const [target, setTarget] = useState<any>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("stations");
   const reverse = async () => {
     if (!reason.trim()) return toast.error(t("Un motif est obligatoire"));
     setBusy(true);
@@ -63,7 +61,12 @@ export const DepotageModule = () => {
 
   const { data: assigned = true } = useQuery({
     queryKey: ["my-station-assignments", user?.id], enabled: !!user,
-    queryFn: async () => { const { data } = await db.from("station_assignments").select("station_id").eq("user_id", user!.id).limit(1); return (data ?? []).length > 0; },
+    queryFn: async () => {
+      if (!user) return true;
+      const { data, error } = await db.from("station_assignments").select("station_id").eq("user_id", user.id).limit(1);
+      if (error) throw error;
+      return (data ?? []).length > 0;
+    },
   });
   const { data: receptions = [], isLoading, isError } = useQuery({
     queryKey: ["depotage-receptions", tenantId, countryId, user?.id],
@@ -83,8 +86,10 @@ export const DepotageModule = () => {
     },
   });
 
+  const activeMode = assigned ? "stations" : mode;
+
   return (
-    <div className="space-y-6">
+    <Tabs value={activeMode} onValueChange={setMode} className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-display font-semibold">{t("Gestion des dépotages")}</h2>
@@ -92,10 +97,17 @@ export const DepotageModule = () => {
             {t("Les dépotages proviennent des réceptions validées en Logistique ; ils sont repris automatiquement dans la saisie des index et le stock.")}
           </p>
         </div>
-        <Button className="gap-2" onClick={openLogistics}>
+        {activeMode === "stations" && <Button className="gap-2" onClick={openLogistics}>
           <Truck className="h-4 w-4" /> {t("Saisir une réception")} <ArrowRight className="h-4 w-4" />
-        </Button>
+        </Button>}
       </div>
+
+      <TabsList aria-label={t("Type de dépotage")} className="max-w-full">
+        <TabsTrigger value="stations" className="gap-2"><Droplets className="h-4 w-4" />{t("Dépotages stations")}</TabsTrigger>
+        {!assigned && <TabsTrigger value="b2b" className="gap-2"><Building2 className="h-4 w-4" />{t("Dépotages B2B")}</TabsTrigger>}
+      </TabsList>
+
+      <TabsContent value="stations">
 
       <Card>
         <CardHeader>
@@ -156,6 +168,8 @@ export const DepotageModule = () => {
           )}
         </CardContent>
       </Card>
+      </TabsContent>
+      {!assigned && <TabsContent value="b2b"><B2BSiteDeliveries /></TabsContent>}
 
       <Dialog open={!!target} onOpenChange={(o) => { if (!o) { setTarget(null); setReason(""); } }}>
         <DialogContent>
@@ -173,51 +187,6 @@ export const DepotageModule = () => {
         </DialogContent>
       </Dialog>
 
-      {(legacyLoading || legacy.length > 0) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4" /> {t("Ancien registre des dépotages")}</CardTitle>
-            <CardDescription>{t("Consultation seule : ce registre n'est plus alimenté.")}</CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            {legacyLoading ? <Skeleton className="m-4 h-8" /> : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Date")}</TableHead>
-                      <TableHead>{t("Station")}</TableHead>
-                      <TableHead>{t("Cuve")}</TableHead>
-                      <TableHead>{t("Produit")}</TableHead>
-                      <TableHead>{t("Immat. camion")}</TableHead>
-                      <TableHead className="text-right">{t("À dépoter")}</TableHead>
-                      <TableHead className="text-right">{t("Dépotée")}</TableHead>
-                      <TableHead className="text-right">{t("Jauge après")}</TableHead>
-                      <TableHead className="text-right">{t("Écart")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {legacy.map((d) => (
-                      <TableRow key={d.id}>
-                        <TableCell>{format(new Date(d.depotage_date), "dd MMM yyyy", { locale: fr })}</TableCell>
-                        <TableCell>{d.station?.name || "—"}</TableCell>
-                        <TableCell>{d.tank?.name || "—"}</TableCell>
-                        <TableCell><Badge variant="outline">{d.product_type === "super" ? "Super" : "Gasoil"}</Badge></TableCell>
-                        <TableCell>{d.truck_registration}</TableCell>
-                        <TableCell className="text-right tabular-nums">{fmt(d.quantity_to_unload)} L</TableCell>
-                        <TableCell className="text-right tabular-nums">{fmt(d.quantity_unloaded)} L</TableCell>
-                        <TableCell className="text-right tabular-nums">{fmt(d.gauge_after)} L</TableCell>
-                        <TableCell className="text-right tabular-nums">{fmt(d.ecart)} L</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-      {!assigned && <B2BSiteDeliveries />}
-    </div>
+    </Tabs>
   );
 };

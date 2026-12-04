@@ -1,0 +1,2 @@
+- Reception UI uses separate station/B2B tabs, mounts site deliveries only in the B2B tab and retains station-assignment restrictions; why: separate flows without changing stock rules.
+- The retired test depotages register is not read or displayed; why: only validated logistics receptions belong in the operational screen.

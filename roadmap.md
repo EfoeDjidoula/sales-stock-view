@@ -104,3 +104,7 @@
 ## Péréquation & sites B2B (04/12/2026)
 - [x] Dossier officiel de réclamation (PDF/Excel) par réclamation : synthèse, zones, détail, historique, visas.
 - [x] Réception des livraisons sites/chantiers B2B dans l'écran Dépotages (confirmation par compartiment).
+
+## Dépotages — séparation et nettoyage (04/12/2026)
+- [x] Retirer le registre de test et supprimer uniquement ses deux anciennes lignes, sans toucher au stock officiel (registre vide vérifié).
+- [x] Séparer les dépotages stations et B2B avec deux boutons en haut du menu ; parcours connecté vérifié sur téléphone et ordinateur, 8 tests réussis.
