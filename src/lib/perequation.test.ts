@@ -22,11 +22,11 @@ describe("péréquation", () => {
 
 import { collectedRate, peqDifferential } from "./perequation";
 describe("différentiel transport", () => {
-  it("positif pour Parakou (21 F/L vs 7 collectés)", () => {
-    expect(peqDifferential(9000, 21, 7)).toEqual({ provision: 189000, collected: 63000, differential: 126000 });
+  it("négatif (à notre avantage) pour Parakou (21 F/L vs 7 collectés)", () => {
+    expect(peqDifferential(9000, 21, 7)).toEqual({ provision: 189000, collected: 63000, differential: -126000 });
   });
-  it("négatif pour Cotonou (4 F/L vs 7 collectés)", () => {
-    expect(peqDifferential(9000, 4, 7).differential).toBe(-27000);
+  it("positif (à reverser) pour Cotonou (4 F/L vs 7 collectés)", () => {
+    expect(peqDifferential(9000, 4, 7).differential).toBe(27000);
   });
   it("lit la péréquation de la structure en vigueur à la date", () => {
     const st = [

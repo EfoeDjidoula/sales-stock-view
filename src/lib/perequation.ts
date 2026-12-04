@@ -48,9 +48,9 @@ export function collectedRate(
   return Number.isFinite(rate) && rate >= 0 ? rate : null;
 }
 
-/** Provision transport (volume × tarif zone), péréquation collectée (volume × taux structure) et différentiel = provision − collectée. */
+/** Provision transport (volume × tarif zone), péréquation collectée (volume × taux structure) et différentiel = collectée − provision (positif = à reverser à la Caisse, négatif = à notre avantage). */
 export function peqDifferential(litres: number, tariff: number, collected: number | null) {
   const provision = Math.round(Math.max(0, litres) * Math.max(0, tariff));
   const collectedAmount = collected === null ? null : Math.round(Math.max(0, litres) * Math.max(0, collected));
-  return { provision, collected: collectedAmount, differential: collectedAmount === null ? null : provision - collectedAmount };
+  return { provision, collected: collectedAmount, differential: collectedAmount === null ? null : collectedAmount - provision };
 }

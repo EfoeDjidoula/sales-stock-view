@@ -17,7 +17,7 @@ import type { PerequationEntry, Zone } from "@/hooks/usePerequation";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("fr-FR");
 const ALL = "__all";
-const diffClass = (value: number | null) => value === null ? "text-muted-foreground" : value > 0 ? "text-success" : value < 0 ? "text-destructive" : "text-foreground";
+const diffClass = (value: number | null) => value === null ? "text-muted-foreground" : value > 0 ? "text-destructive" : value < 0 ? "text-success" : "text-foreground";
 // Resolve document colors from the shared CSS tokens, independently of the active theme.
 const reportRgb = (token: string): [number, number, number] => {
   const el = document.createElement("span");
@@ -129,7 +129,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
 
   const exportPdf = async () => {
     if (incomplete) return;
-    const positive = reportRgb("report-success"), negative = reportRgb("report-destructive");
+    const positive = reportRgb("report-destructive"), negative = reportRgb("report-success");
     const { default: autoTable } = await import("jspdf-autotable");
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const W = doc.internal.pageSize.getWidth();
@@ -162,7 +162,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
 
   const exportXlsx = async () => {
     if (incomplete) return;
-    const positive = argb(reportRgb("report-success")), negative = argb(reportRgb("report-destructive"));
+    const positive = argb(reportRgb("report-destructive")), negative = argb(reportRgb("report-success"));
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Bordereau péréquation");
     ws.addRow([`Bordereau de réclamation de péréquation transport ${period}`]); ws.addRow([]);
     ws.addRow(head).font = { bold: true };
