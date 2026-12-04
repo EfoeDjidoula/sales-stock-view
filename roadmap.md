@@ -114,3 +114,8 @@
 - [x] Seuil anomalie volume à 0,3 % enregistré et relu pour YATT Bénin ; autres seuils conservés, 5 contrôles serveur réussis.
 
 - [x] Tout dépassement de 3 pour 1 000 (0,3 %) déclenche une anomalie ; résultats historiques non recalculés automatiquement.
+
+## Livraisons B2B & facturation (04/12/2026)
+- [ ] Ajouter le filtre Toutes / Stations / Clients B2B aux bons de livraison.
+- [ ] Relier les réceptions B2B validées à la facturation sans doublon, avec prix et crédit contrôlés côté serveur.
+- [ ] Vérifier le parcours connecté et les règles de facturation.

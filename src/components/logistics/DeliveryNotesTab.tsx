@@ -36,6 +36,7 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
   const [sign, setSign] = useState<{ note: DeliveryNote; role: BlRole } | null>(null);
   const [detail, setDetail] = useState<DeliveryNote | null>(null);
   const [visual, setVisual] = useState<DeliveryNote | null>(null);
+  const [destination, setDestination] = useState("all");
 
   const load = useCallback(async () => {
     if (!tenantId || !countryId) return;
@@ -63,14 +64,26 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
   };
   const pending = trips.filter((t) => t.loaded_at && !["planned", "loading", "cancelled"].includes(t.status) && !notes.some((n) => n.trip_id === t.id));
   const personName = (id: string | null) => people.find((p) => p.user_id === id)?.full_name ?? (portal.find((p) => p.user_id === id) ? `${portal.find((p) => p.user_id === id)?.full_name} (client)` : id ? "Compte client" : "—");
+  const filteredNotes = notes.filter(n => destination === "all" || (destination === "station" ? !!n.station_id : !!(n.client_id ?? noteClient[n.id])));
 
   return (
     <Card className="glass-card">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base">Bons de livraison numériques ({notes.length})</CardTitle>
+        <CardTitle className="text-base">Bons de livraison numériques ({filteredNotes.length} / {notes.length})</CardTitle>
         <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /></Button>
       </CardHeader>
       <CardContent className="space-y-3 overflow-x-auto">
+        <div className="space-y-1 max-w-xs">
+          <Label htmlFor="bl-destination">{L("Destination", "Destination")}</Label>
+          <Select value={destination} onValueChange={setDestination}>
+            <SelectTrigger id="bl-destination"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{L("Toutes", "All")}</SelectItem>
+              <SelectItem value="station">{L("Stations", "Stations")}</SelectItem>
+              <SelectItem value="client">{L("Clients B2B", "B2B clients")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <p className="text-xs text-muted-foreground">Un BL est créé par destination à la fin du chargement. Visas : responsable logistique (reporté du bon d'enlèvement), chauffeur (sans compte, il signe sur le téléphone du gérant ou du responsable de site, à son nom rattaché au camion), puis gérant de station ou responsable de site / chantier après la livraison. Aucune signature du dépôt.</p>
         {canValidate && can("delivery_notes.generate") && pending.map((t) => (
           <div key={t.id} className="flex items-center justify-between rounded-md border border-border p-2 text-sm">
@@ -81,8 +94,8 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
         <Table>
           <TableHeader><TableRow><TableHead>N° BL</TableHead><TableHead>BE / transport</TableHead><TableHead>Camion / chauffeur</TableHead><TableHead>Destination</TableHead><TableHead className="text-right">Volume BL (L)</TableHead><TableHead className="text-right">Qté dépotée (L)</TableHead><TableHead className="text-right">Écart chauffeur</TableHead><TableHead>Visas</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
-            {!notes.length && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">Aucun bon de livraison</TableCell></TableRow>}
-            {notes.map((n) => {
+            {!filteredNotes.length && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">Aucun bon de livraison</TableCell></TableRow>}
+            {filteredNotes.map((n) => {
               const done = signatureProgress(n.signatures); const dec = blDecision(n.signatures); const mine = user ? nextSignatureRole(n, user.id, canValidate) : null; const q = blQuantities(n);
               return (
                 <TableRow key={n.id}>
