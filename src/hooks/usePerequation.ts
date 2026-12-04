@@ -4,7 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import { useScope } from "@/hooks/useScope";
 
 export type ProductType = "super" | "gasoil";
-export type PerequationStatus = "pending" | "received";
+export type PerequationStatus = "pending" | "claimed" | "received";
 
 export interface Zone {
   id: string;

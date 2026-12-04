@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, FileDown, RefreshCw, AlertTriangle } from "lucide-react";
+import { Download, FileDown, RefreshCw, AlertTriangle, Send } from "lucide-react";
 import { jsPDF } from "@/lib/pdf";
-import { summarizeBordereau, missingSetup, inPeriod, collectedRate, peqDifferential } from "@/lib/perequation";
+import { summarizeBordereau, missingSetup, inPeriod, collectedRate, peqDifferential, claimTotals } from "@/lib/perequation";
 import type { PerequationEntry, Zone } from "@/hooks/usePerequation";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("fr-FR");
@@ -125,6 +125,17 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
   const incomplete = extraLoading || extraError || lines.some((l) => calc(l).collected === null);
   const collectedTotal = incomplete ? "—" : fmt(totals.c);
   const differentialTotal = incomplete ? null : totals.d;
+  const claim = incomplete ? null : claimTotals(lines, calc as never);
+  const createClaim = async () => {
+    if (!claim || !claim.ids.length || !tenantId || !countryId) return;
+    if (!window.confirm(`Créer une réclamation pour ${claim.ids.length} ligne(s) à recouvrer, différentiel ${sign(claim.differential)} FCFA ? Ces lignes seront figées.`)) return;
+    setBusy(true);
+    const { error } = await (supabase as any).rpc("perequation_claim_action", { _action: "create", _data: { tenant_id: tenantId, country_id: countryId, entry_ids: claim.ids, period_from: from, period_to: to, provision: claim.provision, collected: claim.collected, differential: claim.differential } });
+    setBusy(false);
+    if (error) return toast({ variant: "destructive", title: "Erreur", description: error.message });
+    toast({ title: "Réclamation créée", description: "Suivez-la dans l'onglet « Réclamations »." });
+    onChanged();
+  };
   const period = `du ${from.split("-").reverse().join("/")} au ${to.split("-").reverse().join("/")}`;
 
   const exportPdf = async () => {
@@ -192,7 +203,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
 
   return (
     <div className="space-y-4">
-      <Card className="glass-card"><CardContent className="p-4 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+      <Card className="glass-card"><CardContent className="p-4 grid grid-cols-2 md:grid-cols-7 gap-3 items-end">
         <div className="space-y-1"><Label className="text-xs">Du</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="space-y-1"><Label className="text-xs">Au</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div className="space-y-1"><Label className="text-xs">Zone</Label>
@@ -201,6 +212,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
         {canEdit ? <Button variant="outline" onClick={resync} disabled={busy}><RefreshCw className={`h-4 w-4 mr-1 ${busy ? "animate-spin" : ""}`} />Recalculer</Button> : <div />}
         <Button variant="outline" onClick={exportPdf} disabled={!lines.length || incomplete}><FileDown className="h-4 w-4 mr-1" />Bordereau PDF</Button>
         <Button variant="outline" onClick={exportXlsx} disabled={!lines.length || incomplete}><Download className="h-4 w-4 mr-1" />Excel</Button>
+        {canEdit && <Button onClick={createClaim} disabled={busy || !claim || !claim.ids.length}><Send className="h-4 w-4 mr-1" />Créer la réclamation{claim?.ids.length ? ` (${claim.ids.length})` : ""}</Button>}
       </CardContent></Card>
 
       {missing.length > 0 && (
@@ -225,7 +237,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
             <TableBody>
               {lines.length === 0 && <TableRow><TableCell colSpan={16} className="text-center text-muted-foreground py-6">Aucun dépotage sur la période choisie.</TableCell></TableRow>}
               {lines.map((l) => <TableRow key={l.id}>{row(l).map((v, i) => { const df = calc(l).differential; return <TableCell key={i} className={`${i >= NUM || i === 5 || i === 6 ? "text-right" : ""} ${i === 14 ? `font-semibold ${diffClass(df)}` : ""} text-xs whitespace-nowrap`}>{v}</TableCell>; })}
-                <TableCell>{l.status === "received" ? <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">Reçu</Badge> : <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30">À recouvrer</Badge>}</TableCell></TableRow>)}
+                <TableCell>{l.status === "received" ? <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30">Reçu</Badge> : l.status === "claimed" ? <Badge variant="secondary">Réclamé</Badge> : <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30">À recouvrer</Badge>}</TableCell></TableRow>)}
             </TableBody>
             {lines.length > 0 && <tfoot><TableRow className="font-bold"><TableCell colSpan={11} className="text-right text-xs">TOTAL</TableCell>
               <TableCell className="text-right text-xs">{fmt(totL)}</TableCell><TableCell className="text-right text-xs">{fmt(totals.p)}</TableCell><TableCell className="text-right text-xs">{collectedTotal}</TableCell>

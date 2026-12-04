@@ -6690,9 +6690,131 @@ export type Database = {
           },
         ]
       }
+      perequation_claim_events: {
+        Row: {
+          action: string
+          author_id: string | null
+          author_name: string | null
+          claim_id: string
+          country_id: string
+          created_at: string
+          data: NonNullable<Json>
+          from_status: string | null
+          id: string
+          reason: string | null
+          tenant_id: string
+          to_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          author_id?: string | null
+          author_name?: string | null
+          claim_id: string
+          country_id: string
+          created_at?: string
+          data?: NonNullable<Json>
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          tenant_id: string
+          to_status?: string | null
+        }
+        Update: {
+          action?: string
+          author_id?: string | null
+          author_name?: string | null
+          claim_id?: string
+          country_id?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          from_status?: string | null
+          id?: string
+          reason?: string | null
+          tenant_id?: string
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perequation_claim_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "perequation_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      perequation_claims: {
+        Row: {
+          collected_amount: number
+          country_id: string
+          created_at: string
+          created_by: string | null
+          differential_amount: number
+          id: string
+          lines_count: number
+          note: string | null
+          number: string
+          period_from: string
+          period_to: string
+          provision_amount: number
+          settled_amount: number | null
+          settled_date: string | null
+          settlement_reference: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          volume_liters: number
+        }
+        ComputedFields: never
+        Insert: {
+          collected_amount?: number
+          country_id: string
+          created_at?: string
+          created_by?: string | null
+          differential_amount?: number
+          id?: string
+          lines_count?: number
+          note?: string | null
+          number: string
+          period_from: string
+          period_to: string
+          provision_amount?: number
+          settled_amount?: number | null
+          settled_date?: string | null
+          settlement_reference?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          volume_liters?: number
+        }
+        Update: {
+          collected_amount?: number
+          country_id?: string
+          created_at?: string
+          created_by?: string | null
+          differential_amount?: number
+          id?: string
+          lines_count?: number
+          note?: string | null
+          number?: string
+          period_from?: string
+          period_to?: string
+          provision_amount?: number
+          settled_amount?: number | null
+          settled_date?: string | null
+          settlement_reference?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          volume_liters?: number
+        }
+        Relationships: []
+      }
       perequation_entries: {
         Row: {
           bl_number: string | null
+          claim_id: string | null
           country_id: string | null
           created_at: string
           delivery_date: string
@@ -6719,6 +6841,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           bl_number?: string | null
+          claim_id?: string | null
           country_id?: string | null
           created_at?: string
           delivery_date?: string
@@ -6744,6 +6867,7 @@ export type Database = {
         }
         Update: {
           bl_number?: string | null
+          claim_id?: string | null
           country_id?: string | null
           created_at?: string
           delivery_date?: string
@@ -6768,6 +6892,13 @@ export type Database = {
           zone_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "perequation_entries_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "perequation_claims"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "perequation_entries_country_id_fkey"
             columns: ["country_id"]
@@ -10153,6 +10284,10 @@ export type Database = {
           _user: string
         }
         Returns: number
+      }
+      perequation_claim_action: {
+        Args: { _action: string; _data: Json }
+        Returns: string
       }
       perequation_import_grid: {
         Args: {

@@ -48,3 +48,24 @@ describe("différentiel transport", () => {
     expect(peqDifferential(1000, 7, 7).differential).toBe(0);
   });
 });
+
+import { claimTotals, claimNextAction, claimCanSettle, claimCanCancel } from "./perequation";
+describe("réclamation péréquation", () => {
+  const calc = (l: { quantity_liters: number }) => peqDifferential(l.quantity_liters, 21, 7);
+  it("ne reprend que les lignes à recouvrer", () => {
+    const t = claimTotals([{ id: "a", status: "pending", quantity_liters: 1000 }, { id: "b", status: "claimed", quantity_liters: 5000 }, { id: "c", status: "received", quantity_liters: 2000 }], calc as never);
+    expect(t).toEqual({ ids: ["a"], volume: 1000, provision: 21000, collected: 7000, differential: -14000 });
+  });
+  it("refuse une ligne sans taux collecté", () => {
+    expect(claimTotals([{ id: "a", status: "pending", quantity_liters: 1000 }], (() => peqDifferential(1000, 21, null)) as never)).toBeNull();
+  });
+  it("suit l'ordre préparée → déposée → validée → mandatée → soldée", () => {
+    expect(claimNextAction("prepared")?.action).toBe("submit");
+    expect(claimNextAction("submitted")?.action).toBe("validate");
+    expect(claimNextAction("validated")?.action).toBe("mandate");
+    expect(claimNextAction("mandated")).toBeNull();
+    expect(claimCanSettle("submitted")).toBe(false);
+    expect(claimCanSettle("mandated")).toBe(true);
+    expect(claimCanCancel("settled")).toBe(false);
+  });
+});

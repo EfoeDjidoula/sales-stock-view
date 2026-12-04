@@ -18,6 +18,7 @@ import { Plus, Trash2, MapPin, Coins, Truck, CheckCircle2, Clock, Loader2 } from
 import { format } from "date-fns";
 import { PerequationBordereau } from "./PerequationBordereau";
 import { PerequationGridImport } from "./PerequationGridImport";
+import { PerequationClaims } from "./PerequationClaims";
 import { fr } from "date-fns/locale";
 
 const formatCurrency = (v: number) =>
@@ -137,6 +138,7 @@ export const PerequationModule = () => {
       <Tabs defaultValue="bordereau" className="space-y-4">
         <TabsList className="bg-secondary">
           <TabsTrigger value="bordereau"><Truck className="w-4 h-4 mr-2" />Bordereau automatique</TabsTrigger>
+          <TabsTrigger value="claims"><Coins className="w-4 h-4 mr-2" />Réclamations</TabsTrigger>
           <TabsTrigger value="entries"><Truck className="w-4 h-4 mr-2" />Entrées</TabsTrigger>
           <TabsTrigger value="grid"><MapPin className="w-4 h-4 mr-2" />Grille officielle</TabsTrigger>
           <TabsTrigger value="rates"><Coins className="w-4 h-4 mr-2" />Taux par zone</TabsTrigger>
@@ -152,6 +154,10 @@ export const PerequationModule = () => {
         </TabsContent>
 
         {/* === Entrées === */}
+        <TabsContent value="claims">
+          <PerequationClaims canEdit={canEdit} onChanged={refresh} />
+        </TabsContent>
+
         <TabsContent value="entries">
           <Card className="glass-card">
             <CardHeader className="flex flex-row items-center justify-between">

@@ -54,3 +54,23 @@ export function peqDifferential(litres: number, tariff: number, collected: numbe
   const collectedAmount = collected === null ? null : Math.round(Math.max(0, litres) * Math.max(0, collected));
   return { provision, collected: collectedAmount, differential: collectedAmount === null ? null : collectedAmount - provision };
 }
+
+/** Étapes d'une réclamation de péréquation (miroir de perequation_claim_action). */
+export type ClaimStatus = "prepared" | "submitted" | "validated" | "mandated" | "settled" | "cancelled";
+export const CLAIM_LABEL: Record<ClaimStatus, string> = { prepared: "Préparée", submitted: "Déposée", validated: "Validée", mandated: "Mandatée", settled: "Soldée", cancelled: "Annulée" };
+export const claimNextAction = (s: ClaimStatus): { action: "submit" | "validate" | "mandate"; label: string } | null =>
+  s === "prepared" ? { action: "submit", label: "Déposer" } : s === "submitted" ? { action: "validate", label: "Valider" } : s === "validated" ? { action: "mandate", label: "Mandater" } : null;
+export const claimCanSettle = (s: ClaimStatus) => s === "validated" || s === "mandated";
+export const claimCanCancel = (s: ClaimStatus) => ["prepared", "submitted", "validated", "mandated"].includes(s);
+
+/** Totaux d'une réclamation : seules les lignes « à recouvrer » au calcul complet ; null si une ligne est incomplète. */
+export function claimTotals(lines: { id: string; status: string; quantity_liters: number }[], calc: (l: never) => { provision: number; collected: number | null; differential: number | null }) {
+  const pending = lines.filter((l) => l.status === "pending");
+  let provision = 0, collected = 0, differential = 0;
+  for (const l of pending) {
+    const c = calc(l as never);
+    if (c.collected === null || c.differential === null) return null;
+    provision += c.provision; collected += c.collected; differential += c.differential;
+  }
+  return { ids: pending.map((l) => l.id), volume: pending.reduce((s, l) => s + Number(l.quantity_liters), 0), provision, collected, differential };
+}
