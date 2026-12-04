@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useScope } from "@/hooks/useScope";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useDepotages } from "@/hooks/useDepotages";
+import { depotageReceptions, receptionPages } from "@/lib/depotageReceptions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -57,20 +58,21 @@ export const DepotageModule = () => {
     qc.invalidateQueries();
   };
 
-  const { data: receptions = [], isLoading } = useQuery({
-    queryKey: ["depotage-receptions", tenantId, countryId],
+  const { data: receptions = [], isLoading, isError } = useQuery({
+    queryKey: ["depotage-receptions", tenantId, countryId, user?.id],
     enabled: !!user && !!tenantId,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data, error } = await scopeQuery(
-        db.from("supply_requests").select(
-          "id, reference, received_at, qty_loaded, qty_delivered, qty_received, gauge_before, gauge_after, delivery_variance, bl_number, driver_name, vehicle_registration, stations(name), tanks(name), petroleum_products(name)",
-        ),
-      )
-        .eq("status", "received")
-        .order("received_at", { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      return data ?? [];
+      if (!user) return [];
+      const [supplies, discharges, notes, products, assignments] = await Promise.all([
+        receptionPages((from, to) => scopeQuery(db.from("supply_requests").select("id, station_id, reference, received_at, qty_loaded, qty_received, gauge_before, gauge_after, bl_number, driver_name, vehicle_registration, stations(name), tanks(name), petroleum_products(name)")).eq("status", "received").order("received_at", { ascending: false }).order("id").range(from, to)),
+        receptionPages((from, to) => scopeQuery(db.from("logistics_discharges").select("*, stations(name), tanks(name), logistics_trips(reference,supply_request_id,logistics_vehicles!logistics_trips_truck_id_fkey(registration),logistics_drivers(full_name))")).order("discharge_date", { ascending: false }).order("id").range(from, to)),
+        receptionPages((from, to) => scopeQuery(db.from("logistics_delivery_notes").select("trip_id,station_id,number,snapshot")).order("id").range(from, to)),
+        receptionPages((from, to) => scopeQuery(db.from("petroleum_products").select("id,name")).order("id").range(from, to)),
+        receptionPages((from, to) => db.from("station_assignments").select("station_id").eq("user_id", user.id).order("station_id").range(from, to)),
+      ]);
+      return depotageReceptions(supplies, discharges, notes, products, assignments.length ? new Set(assignments.map((a) => a.station_id)) : null);
     },
   });
 
@@ -94,7 +96,9 @@ export const DepotageModule = () => {
           <CardDescription>{t("Logistique → Demandes d'appro. → Réception : jauges avant / après, quantité reçue et écart.")}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? (
+            <p role="alert" className="p-4 text-destructive">{t("Erreur lors du chargement des données")}</p>
+          ) : isLoading ? (
             <div className="space-y-2 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
           ) : receptions.length === 0 ? (
             <div className="py-10 text-center text-muted-foreground">
@@ -136,7 +140,7 @@ export const DepotageModule = () => {
                       <TableCell className="text-right tabular-nums">{fmt(r.gauge_after)} L</TableCell>
                       <TableCell className="text-right tabular-nums">{fmt(r.qty_received)} L</TableCell>
                       {(() => { const gap = Number(r.qty_loaded) > 0 ? (Number(r.qty_received) || 0) - Number(r.qty_loaded) : 0; return <TableCell className={`text-right tabular-nums font-semibold ${gap ? "text-warning" : ""}`}>{fmt(gap)} L</TableCell>; })()}
-                      {canFix && <TableCell><Button size="sm" variant="ghost" className="gap-1 text-destructive" onClick={() => setTarget(r)}><Undo2 className="h-4 w-4" />{t("Annuler")}</Button></TableCell>}
+                      {canFix && <TableCell>{r.canReverse && <Button size="sm" variant="ghost" className="gap-1 text-destructive" onClick={() => setTarget(r)}><Undo2 className="h-4 w-4" />{t("Annuler")}</Button>}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>

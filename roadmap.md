@@ -97,3 +97,6 @@
 
 ## Bordereau péréquation — présentation
 - [x] Tableau selon la maquette : 15 colonnes, données BE/BL/localité/chargement, différentiel signé et coloré, PDF et Excel cohérents ; vérifiés en session connectée sur données réelles sans écriture (8 tests).
+
+## Dépotages — remontée complète
+- [x] Afficher les réceptions par compartiment avec les anciennes réceptions, sans doublons et avec actualisation automatique toutes les 30 secondes ; procédure d'annulation inchangée (ancienne réception uniquement). Vérification connectée : dépotages du 03/12 visibles ; 5 tests réussis.
