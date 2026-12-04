@@ -14,6 +14,7 @@ import { useScope } from "@/hooks/useScope";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useDepotages } from "@/hooks/useDepotages";
 import { depotageReceptions, receptionPages } from "@/lib/depotageReceptions";
+import { B2BSiteDeliveries } from "./B2BSiteDeliveries";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,10 @@ export const DepotageModule = () => {
     qc.invalidateQueries();
   };
 
+  const { data: assigned = true } = useQuery({
+    queryKey: ["my-station-assignments", user?.id], enabled: !!user,
+    queryFn: async () => { const { data } = await db.from("station_assignments").select("station_id").eq("user_id", user!.id).limit(1); return (data ?? []).length > 0; },
+  });
   const { data: receptions = [], isLoading, isError } = useQuery({
     queryKey: ["depotage-receptions", tenantId, countryId, user?.id],
     enabled: !!user && !!tenantId,
@@ -212,6 +217,7 @@ export const DepotageModule = () => {
           </CardContent>
         </Card>
       )}
+      {!assigned && <B2BSiteDeliveries />}
     </div>
   );
 };

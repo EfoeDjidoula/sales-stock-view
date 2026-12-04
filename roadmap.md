@@ -100,3 +100,7 @@
 
 ## Dépotages — remontée complète
 - [x] Afficher les réceptions par compartiment avec les anciennes réceptions, sans doublons et avec actualisation automatique toutes les 30 secondes ; procédure d'annulation inchangée (ancienne réception uniquement). Vérification connectée : dépotages du 03/12 visibles ; 5 tests réussis.
+
+## Péréquation & sites B2B (04/12/2026)
+- [x] Dossier officiel de réclamation (PDF/Excel) par réclamation : synthèse, zones, détail, historique, visas.
+- [x] Réception des livraisons sites/chantiers B2B dans l'écran Dépotages (confirmation par compartiment).

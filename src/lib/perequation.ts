@@ -74,3 +74,16 @@ export function claimTotals(lines: { id: string; status: string; quantity_liters
   }
   return { ids: pending.map((l) => l.id), volume: pending.reduce((s, l) => s + Number(l.quantity_liters), 0), provision, collected, differential };
 }
+
+/** Synthèse d'un dossier de réclamation par zone et produit : volume, provision, collectée, différentiel (collectée − provision). */
+export function claimZoneSummary(lines: { zone_id: string | null; product_type: string; quantity_liters: number; rate_per_liter: number; collected_rate: number }[]) {
+  const map = new Map<string, { zone_id: string | null; product_type: string; count: number; litres: number; provision: number; collected: number; differential: number }>();
+  for (const l of lines) {
+    const k = `${l.zone_id ?? ""}|${l.product_type}`;
+    const c = peqDifferential(Number(l.quantity_liters), Number(l.rate_per_liter), l.collected_rate);
+    const s = map.get(k) ?? { zone_id: l.zone_id, product_type: l.product_type, count: 0, litres: 0, provision: 0, collected: 0, differential: 0 };
+    s.count++; s.litres += Number(l.quantity_liters); s.provision += c.provision; s.collected += c.collected ?? 0; s.differential += c.differential ?? 0;
+    map.set(k, s);
+  }
+  return [...map.values()].sort((a, b) => (a.zone_id ?? "").localeCompare(b.zone_id ?? "") || a.product_type.localeCompare(b.product_type));
+}

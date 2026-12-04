@@ -69,3 +69,16 @@ describe("réclamation péréquation", () => {
     expect(claimCanCancel("settled")).toBe(false);
   });
 });
+
+import { claimZoneSummary } from "./perequation";
+describe("dossier de réclamation", () => {
+  it("différentiel par zone = collectée − provision", () => {
+    const s = claimZoneSummary([
+      { zone_id: "z18", product_type: "gasoil", quantity_liters: 10000, rate_per_liter: 18, collected_rate: 7 },
+      { zone_id: "z18", product_type: "gasoil", quantity_liters: 5000, rate_per_liter: 18, collected_rate: 7 },
+      { zone_id: "z04", product_type: "super", quantity_liters: 10000, rate_per_liter: 4, collected_rate: 7 },
+    ]);
+    expect(s.find((x) => x.zone_id === "z18")).toMatchObject({ count: 2, litres: 15000, provision: 270000, collected: 105000, differential: -165000 });
+    expect(s.find((x) => x.zone_id === "z04")?.differential).toBe(30000);
+  });
+});

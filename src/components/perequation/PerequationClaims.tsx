@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FileDown, Download } from "lucide-react";
+import { loadClaimDossier, exportClaimPdf, exportClaimXlsx } from "@/lib/perequationClaimExport";
 import { CLAIM_LABEL, claimCanCancel, claimCanSettle, claimNextAction, type ClaimStatus } from "@/lib/perequation";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -58,6 +60,16 @@ export const PerequationClaims = ({ canEdit, onChanged }: { canEdit: boolean; on
     if (ok) setDlg(null);
   };
 
+  const dossier = async (c: Row, kind: "pdf" | "xlsx") => {
+    setBusy(true);
+    try {
+      const x = await loadClaimDossier(c);
+      const { data: t } = await db.from("tenants").select("name").eq("id", c.tenant_id).maybeSingle();
+      if (kind === "pdf") await exportClaimPdf(c, x, { company: t?.name }); else await exportClaimXlsx(c, x);
+    } catch (e) { toast({ variant: "destructive", title: "Dossier indisponible", description: (e as Error).message }); }
+    finally { setBusy(false); }
+  };
+
   const active = claims.filter((c) => !["settled", "cancelled"].includes(c.status));
   const open$ = active.reduce((s, c) => s + Number(c.differential_amount), 0);
   const settled = claims.filter((c) => c.status === "settled").reduce((s, c) => s + Number(c.settled_amount ?? 0), 0);
@@ -94,6 +106,8 @@ export const PerequationClaims = ({ canEdit, onChanged }: { canEdit: boolean; on
                   <TableCell><Badge className={tone[st]}>{CLAIM_LABEL[st]}</Badge></TableCell>
                   <TableCell className="text-right whitespace-nowrap text-xs">{c.settled_amount != null ? `${fmt(c.settled_amount)} · ${d(c.settled_date)}` : "—"}</TableCell>
                   <TableCell className="whitespace-nowrap space-x-1">
+                    <Button size="sm" variant="ghost" title="Dossier PDF pour la Caisse" aria-label={`Dossier PDF ${c.number}`} disabled={busy} onClick={() => dossier(c, "pdf")}><FileDown className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="ghost" title="Dossier Excel" aria-label={`Dossier Excel ${c.number}`} disabled={busy} onClick={() => dossier(c, "xlsx")}><Download className="h-4 w-4" /></Button>
                     {canEdit && nx && <Button size="sm" variant="outline" disabled={busy} onClick={() => act(nx.action, { id: c.id })}>{nx.label}</Button>}
                     {canEdit && claimCanSettle(st) && <Button size="sm" disabled={busy} onClick={() => { setForm({ ...form, amount: String(Math.abs(df)), reference: "", reason: "" }); setDlg({ kind: "settle", c }); }}>Solder</Button>}
                     {canEdit && claimCanCancel(st) && <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => { setForm({ ...form, reason: "" }); setDlg({ kind: "cancel", c }); }}>Annuler</Button>}
