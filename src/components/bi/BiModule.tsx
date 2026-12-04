@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { format, subDays, startOfMonth, startOfYear } from "date-fns";
+import { format } from "date-fns";
+import { reportingRange, type ReportingPeriod } from "@/lib/reportingPeriod";
 import ExcelJS from "exceljs";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Legend, AreaChart, Area, PieChart, Pie, Cell } from "recharts";
 import { useTenant } from "@/hooks/useTenant";
@@ -26,7 +27,7 @@ import { LumatekAssistant } from "./LumatekAssistant";
 import { ForecastTab } from "./ForecastTab";
 
 const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString("fr-FR", { maximumFractionDigits: d }));
-const PRESETS = { "7d": 6, "30d": 29, "90d": 89 } as const;
+const PRESETS = ["7d", "30d", "90d"] as const;
 
 export function BiModule() {
   const { tenantId } = useTenant() as any;
@@ -34,8 +35,13 @@ export function BiModule() {
   const { t } = useLanguage();
   const { can } = usePermissions();
   const today = format(new Date(), "yyyy-MM-dd");
-  const [start, setStart] = useState(format(subDays(new Date(), 29), "yyyy-MM-dd"));
-  const [end, setEnd] = useState(today);
+  const [start, setStart] = useState(() => reportingRange("30d").start);
+  const [end, setEnd] = useState(() => reportingRange("30d").end);
+  const selectPeriod = (period: ReportingPeriod) => {
+    const range = reportingRange(period);
+    setStart(range.start);
+    setEnd(range.end);
+  };
   const [country, setCountry] = useState("all");
   const [zone, setZone] = useState("all");
   const [station, setStation] = useState("all");
@@ -136,10 +142,10 @@ export function BiModule() {
       </div>
 
       <Card className="glass-card"><CardContent className="p-4 grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
-        <div className="col-span-2 flex gap-1">
-          {Object.entries(PRESETS).map(([k, n]) => <Button key={k} size="sm" variant="outline" onClick={() => { setStart(format(subDays(new Date(), n), "yyyy-MM-dd")); setEnd(today); }}>{k}</Button>)}
-          <Button size="sm" variant="outline" onClick={() => { setStart(format(startOfMonth(new Date()), "yyyy-MM-dd")); setEnd(today); }}>{t("Mois")}</Button>
-          <Button size="sm" variant="outline" onClick={() => { setStart(format(startOfYear(new Date()), "yyyy-MM-dd")); setEnd(today); }}>{t("Année")}</Button>
+        <div className="col-span-2 flex flex-wrap gap-1">
+          {PRESETS.map((k) => <Button key={k} size="sm" variant="outline" onClick={() => selectPeriod(k)}>{k}</Button>)}
+          <Button size="sm" variant="outline" onClick={() => selectPeriod("month")}>{t("Mois")}</Button>
+          <Button size="sm" variant="outline" onClick={() => selectPeriod("year")}>{t("Année")}</Button>
         </div>
         <Input type="date" value={start} max={e} onChange={(x) => setStart(x.target.value)} aria-label={t("Début")} />
         <Input type="date" value={end} max={today} onChange={(x) => setEnd(x.target.value)} aria-label={t("Fin")} />

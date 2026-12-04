@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
+import { reportingRange } from "@/lib/reportingPeriod";
 import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -53,8 +54,8 @@ export function ReconciliationModule() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
-  const [start, setStart] = useState(format(subDays(new Date(), 6), "yyyy-MM-dd"));
-  const [end, setEnd] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [start, setStart] = useState(() => reportingRange("7d").start);
+  const [end, setEnd] = useState(() => reportingRange("7d").end);
   const [stationF, setStationF] = useState("all");
   const [resultF, setResultF] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);

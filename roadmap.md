@@ -108,3 +108,9 @@
 ## Dépotages — séparation et nettoyage (04/12/2026)
 - [x] Retirer le registre de test et supprimer uniquement ses deux anciennes lignes, sans toucher au stock officiel (registre vide vérifié).
 - [x] Séparer les dépotages stations et B2B avec deux boutons en haut du menu ; parcours connecté vérifié sur téléphone et ordinateur, 8 tests réussis.
+
+## Visualisation N-1 (04/12/2026)
+- [x] Réconciliation, Command Center et BI : dates et raccourcis N-1, KPI journalier cohérent, 19 tests réussis, vérification connectée ordinateur/petit écran et export BI.
+- [x] Seuil anomalie volume à 0,3 % enregistré et relu pour YATT Bénin ; autres seuils conservés, 5 contrôles serveur réussis.
+
+- [x] Tout dépassement de 3 pour 1 000 (0,3 %) déclenche une anomalie ; résultats historiques non recalculés automatiquement.

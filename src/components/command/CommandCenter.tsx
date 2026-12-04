@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format, subDays, startOfMonth } from "date-fns";
+import { format } from "date-fns";
+import { reportingRange } from "@/lib/reportingPeriod";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/hooks/useTenant";
 import { useCountry } from "@/hooks/useCountry";
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 
 type Health = "green" | "orange" | "red";
-type PeriodKey = "day" | "7d" | "30d" | "month";
+type PeriodKey = "day" | "today" | "7d" | "30d" | "month";
 const OPEN_SUPPLY = ["submitted", "approved", "ordered", "loaded", "in_transit", "delivered"];
 const VAR_TOL = 0.005;
 
@@ -31,15 +32,6 @@ const HEALTH_CLS: Record<Health, string> = {
   red: "border-destructive/50 bg-destructive/10 text-destructive",
 };
 const HEALTH_LABEL: Record<Health, string> = { green: "Normal", orange: "Surveillance", red: "Critique" };
-
-function range(p: PeriodKey) {
-  const t = new Date();
-  const end = format(t, "yyyy-MM-dd");
-  if (p === "day") return { start: end, end };
-  if (p === "7d") return { start: format(subDays(t, 6), "yyyy-MM-dd"), end };
-  if (p === "30d") return { start: format(subDays(t, 29), "yyyy-MM-dd"), end };
-  return { start: format(startOfMonth(t), "yyyy-MM-dd"), end };
-}
 
 export function CommandCenter() {
   const { tenantId, tenants } = useTenant() as any;
@@ -57,7 +49,8 @@ export function CommandCenter() {
     const c = drill.country ?? (countryF !== "all" ? countryF : null);
     return c && allowed.includes(c) ? [c] : allowed;
   }, [countryF, drill.country, allowed]);
-  const r = range(period);
+  const r = reportingRange(period);
+  const salesDate = r.end;
   const [includePending, setIncludePending] = useState(false);
   const today = format(new Date(), "yyyy-MM-dd");
 
@@ -113,13 +106,13 @@ export function CommandCenter() {
     const ids = new Set(stations.map((s) => s.id));
 
     // Ventes : clôtures (hors rejetées) puis saisies d'index pour les jours sans clôture
-    const agg = new Map<string, { amt: number; vol: number; amtToday: number }>();
+    const agg = new Map<string, { amt: number; vol: number; amtDay: number }>();
     const byDay = new Map<string, { amt: number; vol: number }>();
     const add = (sid: string, date: string, amt: number, vol: number) => {
       if (!ids.has(sid)) return;
       const dd = byDay.get(date) ?? { amt: 0, vol: 0 }; dd.amt += amt; dd.vol += vol; byDay.set(date, dd);
-      const a = agg.get(sid) ?? { amt: 0, vol: 0, amtToday: 0 };
-      a.amt += amt; a.vol += vol; if (date === today) a.amtToday += amt;
+      const a = agg.get(sid) ?? { amt: 0, vol: 0, amtDay: 0 };
+      a.amt += amt; a.vol += vol; if (date === salesDate) a.amtDay += amt;
       agg.set(sid, a);
     };
     const closureKey = new Set<string>();
@@ -181,22 +174,22 @@ export function CommandCenter() {
         if (tk.length) { h = "orange"; reasons.push("Incident ouvert"); }
         if (lv.length === 0) { h = "orange"; reasons.push("Stock non initialisé"); }
       }
-      const a = agg.get(s.id) ?? { amt: 0, vol: 0, amtToday: 0 };
+      const a = agg.get(s.id) ?? { amt: 0, vol: 0, amtDay: 0 };
       return { ...s, health: h, reasons, stock: lv.reduce((x, l) => x + Math.max(0, Number(l.theoretical) || 0), 0), variance, ...a };
     });
 
-    const sum = (k: "amt" | "vol" | "amtToday" | "stock" | "variance") => rows.reduce((a, x) => a + (x[k] as number), 0);
+    const sum = (k: "amt" | "vol" | "amtDay" | "stock" | "variance") => rows.reduce((a, x) => a + (x[k] as number), 0);
     const ranked = [...rows].sort((a, b) => b.amt - a.amt);
     const trend = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date: date.slice(5).split("-").reverse().join("/"), amt: Math.round(v.amt), vol: Math.round(v.vol) }));
     return {
       trend, rows, ranked, levels, tickets, supplies, recons, hse,
       kpi: {
-        caToday: sum("amtToday"), caPeriod: sum("amt"), volume: sum("vol"), stock: sum("stock"), variance: sum("variance"),
+        caDay: sum("amtDay"), caPeriod: sum("amt"), volume: sum("vol"), stock: sum("stock"), variance: sum("variance"),
         stations: rows.length, red: rows.filter((x) => x.health === "red").length, orange: rows.filter((x) => x.health === "orange").length,
         alerts: levels.filter((l) => l.alert_level && l.alert_level !== "normal").length,
       },
     };
-  }, [d, productF, stationF, drill.zone, drill.station, today, includePending, countries]);
+  }, [d, productF, stationF, drill.zone, drill.station, salesDate, includePending, countries]);
 
   const countryName = (id?: string) => countries.find((c) => c.id === id)?.name ?? "—";
    const zoneName = (id?: string) => (id === "none" ? t("Sans zone") : d?.zones.find((z) => z.id === id)?.name ?? "—");
@@ -219,7 +212,8 @@ export function CommandCenter() {
         <Select value={period} onValueChange={(v) => setPeriod(v as PeriodKey)}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-             <SelectItem value="day">{t("Aujourd'hui")}</SelectItem><SelectItem value="7d">{t("7 derniers jours")}</SelectItem>
+             <SelectItem value="day">{t("Veille (N-1)")}</SelectItem>
+             <SelectItem value="today">{t("Aujourd'hui (J)")}</SelectItem><SelectItem value="7d">{t("7 derniers jours")}</SelectItem>
              <SelectItem value="30d">{t("30 derniers jours")}</SelectItem><SelectItem value="month">{t("Mois en cours")}</SelectItem>
           </SelectContent>
         </Select>
@@ -246,6 +240,7 @@ export function CommandCenter() {
             {d?.products.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}{countries.length > 1 ? "" : ""}</SelectItem>)}
           </SelectContent>
         </Select>
+         <span className="text-xs text-muted-foreground">{r.start} → {r.end}</span>
          {q.isFetching && <span className="text-xs text-muted-foreground">{t("Actualisation…")}</span>}
       </div>
 
@@ -297,7 +292,7 @@ export function CommandCenter() {
           </div>
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-             <Kpi big icon={Banknote} label={t("CA du jour")} value={`${fmt(view.kpi.caToday)} F`} />
+             <Kpi big icon={Banknote} label={t(period === "today" ? "CA du jour (J)" : "CA veille (N-1)")} value={`${fmt(view.kpi.caDay)} F`} />
              <Kpi big icon={TrendingUp} label={t("CA de la période")} value={`${fmt(view.kpi.caPeriod)} F`} />
              <Kpi big icon={Fuel} label={t("Volume vendu")} value={`${fmt(view.kpi.volume)} L`} />
              <Kpi big icon={Package} label={t("Stock disponible")} value={`${fmt(view.kpi.stock)} L`} />
