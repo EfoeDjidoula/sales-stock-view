@@ -368,11 +368,14 @@ export type Database = {
           consumed_on: string
           country_id: string
           created_at: string
+          delivery_id: string | null
+          discount_per_litre: number
           id: string
           litres: number
+          official_unit_price: number | null
           product_id: string
           reference: string
-          station_id: string
+          station_id: string | null
           tenant_id: string
           unit_price: number
         }
@@ -384,11 +387,14 @@ export type Database = {
           consumed_on?: string
           country_id: string
           created_at?: string
+          delivery_id?: string | null
+          discount_per_litre?: number
           id?: string
           litres: number
+          official_unit_price?: number | null
           product_id: string
           reference: string
-          station_id: string
+          station_id?: string | null
           tenant_id: string
           unit_price: number
         }
@@ -399,11 +405,14 @@ export type Database = {
           consumed_on?: string
           country_id?: string
           created_at?: string
+          delivery_id?: string | null
+          discount_per_litre?: number
           id?: string
           litres?: number
+          official_unit_price?: number | null
           product_id?: string
           reference?: string
-          station_id?: string
+          station_id?: string | null
           tenant_id?: string
           unit_price?: number
         }
@@ -421,6 +430,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "clients"
             referencedColumns: ["id", "tenant_id", "country_id"]
+          },
+          {
+            foreignKeyName: "b2b_consumptions_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "logistics_load_deliveries"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "b2b_consumptions_product_id_fkey"
@@ -866,6 +882,7 @@ export type Database = {
           payment_days: number
           policy: string
           reason: string
+          site_discounts: NonNullable<Json>
           site_ids: string[]
           tenant_id: string
         }
@@ -884,6 +901,7 @@ export type Database = {
           payment_days?: number
           policy?: string
           reason: string
+          site_discounts?: NonNullable<Json>
           site_ids?: string[]
           tenant_id: string
         }
@@ -901,6 +919,7 @@ export type Database = {
           payment_days?: number
           policy?: string
           reason?: string
+          site_discounts?: NonNullable<Json>
           site_ids?: string[]
           tenant_id?: string
         }
@@ -10036,6 +10055,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      b2b_site_deliveries: {
+        Args: { _country: string; _tenant: string }
+        Returns: Json
+      }
+      b2b_site_net_price: {
+        Args: { _discount: number; _official: number }
+        Returns: number
+      }
+      b2b_sync_site_deliveries: {
+        Args: { _client: string; _country: string; _tenant: string }
+        Returns: number
       }
       can_access_tenant: {
         Args: { _tenant_id: string; _user_id: string }

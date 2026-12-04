@@ -116,6 +116,8 @@
 - [x] Tout dépassement de 3 pour 1 000 (0,3 %) déclenche une anomalie ; résultats historiques non recalculés automatiquement.
 
 ## Livraisons B2B & facturation (04/12/2026)
-- [ ] Ajouter le filtre Toutes / Stations / Clients B2B aux bons de livraison.
-- [ ] Relier les réceptions B2B validées à la facturation sans doublon, avec prix et crédit contrôlés côté serveur.
-- [ ] Vérifier le parcours connecté et les règles de facturation.
+- [x] Ajouter le filtre Toutes / Stations / Clients B2B aux bons de livraison ; 4 BL clients sur 76 vérifiés connecté.
+- [x] Relier les réceptions B2B validées à la facturation sans doublon, avec prix et crédit contrôlés côté serveur ; les réceptions sans conditions de crédit restent visibles en attente.
+- [x] Vérifier le parcours connecté (SGTM : 15 000 L, prix officiel 765 FCFA/L, champ remise) et les règles : 21 tests ; essai serveur intégralement annulé, facture 11 325 000 FCFA avec remise 10 FCFA/L, doublon refusé, aucune écriture d'essai restante.
+- [x] Prix B2B site = structure officielle à la date de livraison ; remise configurable par produit en FCFA/L, contrôlée côté serveur.
+- [ ] Configurer les conditions de crédit et remises des trois clients livrés pour valoriser/facturer leurs réceptions historiques — attend les limites, références contractuelles et remises du client ; aucune condition réelle inventée.

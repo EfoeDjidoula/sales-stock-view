@@ -862,6 +862,48 @@
       "when": 1796371979587,
       "tag": "0122_perequation_claims_workflow",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796403189728,
+      "tag": "0123_b2b_site_delivery_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796403244530,
+      "tag": "0124_b2b_delivery_billing_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796403294399,
+      "tag": "0125_b2b_official_price_discount",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796403334934,
+      "tag": "0126_b2b_delivery_price_display",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796403591345,
+      "tag": "0127_b2b_site_discount_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796403647204,
+      "tag": "0128_verify_b2b_site_invoice_rollback",
+      "breakpoints": true
     }
   ]
 }
