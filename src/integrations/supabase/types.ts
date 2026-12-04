@@ -947,15 +947,19 @@ export type Database = {
           country_id: string | null
           created_at: string
           email: string | null
+          gps_lat: number | null
+          gps_lng: number | null
           id: string
           is_active: boolean
           name: string
           notes: string | null
+          perequation_locality: string | null
           phone: string | null
           tax_id: string | null
           tenant_id: string | null
           updated_at: string
           user_id: string
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -964,15 +968,19 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           email?: string | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           is_active?: boolean
           name: string
           notes?: string | null
+          perequation_locality?: string | null
           phone?: string | null
           tax_id?: string | null
           tenant_id?: string | null
           updated_at?: string
           user_id: string
+          zone_id?: string | null
         }
         Update: {
           address?: string | null
@@ -980,15 +988,19 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           email?: string | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           is_active?: boolean
           name?: string
           notes?: string | null
+          perequation_locality?: string | null
           phone?: string | null
           tax_id?: string | null
           tenant_id?: string | null
           updated_at?: string
           user_id?: string
+          zone_id?: string | null
         }
         Relationships: [
           {
@@ -1003,6 +1015,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "perequation_zones"
             referencedColumns: ["id"]
           },
         ]
@@ -6830,6 +6849,52 @@ export type Database = {
         }
         Relationships: []
       }
+      perequation_collected_rates: {
+        Row: {
+          country_id: string
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          rate_per_liter: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          created_at?: string
+          created_by?: string | null
+          effective_from: string
+          id?: string
+          rate_per_liter: number
+          tenant_id: string
+        }
+        Update: {
+          country_id?: string
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          rate_per_liter?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perequation_collected_rates_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perequation_collected_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perequation_entries: {
         Row: {
           bl_number: string | null
@@ -7912,6 +7977,8 @@ export type Database = {
           country_id: string | null
           created_at: string
           depot_id: string | null
+          gps_lat: number | null
+          gps_lng: number | null
           id: string
           location: string
           name: string
@@ -7926,6 +7993,8 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           depot_id?: string | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           location: string
           name: string
@@ -7939,6 +8008,8 @@ export type Database = {
           country_id?: string | null
           created_at?: string
           depot_id?: string | null
+          gps_lat?: number | null
+          gps_lng?: number | null
           id?: string
           location?: string
           name?: string
@@ -10039,15 +10110,19 @@ export type Database = {
           country_id: string | null
           created_at: string
           email: string | null
+          gps_lat: number | null
+          gps_lng: number | null
           id: string
           is_active: boolean
           name: string
           notes: string | null
+          perequation_locality: string | null
           phone: string | null
           tax_id: string | null
           tenant_id: string | null
           updated_at: string
           user_id: string
+          zone_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -10341,6 +10416,10 @@ export type Database = {
       perequation_sync_discharge: {
         Args: { _discharge: string }
         Returns: undefined
+      }
+      perequation_togo_bordereau: {
+        Args: { _country: string; _from: string; _tenant: string; _to: string }
+        Returns: Json
       }
       rbac_assign_role: {
         Args: { _role?: string; _user: string }

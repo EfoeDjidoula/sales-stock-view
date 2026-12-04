@@ -1,0 +1,229 @@
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useScope } from "@/hooks/useScope";
+import { useRbac } from "@/hooks/useRbac";
+import { useTenant } from "@/hooks/useTenant";
+import { useCountry } from "@/hooks/useCountry";
+import { toast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertTriangle, Coins, Download, FileDown, MapPin, Truck } from "lucide-react";
+import { gpsText, togoLine, togoMissing, togoTotals, togoZoneSummary, type TogoRow } from "@/lib/perequationTogo";
+import { exportTogoPdf, exportTogoXlsx } from "@/lib/perequationTogoExport";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any;
+const fmt = (v: number | null) => (v == null ? "—" : Math.round(v).toLocaleString("fr-FR"));
+const netClass = (v: number | null) => (v == null || v === 0 ? "" : v > 0 ? "text-destructive" : "text-success");
+const ALL = "__all";
+const monthStart = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() - 1, 1).toISOString().slice(0, 10); };
+const monthEnd = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 0).toISOString().slice(0, 10); };
+
+export const PerequationTogo = () => {
+  const { tenantId, countryId } = useScope();
+  const { tenant } = useTenant() as { tenant?: { name?: string } };
+  const { country } = useCountry();
+  const { can } = useRbac() as { can: (c: string) => boolean };
+  const qc = useQueryClient();
+  const [from, setFrom] = useState(monthStart());
+  const [to, setTo] = useState(monthEnd());
+  const [zone, setZone] = useState(ALL);
+  const [kind, setKind] = useState(ALL);
+  const [newRate, setNewRate] = useState({ rate: "15", date: new Date().toISOString().slice(0, 10) });
+
+  const bordereau = useQuery({
+    queryKey: ["peq-togo", tenantId, countryId, from, to],
+    enabled: !!tenantId && !!countryId && !!from && !!to,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("perequation_togo_bordereau", { _tenant: tenantId, _country: countryId, _from: from, _to: to });
+      if (error) throw error;
+      return (data ?? []) as TogoRow[];
+    },
+  });
+  const ref = useQuery({
+    queryKey: ["peq-togo-ref", tenantId, countryId],
+    enabled: !!tenantId && !!countryId,
+    queryFn: async () => {
+      const sc = <Q,>(q: Q) => (q as any).eq("tenant_id", tenantId).eq("country_id", countryId) as Q; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const [z, r, c, s, cl] = await Promise.all([
+        sc(db.from("perequation_zones").select("id,name,description")).order("name"),
+        sc(db.from("perequation_rates").select("zone_id,product_type,rate_per_liter,effective_from")).order("effective_from", { ascending: false }),
+        sc(db.from("perequation_collected_rates").select("id,rate_per_liter,effective_from")).order("effective_from", { ascending: false }),
+        sc(db.from("stations").select("id,name,perequation_locality,location,zone_id,gps_lat,gps_lng")).order("name"),
+        sc(db.from("clients").select("id,name,perequation_locality,zone_id,gps_lat,gps_lng")).order("name"),
+      ]);
+      const err = [z, r, c, s, cl].find((x) => x.error)?.error;
+      if (err) throw err;
+      return { zones: z.data ?? [], rates: r.data ?? [], collected: c.data ?? [], stations: s.data ?? [], clients: cl.data ?? [] };
+    },
+  });
+
+  const lines = useMemo(() => (bordereau.data ?? []).map(togoLine)
+    .filter((l) => (zone === ALL || l.zone_id === zone) && (kind === ALL || l.destination_type === kind)), [bordereau.data, zone, kind]);
+  const totals = togoTotals(lines);
+  const missing = togoMissing(lines);
+  const blocked = missing.zone + missing.rate + missing.collected > 0;
+  const zones = ref.data?.zones ?? [];
+  const zoneName = (id: string | null) => zones.find((z: { id: string }) => z.id === id)?.name ?? "—";
+  const meta = { company: country?.legal_name || tenant?.name || "", from, to };
+
+  const addCollected = async () => {
+    const rate = Number(newRate.rate);
+    if (!(rate >= 0) || !newRate.date) return;
+    const { error } = await db.from("perequation_collected_rates").insert({ tenant_id: tenantId, country_id: countryId, rate_per_liter: rate, effective_from: newRate.date });
+    if (error) { toast({ variant: "destructive", title: "Enregistrement refusé", description: error.message }); return; }
+    toast({ title: "Taux collecté enregistré" });
+    qc.invalidateQueries({ queryKey: ["peq-togo-ref"] }); qc.invalidateQueries({ queryKey: ["peq-togo"] });
+  };
+
+  const kpis = [
+    { label: "Volume déclaré (A)", value: `${fmt(totals.litres)} L` },
+    { label: "Transport réel supporté (C)", value: `${fmt(totals.supported)} FCFA` },
+    { label: "Différentiel collecté (D)", value: `${fmt(totals.collected)} FCFA` },
+    { label: totals.net < 0 ? "Solde net F — créance à recouvrer" : "Solde net F — à reverser", value: `${fmt(totals.net)} FCFA`, cls: netClass(totals.net) },
+  ];
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {kpis.map((k) => (
+          <Card key={k.label} className="glass-card">
+            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{k.label}</CardTitle></CardHeader>
+            <CardContent><p className={`text-2xl font-bold ${k.cls ?? ""}`}>{k.value}</p></CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Tabs defaultValue="bordereau" className="space-y-4">
+        <TabsList className="bg-secondary">
+          <TabsTrigger value="bordereau"><Truck className="w-4 h-4 mr-2" />Fiche de déclaration</TabsTrigger>
+          <TabsTrigger value="zones"><Coins className="w-4 h-4 mr-2" />Synthèse par zone</TabsTrigger>
+          <TabsTrigger value="grid"><MapPin className="w-4 h-4 mr-2" />Grille & taux</TabsTrigger>
+          <TabsTrigger value="sites"><MapPin className="w-4 h-4 mr-2" />Sites livrés</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="bordereau" className="space-y-4">
+          <Card className="glass-card">
+            <CardContent className="pt-6 flex flex-wrap gap-4 items-end">
+              <div><Label>Du</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div><Label>Au</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div className="w-40"><Label>Zone</Label>
+                <Select value={zone} onValueChange={setZone}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value={ALL}>Toutes</SelectItem>{zones.map((z: { id: string; name: string }) => <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>)}</SelectContent></Select></div>
+              <div className="w-40"><Label>Sites</Label>
+                <Select value={kind} onValueChange={setKind}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value={ALL}>Tous</SelectItem><SelectItem value="station">Stations</SelectItem><SelectItem value="client">Clients B2B</SelectItem></SelectContent></Select></div>
+              <div className="flex gap-2 ml-auto">
+                <Button variant="outline" disabled={blocked || !lines.length} onClick={() => exportTogoXlsx(lines, meta)}><Download className="w-4 h-4 mr-2" />Excel</Button>
+                <Button variant="outline" disabled={blocked || !lines.length} onClick={() => exportTogoPdf(lines, meta)}><FileDown className="w-4 h-4 mr-2" />PDF</Button>
+              </div>
+            </CardContent>
+          </Card>
+          {blocked && (
+            <div className="flex items-center gap-2 text-sm text-amber-500"><AlertTriangle className="w-4 h-4" />
+              Export bloqué : {missing.zone} ligne(s) sans zone, {missing.rate} sans taux de transport, {missing.collected} sans taux collecté.</div>
+          )}
+          {missing.gps > 0 && <p className="text-sm text-muted-foreground">{missing.gps} ligne(s) sans coordonnées GPS.</p>}
+          <Card className="glass-card"><CardContent className="pt-6 overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow>
+                {["Date", "N° BE", "N° BL", "Camion", "Site livré", "Localité", "Zone", "GPS", "Produit", "Quantité (A)", "Taux B", "Supporté C", "Collecté D", "Solde F"].map((h) => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}
+              </TableRow></TableHeader>
+              <TableBody>
+                {bordereau.isLoading && <TableRow><TableCell colSpan={14} className="text-center text-muted-foreground">Chargement…</TableCell></TableRow>}
+                {bordereau.error && <TableRow><TableCell colSpan={14} className="text-center text-destructive">{(bordereau.error as Error).message}</TableCell></TableRow>}
+                {!bordereau.isLoading && !lines.length && <TableRow><TableCell colSpan={14} className="text-center text-muted-foreground">Aucune livraison confirmée sur la période.</TableCell></TableRow>}
+                {lines.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell className="whitespace-nowrap">{l.delivery_date.split("-").reverse().join("/")}</TableCell>
+                    <TableCell>{l.be_number ?? "—"}</TableCell><TableCell>{l.bl_number ?? "—"}</TableCell><TableCell>{l.truck ?? "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{l.site} {l.destination_type === "client" && <Badge variant="outline" className="ml-1">B2B</Badge>}</TableCell>
+                    <TableCell>{l.locality ?? "—"}</TableCell><TableCell>{l.zone ?? "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{gpsText(l.gps_lat, l.gps_lng) || "—"}</TableCell>
+                    <TableCell>{l.product === "gasoil" ? "Gasoil" : "Super"}</TableCell>
+                    <TableCell className="text-right">{fmt(l.quantity)}</TableCell>
+                    <TableCell className="text-right">{l.transport_rate ?? "—"}</TableCell>
+                    <TableCell className="text-right">{fmt(l.supported)}</TableCell>
+                    <TableCell className="text-right">{fmt(l.collected)}</TableCell>
+                    <TableCell className={`text-right font-medium ${netClass(l.net)}`}>{fmt(l.net)}</TableCell>
+                  </TableRow>
+                ))}
+                {lines.length > 0 && (
+                  <TableRow className="font-bold">
+                    <TableCell colSpan={9}>TOTAL</TableCell><TableCell className="text-right">{fmt(totals.litres)}</TableCell><TableCell />
+                    <TableCell className="text-right">{fmt(totals.supported)}</TableCell><TableCell className="text-right">{fmt(totals.collected)}</TableCell>
+                    <TableCell className={`text-right ${netClass(totals.net)}`}>{fmt(totals.net)}</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+            <p className="text-xs text-muted-foreground mt-3">C = A × B · D = A × E (taux collecté) · F = D − C. Solde positif en rouge (excédent à reverser), négatif en vert (créance à recouvrer).</p>
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="zones">
+          <Card className="glass-card"><CardContent className="pt-6 overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow>{["Zone", "Taux B", "Volume (L)", "Supporté C", "Collecté D", "Solde F"].map((h) => <TableHead key={h}>{h}</TableHead>)}</TableRow></TableHeader>
+              <TableBody>{togoZoneSummary(lines).map((z) => (
+                <TableRow key={`${z.zone}${z.rate}`}><TableCell>{z.zone}</TableCell><TableCell>{z.rate ?? "—"}</TableCell>
+                  <TableCell className="text-right">{fmt(z.litres)}</TableCell><TableCell className="text-right">{fmt(z.supported)}</TableCell>
+                  <TableCell className="text-right">{fmt(z.collected)}</TableCell><TableCell className={`text-right ${netClass(z.net)}`}>{fmt(z.net)}</TableCell></TableRow>
+              ))}</TableBody>
+            </Table>
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="grid" className="space-y-4">
+          <Card className="glass-card">
+            <CardHeader><CardTitle className="text-base">Taux de transport réel par zone (B)</CardTitle></CardHeader>
+            <CardContent className="overflow-x-auto"><Table>
+              <TableHeader><TableRow><TableHead>Zone</TableHead><TableHead>Localités</TableHead><TableHead>Super</TableHead><TableHead>Gasoil</TableHead><TableHead>En vigueur depuis</TableHead></TableRow></TableHeader>
+              <TableBody>{zones.map((z: { id: string; name: string; description: string | null }) => {
+                const rr = (pt: string) => (ref.data?.rates ?? []).find((r: { zone_id: string; product_type: string }) => r.zone_id === z.id && r.product_type === pt);
+                return <TableRow key={z.id}><TableCell>{z.name}</TableCell><TableCell>{z.description}</TableCell><TableCell>{rr("super")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.effective_from?.split("-").reverse().join("/") ?? "—"}</TableCell></TableRow>;
+              })}</TableBody>
+            </Table></CardContent>
+          </Card>
+          <Card className="glass-card">
+            <CardHeader><CardTitle className="text-base">Taux de différentiel collecté (E)</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <Table><TableHeader><TableRow><TableHead>En vigueur depuis</TableHead><TableHead>Taux (FCFA/L)</TableHead></TableRow></TableHeader>
+                <TableBody>{(ref.data?.collected ?? []).map((c: { id: string; effective_from: string; rate_per_liter: number }) => <TableRow key={c.id}><TableCell>{c.effective_from.split("-").reverse().join("/")}</TableCell><TableCell>{c.rate_per_liter}</TableCell></TableRow>)}</TableBody></Table>
+              {can("perequation.edit") && (
+                <div className="flex flex-wrap gap-3 items-end">
+                  <div><Label>Nouveau taux (FCFA/L)</Label><Input type="number" min={0} step="0.01" value={newRate.rate} onChange={(e) => setNewRate({ ...newRate, rate: e.target.value })} /></div>
+                  <div><Label>Date d'effet</Label><Input type="date" value={newRate.date} onChange={(e) => setNewRate({ ...newRate, date: e.target.value })} /></div>
+                  <Button onClick={addCollected}>Enregistrer</Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sites">
+          <Card className="glass-card"><CardContent className="pt-6 overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Type</TableHead><TableHead>Localité</TableHead><TableHead>Zone</TableHead><TableHead>GPS</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {[...(ref.data?.stations ?? []).map((s: Record<string, unknown>) => ({ ...s, t: "Station" })), ...(ref.data?.clients ?? []).map((c: Record<string, unknown>) => ({ ...c, t: "Client B2B" }))]
+                  .map((s: Record<string, any>) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
+                    <TableRow key={s.id}><TableCell>{s.name}</TableCell><TableCell><Badge variant="outline">{s.t}</Badge></TableCell>
+                      <TableCell>{s.perequation_locality ?? s.location ?? "—"}</TableCell><TableCell>{zoneName(s.zone_id)}</TableCell>
+                      <TableCell className="text-xs">{gpsText(s.gps_lat, s.gps_lng) || "—"}</TableCell></TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </CardContent></Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
