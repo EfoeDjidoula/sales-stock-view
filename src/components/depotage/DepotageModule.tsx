@@ -50,7 +50,9 @@ export const DepotageModule = () => {
   const reverse = async () => {
     if (!reason.trim()) return toast.error(t("Un motif est obligatoire"));
     setBusy(true);
-    const { error } = await db.rpc("supply_reception_reverse", { _id: target.id, _reason: reason.trim() });
+    const { error } = target.kind === "discharge"
+      ? await db.rpc("logistics_discharge_reverse", { _id: target.id, _reason: reason.trim() })
+      : await db.rpc("supply_reception_reverse", { _id: target.id, _reason: reason.trim() });
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success(t("Dépotage annulé et stock corrigé"));
@@ -155,7 +157,7 @@ export const DepotageModule = () => {
           <DialogHeader>
             <DialogTitle>{t("Annuler ce dépotage")}</DialogTitle>
             <DialogDescription>
-              {target?.reference} · {target?.tanks?.name} · {fmt(Number(target?.qty_loaded) > 0 ? target?.qty_loaded : target?.qty_received)} L. {t("Le stock de la cuve sera diminué d'autant par un ajustement tracé ; l'opération reste visible dans l'historique. Ressaisissez ensuite la bonne réception en Logistique si nécessaire.")}
+              {target?.reference} · {target?.tanks?.name} · {fmt(Number(target?.qty_loaded) > 0 ? target?.qty_loaded : target?.qty_received)} L. {target?.kind === "discharge" ? t("Le stock de la cuve sera diminué du volume BL par un ajustement tracé. Le compartiment réapparaîtra dans « Dépotages par compartiment » pour que le gérant reprenne la réception en cuve avec les bonnes données.") : t("Le stock de la cuve sera diminué d'autant par un ajustement tracé ; l'opération reste visible dans l'historique. Ressaisissez ensuite la bonne réception en Logistique si nécessaire.")}
             </DialogDescription>
           </DialogHeader>
           <Textarea placeholder={t("Motif de l'annulation (obligatoire)")} value={reason} onChange={(e) => setReason(e.target.value)} />

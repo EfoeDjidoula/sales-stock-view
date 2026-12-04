@@ -14,12 +14,12 @@ export async function receptionPages(fetchPage: (from: number, to: number) => Pr
 /** A compartment reception replaces its aggregate supply receipt, never the other compartments. */
 export function depotageReceptions(supplies: Row[], discharges: Row[], notes: Row[], products: Row[], stationIds: Set<string> | null) {
   const represented = new Set(discharges.map((d) => d.logistics_trips?.supply_request_id).filter(Boolean));
-  const rows: Row[] = supplies.filter((s) => !represented.has(s.id)).map((s) => ({ ...s, canReverse: true }));
+  const rows: Row[] = supplies.filter((s) => !represented.has(s.id)).map((s) => ({ ...s, canReverse: true, kind: "supply" }));
   for (const d of discharges) {
     const trip = d.logistics_trips;
     const bl = notes.find((n) => n.trip_id === d.trip_id && n.station_id === d.station_id);
     rows.push({
-      ...d, canReverse: false,
+      ...d, canReverse: true, kind: "discharge",
       received_at: d.discharge_date ? `${d.discharge_date}T12:00:00` : d.created_at,
       reference: bl?.snapshot?.be ?? trip?.reference ?? "—",
       bl_number: bl?.number ?? "—",

@@ -5057,6 +5057,76 @@ export type Database = {
           },
         ]
       }
+      logistics_discharge_reversals: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          country_id: string
+          created_at: string
+          discharge_date: string | null
+          discharge_id: string
+          gauge_after: number
+          gauge_before: number
+          id: string
+          load_id: string
+          product_id: string
+          qty_bl: number
+          reason: string
+          reversal_movement_id: string | null
+          snapshot: NonNullable<Json>
+          station_id: string
+          stock_movement_id: string | null
+          tank_id: string
+          tenant_id: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          country_id: string
+          created_at?: string
+          discharge_date?: string | null
+          discharge_id: string
+          gauge_after: number
+          gauge_before: number
+          id?: string
+          load_id: string
+          product_id: string
+          qty_bl: number
+          reason: string
+          reversal_movement_id?: string | null
+          snapshot: NonNullable<Json>
+          station_id: string
+          stock_movement_id?: string | null
+          tank_id: string
+          tenant_id: string
+          trip_id: string
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          country_id?: string
+          created_at?: string
+          discharge_date?: string | null
+          discharge_id?: string
+          gauge_after?: number
+          gauge_before?: number
+          id?: string
+          load_id?: string
+          product_id?: string
+          qty_bl?: number
+          reason?: string
+          reversal_movement_id?: string | null
+          snapshot?: NonNullable<Json>
+          station_id?: string
+          stock_movement_id?: string | null
+          tank_id?: string
+          tenant_id?: string
+          trip_id?: string
+        }
+        Relationships: []
+      }
       logistics_discharges: {
         Row: {
           author_id: string | null
@@ -10025,6 +10095,10 @@ export type Database = {
           _note?: string
           _tank: string
         }
+        Returns: string
+      }
+      logistics_discharge_reverse: {
+        Args: { _id: string; _reason: string }
         Returns: string
       }
       logistics_driver_availability: {
