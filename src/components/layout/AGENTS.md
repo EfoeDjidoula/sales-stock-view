@@ -1,2 +1,2 @@
 - Phone layout: shared mobile rules (ui/tabs.tsx scrollable tabs, index.css inputs, sidebar drawer below md in pages/Index.tsx); why: all screens adapt.
-- Index.tsx modules load via React.lazy; why: smaller first download.
+- Index.tsx modules and App.tsx pages (except Auth) load via React.lazy; AppRoutes has no global session spinner; why: smaller first download, /auth shows instantly.

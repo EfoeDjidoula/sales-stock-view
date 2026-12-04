@@ -11,13 +11,15 @@ import { CountryProvider, useCountry } from "@/hooks/useCountry";
 import { BrandingProvider } from "@/hooks/useBranding";
 import { LanguageProvider } from "@/hooks/useLanguage";
 import { WorkspaceSelector } from "@/components/tenant/WorkspaceSelector";
-import Index from "./pages/Index";
-import IndexEntry from "./pages/IndexEntry";
+import { lazy, Suspense } from "react";
 import Auth from "./pages/Auth";
-import NotFound from "./pages/NotFound";
-import OAuthConsent from "./pages/OAuthConsent";
-import LumatekAdmin from "./pages/LumatekAdmin";
-import ClientPortal from "./pages/ClientPortal";
+// Heavy pages load on demand so /auth ships a small first download.
+const Index = lazy(() => import("./pages/Index"));
+const IndexEntry = lazy(() => import("./pages/IndexEntry"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
+const LumatekAdmin = lazy(() => import("./pages/LumatekAdmin"));
+const ClientPortal = lazy(() => import("./pages/ClientPortal"));
 import { usePortalMembership } from "@/hooks/usePortalMembership";
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import { HelpDrawer } from "@/components/help/HelpDrawer";
@@ -74,17 +76,11 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 
 const AppRoutes = () => {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-
+  // No global session spinner: /auth renders at once, private routes wait in ProtectedRoute.
   return (
+    <Suspense fallback={<Spinner />}>
     <Routes>
       <Route
         path="/auth"
@@ -120,6 +116,7 @@ const AppRoutes = () => {
       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 
