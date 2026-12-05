@@ -121,3 +121,8 @@
 - [x] Vérifier le parcours connecté (SGTM : 15 000 L, prix officiel 765 FCFA/L, champ remise) et les règles : 21 tests ; essai serveur intégralement annulé, facture 11 325 000 FCFA avec remise 10 FCFA/L, doublon refusé, aucune écriture d'essai restante.
 - [x] Prix B2B site = structure officielle à la date de livraison ; remise configurable par produit en FCFA/L, contrôlée côté serveur.
 - [ ] Configurer les conditions de crédit et remises des trois clients livrés pour valoriser/facturer leurs réceptions historiques — attend les limites, références contractuelles et remises du client ; aucune condition réelle inventée.
+
+## Péréquation Togo (04/12/2026)
+- [ ] Finaliser le module togolais basé sur les 14 colonnes MKTRS, ses formules et ses exports, sans importer les livraisons historiques.
+- [x] Créer les 18 stations et 9 sites B2B, avec localités et 8 zones du fichier, sans inventer cuves, pompes ni stocks.
+- [ ] Confirmer le GPS de CMTP AWANDJELO — valeur source « 9,46196,121641 » ambiguë ; site créé, GPS laissé vide.

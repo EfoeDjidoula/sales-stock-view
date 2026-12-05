@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { lazy, Suspense, useState, useMemo } from "react";
+import { useCountry } from "@/hooks/useCountry";
 import { usePerequation, ProductType } from "@/hooks/usePerequation";
 import { useStations } from "@/hooks/useStations";
 import { useSupplies } from "@/hooks/useSupplies";
@@ -24,7 +25,18 @@ import { fr } from "date-fns/locale";
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", minimumFractionDigits: 0 }).format(v);
 
+const TogoModule = lazy(() => import("./PerequationTogo").then((m) => ({ default: m.PerequationTogo })));
+
 export const PerequationModule = () => {
+  const { country, isLoading } = useCountry();
+  if (isLoading || !country) return <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto my-12" />;
+  if (["TGO", "TG"].includes(country.iso_code.toUpperCase())) {
+    return <Suspense fallback={<Loader2 className="w-8 h-8 animate-spin text-primary mx-auto my-12" />}><TogoModule key={country.id} /></Suspense>;
+  }
+  return <PerequationBenin key={country.id} />;
+};
+
+const PerequationBenin = () => {
   const { zones, rates, entries, loading, createZone, deleteZone, createRate, deleteRate, createEntry, updateEntryStatus, deleteEntry, refresh } = usePerequation();
   const { stations, refetch: refetchStations } = useStations();
   const { supplies } = useSupplies();

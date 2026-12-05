@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
-import { useRbac } from "@/hooks/useRbac";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/hooks/useAuth";
+import { fetchMyStationIds, restrictToMine } from "@/lib/myStations";
+import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { useTenant } from "@/hooks/useTenant";
 import { useCountry } from "@/hooks/useCountry";
 import { toast } from "@/hooks/use-toast";
@@ -23,24 +26,28 @@ const db = supabase as any;
 const fmt = (v: number | null) => (v == null ? "—" : Math.round(v).toLocaleString("fr-FR"));
 const netClass = (v: number | null) => (v == null || v === 0 ? "" : v > 0 ? "text-destructive" : "text-success");
 const ALL = "__all";
-const monthStart = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() - 1, 1).toISOString().slice(0, 10); };
-const monthEnd = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 0).toISOString().slice(0, 10); };
+const monthStart = () => format(startOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd");
+const monthEnd = () => format(endOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd");
 
 export const PerequationTogo = () => {
   const { tenantId, countryId } = useScope();
-  const { tenant } = useTenant() as { tenant?: { name?: string } };
+  const { tenant } = useTenant();
   const { country } = useCountry();
-  const { can } = useRbac() as { can: (c: string) => boolean };
+  const { can } = usePermissions();
+  const { user } = useAuth();
   const qc = useQueryClient();
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(monthEnd());
   const [zone, setZone] = useState(ALL);
   const [kind, setKind] = useState(ALL);
   const [newRate, setNewRate] = useState({ rate: "15", date: new Date().toISOString().slice(0, 10) });
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const bordereau = useQuery({
     queryKey: ["peq-togo", tenantId, countryId, from, to],
-    enabled: !!tenantId && !!countryId && !!from && !!to,
+    enabled: !!tenantId && !!countryId && !!from && !!to && from <= to && can("perequation.view"),
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await db.rpc("perequation_togo_bordereau", { _tenant: tenantId, _country: countryId, _from: from, _to: to });
       if (error) throw error;
@@ -48,8 +55,8 @@ export const PerequationTogo = () => {
     },
   });
   const ref = useQuery({
-    queryKey: ["peq-togo-ref", tenantId, countryId],
-    enabled: !!tenantId && !!countryId,
+    queryKey: ["peq-togo-ref", tenantId, countryId, user?.id],
+    enabled: !!tenantId && !!countryId && !!user && can("perequation.view"),
     queryFn: async () => {
       const sc = <Q,>(q: Q) => (q as any).eq("tenant_id", tenantId).eq("country_id", countryId) as Q; // eslint-disable-line @typescript-eslint/no-explicit-any
       const [z, r, c, s, cl] = await Promise.all([
@@ -61,7 +68,8 @@ export const PerequationTogo = () => {
       ]);
       const err = [z, r, c, s, cl].find((x) => x.error)?.error;
       if (err) throw err;
-      return { zones: z.data ?? [], rates: r.data ?? [], collected: c.data ?? [], stations: s.data ?? [], clients: cl.data ?? [] };
+      const mine = user ? await fetchMyStationIds(user.id) : new Set<string>();
+      return { zones: z.data ?? [], rates: r.data ?? [], collected: c.data ?? [], stations: restrictToMine(s.data ?? [], mine), clients: mine ? [] : cl.data ?? [] };
     },
   });
 
@@ -69,34 +77,49 @@ export const PerequationTogo = () => {
     .filter((l) => (zone === ALL || l.zone_id === zone) && (kind === ALL || l.destination_type === kind)), [bordereau.data, zone, kind]);
   const totals = togoTotals(lines);
   const missing = togoMissing(lines);
-  const blocked = missing.zone + missing.rate + missing.collected > 0;
+  const incomplete = missing.zone + missing.rate + missing.collected > 0;
+  const blocked = incomplete || missing.gps > 0 || from > to || !!bordereau.error;
   const zones = ref.data?.zones ?? [];
   const zoneName = (id: string | null) => zones.find((z: { id: string }) => z.id === id)?.name ?? "—";
   const meta = { company: country?.legal_name || tenant?.name || "", from, to };
 
   const addCollected = async () => {
     const rate = Number(newRate.rate);
-    if (!(rate >= 0) || !newRate.date) return;
-    const { error } = await db.from("perequation_collected_rates").insert({ tenant_id: tenantId, country_id: countryId, rate_per_liter: rate, effective_from: newRate.date });
+    if (!newRate.rate.trim() || !Number.isFinite(rate) || rate < 0 || !newRate.date || !can("perequation.edit") || saving) return;
+    setSaving(true);
+    const { error } = await db.from("perequation_collected_rates").insert({ tenant_id: tenantId, country_id: countryId, rate_per_liter: rate, effective_from: newRate.date, created_by: user?.id });
+    setSaving(false);
     if (error) { toast({ variant: "destructive", title: "Enregistrement refusé", description: error.message }); return; }
     toast({ title: "Taux collecté enregistré" });
     qc.invalidateQueries({ queryKey: ["peq-togo-ref"] }); qc.invalidateQueries({ queryKey: ["peq-togo"] });
   };
 
+  const exportFile = async (type: "pdf" | "xlsx") => {
+    if (blocked || !lines.length || !can("perequation.export")) return;
+    setExporting(true);
+    try {
+      if (type === "pdf") await exportTogoPdf(lines, meta); else await exportTogoXlsx(lines, meta);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Export indisponible", description: (error as Error).message });
+    } finally { setExporting(false); }
+  };
+
   const kpis = [
     { label: "Volume déclaré (A)", value: `${fmt(totals.litres)} L` },
-    { label: "Transport réel supporté (C)", value: `${fmt(totals.supported)} FCFA` },
-    { label: "Différentiel collecté (D)", value: `${fmt(totals.collected)} FCFA` },
-    { label: totals.net < 0 ? "Solde net F — créance à recouvrer" : "Solde net F — à reverser", value: `${fmt(totals.net)} FCFA`, cls: netClass(totals.net) },
+    { label: "Transport réel supporté (C)", value: `${fmt(incomplete ? null : totals.supported)} FCFA` },
+    { label: "Différentiel collecté (D)", value: `${fmt(incomplete ? null : totals.collected)} FCFA` },
+    { label: totals.net < 0 ? "Solde net F — créance à recouvrer" : "Solde net F — à reverser", value: `${fmt(incomplete ? null : totals.net)} FCFA`, cls: incomplete ? "" : netClass(totals.net) },
   ];
 
   return (
     <div className="space-y-6 animate-fade-in">
+      <h2 className="text-xl font-semibold">Péréquation transport — Togo</h2>
+      {ref.error && <p className="text-destructive" role="alert">Référentiel indisponible : {(ref.error as Error).message}</p>}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {kpis.map((k) => (
           <Card key={k.label} className="glass-card">
             <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{k.label}</CardTitle></CardHeader>
-            <CardContent><p className={`text-2xl font-bold ${k.cls ?? ""}`}>{k.value}</p></CardContent>
+            <CardContent><p className={`text-xl font-bold break-words ${k.cls ?? ""}`}>{bordereau.isLoading || bordereau.error ? "—" : k.value}</p></CardContent>
           </Card>
         ))}
       </div>
@@ -121,16 +144,17 @@ export const PerequationTogo = () => {
                 <Select value={kind} onValueChange={setKind}><SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value={ALL}>Tous</SelectItem><SelectItem value="station">Stations</SelectItem><SelectItem value="client">Clients B2B</SelectItem></SelectContent></Select></div>
               <div className="flex gap-2 ml-auto">
-                <Button variant="outline" disabled={blocked || !lines.length} onClick={() => exportTogoXlsx(lines, meta)}><Download className="w-4 h-4 mr-2" />Excel</Button>
-                <Button variant="outline" disabled={blocked || !lines.length} onClick={() => exportTogoPdf(lines, meta)}><FileDown className="w-4 h-4 mr-2" />PDF</Button>
+                <Button variant="outline" disabled={blocked || !lines.length || exporting || !can("perequation.export")} onClick={() => exportFile("xlsx")}><Download className="w-4 h-4 mr-2" />Excel</Button>
+                <Button variant="outline" disabled={blocked || !lines.length || exporting || !can("perequation.export")} onClick={() => exportFile("pdf")}><FileDown className="w-4 h-4 mr-2" />PDF</Button>
               </div>
             </CardContent>
           </Card>
-          {blocked && (
-            <div className="flex items-center gap-2 text-sm text-amber-500"><AlertTriangle className="w-4 h-4" />
+          {incomplete && (
+            <div className="flex items-center gap-2 text-sm text-warning"><AlertTriangle className="w-4 h-4" />
               Export bloqué : {missing.zone} ligne(s) sans zone, {missing.rate} sans taux de transport, {missing.collected} sans taux collecté.</div>
           )}
-          {missing.gps > 0 && <p className="text-sm text-muted-foreground">{missing.gps} ligne(s) sans coordonnées GPS.</p>}
+          {missing.gps > 0 && <p className="text-sm text-warning">Export bloqué : {missing.gps} ligne(s) sans coordonnées GPS confirmées.</p>}
+          {from > to && <p className="text-sm text-destructive">La date de début doit précéder la date de fin.</p>}
           <Card className="glass-card"><CardContent className="pt-6 overflow-x-auto">
             <Table>
               <TableHeader><TableRow>
@@ -139,7 +163,7 @@ export const PerequationTogo = () => {
               <TableBody>
                 {bordereau.isLoading && <TableRow><TableCell colSpan={14} className="text-center text-muted-foreground">Chargement…</TableCell></TableRow>}
                 {bordereau.error && <TableRow><TableCell colSpan={14} className="text-center text-destructive">{(bordereau.error as Error).message}</TableCell></TableRow>}
-                {!bordereau.isLoading && !lines.length && <TableRow><TableCell colSpan={14} className="text-center text-muted-foreground">Aucune livraison confirmée sur la période.</TableCell></TableRow>}
+                {!bordereau.isLoading && !bordereau.error && !lines.length && <TableRow><TableCell colSpan={14} className="text-center text-muted-foreground">Aucune livraison confirmée sur la période.</TableCell></TableRow>}
                 {lines.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell className="whitespace-nowrap">{l.delivery_date.split("-").reverse().join("/")}</TableCell>
@@ -187,7 +211,7 @@ export const PerequationTogo = () => {
             <CardContent className="overflow-x-auto"><Table>
               <TableHeader><TableRow><TableHead>Zone</TableHead><TableHead>Localités</TableHead><TableHead>Super</TableHead><TableHead>Gasoil</TableHead><TableHead>En vigueur depuis</TableHead></TableRow></TableHeader>
               <TableBody>{zones.map((z: { id: string; name: string; description: string | null }) => {
-                const rr = (pt: string) => (ref.data?.rates ?? []).find((r: { zone_id: string; product_type: string }) => r.zone_id === z.id && r.product_type === pt);
+                const rr = (pt: string) => (ref.data?.rates ?? []).find((r: { zone_id: string; product_type: string; effective_from: string }) => r.zone_id === z.id && r.product_type === pt && r.effective_from <= format(new Date(), "yyyy-MM-dd"));
                 return <TableRow key={z.id}><TableCell>{z.name}</TableCell><TableCell>{z.description}</TableCell><TableCell>{rr("super")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.effective_from?.split("-").reverse().join("/") ?? "—"}</TableCell></TableRow>;
               })}</TableBody>
             </Table></CardContent>
@@ -201,7 +225,7 @@ export const PerequationTogo = () => {
                 <div className="flex flex-wrap gap-3 items-end">
                   <div><Label>Nouveau taux (FCFA/L)</Label><Input type="number" min={0} step="0.01" value={newRate.rate} onChange={(e) => setNewRate({ ...newRate, rate: e.target.value })} /></div>
                   <div><Label>Date d'effet</Label><Input type="date" value={newRate.date} onChange={(e) => setNewRate({ ...newRate, date: e.target.value })} /></div>
-                  <Button onClick={addCollected}>Enregistrer</Button>
+                  <Button disabled={saving} onClick={addCollected}>Enregistrer</Button>
                 </div>
               )}
             </CardContent>

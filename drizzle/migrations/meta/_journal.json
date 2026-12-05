@@ -911,6 +911,13 @@
       "when": 1796409563680,
       "tag": "0129_perequation_togo",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796456734362,
+      "tag": "0130_perequation_togo_scope_and_receipts",
+      "breakpoints": true
     }
   ]
 }
