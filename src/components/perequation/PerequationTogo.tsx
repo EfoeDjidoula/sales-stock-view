@@ -94,6 +94,31 @@ export const PerequationTogo = () => {
     qc.invalidateQueries({ queryKey: ["peq-togo-ref"] }); qc.invalidateQueries({ queryKey: ["peq-togo"] });
   };
 
+  const [zf, setZf] = useState({ zone: "new", name: "", localities: "", sup: "", gas: "", date: format(new Date(), "yyyy-MM-dd") });
+  const addZoneRates = async () => {
+    if (!can("perequation.edit") || saving || !user) return;
+    const sup = zf.sup.trim() ? Number(zf.sup) : null, gas = zf.gas.trim() ? Number(zf.gas) : null;
+    if ((sup === null && gas === null) || [sup, gas].some((v) => v !== null && (!Number.isFinite(v) || v < 0)) || !zf.date) {
+      toast({ variant: "destructive", title: "Saisie incomplète", description: "Indiquez au moins un taux positif et une date d'effet." }); return;
+    }
+    if (zf.zone === "new" && !zf.name.trim()) { toast({ variant: "destructive", title: "Nom de zone requis" }); return; }
+    setSaving(true);
+    let zoneId = zf.zone;
+    if (zf.zone === "new") {
+      const { data, error } = await db.from("perequation_zones").insert({ tenant_id: tenantId, country_id: countryId, name: zf.name.trim(), description: zf.localities.trim() || null, created_by: user.id }).select("id").single();
+      if (error) { setSaving(false); toast({ variant: "destructive", title: "Zone refusée", description: error.message }); return; }
+      zoneId = data.id;
+    }
+    const rows = ([["super", sup], ["gasoil", gas]] as const).filter(([, v]) => v !== null)
+      .map(([pt, v]) => ({ tenant_id: tenantId, country_id: countryId, zone_id: zoneId, product_type: pt, rate_per_liter: v, effective_from: zf.date, created_by: user.id }));
+    const { error } = await db.from("perequation_rates").insert(rows);
+    setSaving(false);
+    if (error) { toast({ variant: "destructive", title: "Taux refusés", description: error.message }); return; }
+    toast({ title: zf.zone === "new" ? "Zone et taux enregistrés" : "Nouveaux taux enregistrés" });
+    setZf({ ...zf, zone: "new", name: "", localities: "", sup: "", gas: "" });
+    qc.invalidateQueries({ queryKey: ["peq-togo-ref"] }); qc.invalidateQueries({ queryKey: ["peq-togo"] });
+  };
+
   const exportFile = async (type: "pdf" | "xlsx") => {
     if (blocked || !lines.length || !can("perequation.export")) return;
     setExporting(true);
@@ -214,7 +239,26 @@ export const PerequationTogo = () => {
                 const rr = (pt: string) => (ref.data?.rates ?? []).find((r: { zone_id: string; product_type: string; effective_from: string }) => r.zone_id === z.id && r.product_type === pt && r.effective_from <= format(new Date(), "yyyy-MM-dd"));
                 return <TableRow key={z.id}><TableCell>{z.name}</TableCell><TableCell>{z.description}</TableCell><TableCell>{rr("super")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.rate_per_liter ?? "—"}</TableCell><TableCell>{rr("gasoil")?.effective_from?.split("-").reverse().join("/") ?? "—"}</TableCell></TableRow>;
               })}</TableBody>
-            </Table></CardContent>
+            </Table>
+            {can("perequation.edit") && (
+              <div className="mt-4 border-t pt-4 space-y-3">
+                <p className="text-sm font-medium">Ajouter une zone ou de nouveaux taux</p>
+                <div className="flex flex-wrap gap-3 items-end">
+                  <div className="w-48"><Label>Zone</Label>
+                    <Select value={zf.zone} onValueChange={(v) => setZf({ ...zf, zone: v })}><SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="new">+ Nouvelle zone</SelectItem>{zones.map((z: { id: string; name: string }) => <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>)}</SelectContent></Select></div>
+                  {zf.zone === "new" && <>
+                    <div><Label>Nom de la zone</Label><Input placeholder="Zone 4" value={zf.name} onChange={(e) => setZf({ ...zf, name: e.target.value })} /></div>
+                    <div className="min-w-56"><Label>Localité(s)</Label><Input placeholder="Atakpamé, Notsé" value={zf.localities} onChange={(e) => setZf({ ...zf, localities: e.target.value })} /></div>
+                  </>}
+                  <div className="w-32"><Label>Super (FCFA/L)</Label><Input type="number" min={0} step="0.01" value={zf.sup} onChange={(e) => setZf({ ...zf, sup: e.target.value })} /></div>
+                  <div className="w-32"><Label>Gasoil (FCFA/L)</Label><Input type="number" min={0} step="0.01" value={zf.gas} onChange={(e) => setZf({ ...zf, gas: e.target.value })} /></div>
+                  <div><Label>Date d'effet</Label><Input type="date" value={zf.date} onChange={(e) => setZf({ ...zf, date: e.target.value })} /></div>
+                  <Button disabled={saving} onClick={addZoneRates}>Enregistrer</Button>
+                </div>
+              </div>
+            )}
+            </CardContent>
           </Card>
           <Card className="glass-card">
             <CardHeader><CardTitle className="text-base">Taux de différentiel collecté (E)</CardTitle></CardHeader>
