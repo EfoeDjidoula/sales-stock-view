@@ -125,8 +125,8 @@
 ## Péréquation Togo (04/12/2026)
 - [ ] Finaliser le module togolais basé sur les 14 colonnes MKTRS, ses formules et ses exports, sans importer les livraisons historiques.
 - [x] Créer les 18 stations et 9 sites B2B, avec localités et 8 zones du fichier, sans inventer cuves, pompes ni stocks.
-- [ ] Confirmer le GPS de CMTP AWANDJELO — valeur source « 9,46196,121641 » ambiguë ; site créé, GPS laissé vide.
+- [x] GPS de CMTP AWANDJELO confirmé et enregistré : 9,46196 ; 1,21641.
 
 ## Urgence BE (06/12/2026)
 - [x] Modifier les compartiments des BE signés : contrôle serveur, volumes par produit inchangés, réceptions figées, documents rectificatifs et tests ; 35 tests ciblés réussis, parcours serveur correction → réception → camion libéré vérifié puis intégralement annulé, bouton et fenêtre vérifiés connecté sur ordinateur/téléphone.
-- [ ] Péréquation Togo : reprise suspendue à la demande de l’utilisateur ; aucun travail supplémentaire sur ce module pendant cette urgence.
+- [x] Péréquation Togo : reprise le 06/12/2026.
