@@ -5005,6 +5005,8 @@ export type Database = {
           carrier_user: string | null
           client_id: string | null
           consignee_user: string | null
+          correction_of: string | null
+          correction_reason: string | null
           country_id: string
           created_at: string
           id: string
@@ -5014,6 +5016,7 @@ export type Database = {
           site_key: string
           snapshot: NonNullable<Json>
           station_id: string | null
+          superseded_at: string | null
           tenant_id: string
           trip_id: string
         }
@@ -5022,6 +5025,8 @@ export type Database = {
           carrier_user?: string | null
           client_id?: string | null
           consignee_user?: string | null
+          correction_of?: string | null
+          correction_reason?: string | null
           country_id: string
           created_at?: string
           id?: string
@@ -5031,6 +5036,7 @@ export type Database = {
           site_key: string
           snapshot: NonNullable<Json>
           station_id?: string | null
+          superseded_at?: string | null
           tenant_id: string
           trip_id: string
         }
@@ -5038,6 +5044,8 @@ export type Database = {
           carrier_user?: string | null
           client_id?: string | null
           consignee_user?: string | null
+          correction_of?: string | null
+          correction_reason?: string | null
           country_id?: string
           created_at?: string
           id?: string
@@ -5047,6 +5055,7 @@ export type Database = {
           site_key?: string
           snapshot?: NonNullable<Json>
           station_id?: string | null
+          superseded_at?: string | null
           tenant_id?: string
           trip_id?: string
         }
@@ -5056,6 +5065,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "logistics_delivery_notes_correction_of_fkey"
+            columns: ["correction_of"]
+            isOneToOne: false
+            referencedRelation: "logistics_delivery_notes"
             referencedColumns: ["id"]
           },
           {
@@ -10177,6 +10193,10 @@ export type Database = {
           _to_tank: string
           _to_type: string
         }
+        Returns: string
+      }
+      depot_lifting_correct_compartments: {
+        Args: { _id: string; _lines: Json; _manual_bl: string; _reason: string }
         Returns: string
       }
       depot_lifting_director_sign: {

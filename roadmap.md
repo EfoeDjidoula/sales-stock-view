@@ -126,3 +126,7 @@
 - [ ] Finaliser le module togolais basé sur les 14 colonnes MKTRS, ses formules et ses exports, sans importer les livraisons historiques.
 - [x] Créer les 18 stations et 9 sites B2B, avec localités et 8 zones du fichier, sans inventer cuves, pompes ni stocks.
 - [ ] Confirmer le GPS de CMTP AWANDJELO — valeur source « 9,46196,121641 » ambiguë ; site créé, GPS laissé vide.
+
+## Urgence BE (06/12/2026)
+- [ ] Modifier les compartiments des BE signés : contrôle serveur, volumes par produit inchangés, réceptions figées, documents rectificatifs et tests.
+- [ ] Péréquation Togo : reprise suspendue à la demande de l’utilisateur.
