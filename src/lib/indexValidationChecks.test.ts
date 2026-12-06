@@ -32,4 +32,16 @@ describe("contrôles avant validation N+1", () => {
     const c = buildValidationChecks({ ...base, bordereau: " " });
     expect(c.some((x) => x.code === "bordereau")).toBe(true);
   });
+  it("écart de cuve dans la tolérance de 3 ‰ des sorties : pas d'alerte", () => {
+    const c = buildValidationChecks({ ...base, tanks: [{ name: "Cuve Super 1", ecart: 3, jauge: 12000, sortie: 1000, theorique: 11997 }] });
+    expect(c.some((x) => x.code.startsWith("cuve-"))).toBe(false);
+  });
+  it("écart de cuve au-delà de 3 ‰ des sorties : alerte", () => {
+    const c = buildValidationChecks({ ...base, tanks: [{ name: "Cuve Super 1", ecart: 3.5, jauge: 12000, sortie: 1000, theorique: 11996.5 }] });
+    expect(c.some((x) => x.code === "cuve-Cuve Super 1")).toBe(true);
+  });
+  it("un dépotage manquant (+976 L) reste signalé", () => {
+    const c = buildValidationChecks({ ...base, tanks: [{ name: "Cuve Super 2", ecart: 976, jauge: 8000, sortie: 1500, theorique: 7024 }] });
+    expect(c.some((x) => x.code === "cuve-Cuve Super 2")).toBe(true);
+  });
 });

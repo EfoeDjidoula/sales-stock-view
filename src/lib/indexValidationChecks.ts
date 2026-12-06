@@ -8,7 +8,9 @@ export interface ValidationCheckInput {
   cartesReal: number | null;
   bonsDeclared: number;
   bonsReal: number | null;
-  tanks: { name: string; ecart: number | null; jauge: number | null }[];
+  tanks: { name: string; ecart: number | null; jauge: number | null; sortie?: number; theorique?: number | null }[];
+  /** Tolérance volume en % (défaut 0,3 % = 3 ‰), appliquée aux sorties du jour, sinon au stock théorique. */
+  tolerancePct?: number;
   hasPumpDetail: boolean;
   priorPending: number;
   closureStatus: string | null;
@@ -21,6 +23,14 @@ export interface ValidationCheck {
 }
 
 const f = (v: number) => Math.round(v).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+
+export const DEFAULT_VOLUME_TOLERANCE_PCT = 0.3;
+
+/** Écart admis en litres : tolérance % des sorties du jour, ou du stock théorique sans vente. */
+export const tankTolerance = (t: { sortie?: number; theorique?: number | null }, pct: number) => {
+  const base = (t.sortie ?? 0) > 0 ? t.sortie! : Math.max(0, t.theorique ?? 0);
+  return (base * Math.abs(pct)) / 100;
+};
 
 export const buildValidationChecks = (i: ValidationCheckInput): ValidationCheck[] => {
   const out: ValidationCheck[] = [];
@@ -36,8 +46,11 @@ export const buildValidationChecks = (i: ValidationCheckInput): ValidationCheck[
     out.push({ code: "bons", level: "warn", message: `Bons clients déclarés ${f(i.bonsDeclared)} FCFA ≠ consommations B2B ${f(i.bonsReal)} FCFA.` });
   for (const t of i.tanks) {
     if (t.jauge === null) out.push({ code: `jauge-${t.name}`, level: "warn", message: `${t.name} : jauge du soir non saisie.` });
-    else if (t.ecart !== null && Math.round(t.ecart) !== 0)
-      out.push({ code: `cuve-${t.name}`, level: "warn", message: `${t.name} : écart de stock ${f(t.ecart)} L (jauge − théorique).` });
+    else if (t.ecart !== null && Math.round(t.ecart) !== 0) {
+      const tol = tankTolerance(t, i.tolerancePct ?? DEFAULT_VOLUME_TOLERANCE_PCT);
+      if (Math.abs(t.ecart) > tol)
+        out.push({ code: `cuve-${t.name}`, level: "warn", message: `${t.name} : écart de stock ${f(t.ecart)} L (jauge − théorique), au-delà de la tolérance de ${f(tol)} L.` });
+    }
   }
   if (!i.hasPumpDetail)
     out.push({ code: "legacy", level: "info", message: "Ancien format sans détail par pistolet : la clôture du jour ne sera pas générée." });

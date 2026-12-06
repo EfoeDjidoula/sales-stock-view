@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,6 +100,7 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
   const ok = !!form.date && form.date <= today && !!form.tank && form.before !== "" && form.after !== "" && validGauges(b, a, tk?.capacity_liters);
   const v = cur && ok ? dischargeVariance(Number(cur.qty_litres), b, a) : null;
 
+  const qc = useQueryClient();
   const submit = async () => {
     if (!cur) return;
     setBusy(true);
@@ -106,6 +108,8 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success(L("Dépotage enregistré", "Discharge recorded"));
+    // Bilans de cuve recalculés côté serveur : rafraîchir tous les écrans ouverts (saisie, validation N+1, stocks).
+    qc.invalidateQueries();
     setCur(null); await load(); onChanged();
   };
 

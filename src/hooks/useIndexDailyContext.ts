@@ -169,6 +169,10 @@ export const useTankDayContext = (stationId?: string, date?: string, tanks: Tank
       return out;
     },
     enabled: !!user && !!stationId && !!date && tanks.length > 0,
+    // Un dépotage enregistré pendant la saisie doit apparaître sans ré-enregistrer.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   });
 };
 

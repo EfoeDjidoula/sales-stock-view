@@ -49,6 +49,9 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly }: P
   const { data: detail, isLoading } = useQuery({
     queryKey: ["index-validation-detail", entry?.id],
     enabled: open && !!entry,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: open ? 30_000 : false,
     queryFn: async () => {
       const [pumps, tanks, closure, prior] = await Promise.all([
         db.from("pump_index_entries").select("pump_id, product_type, index_depart, index_arrivee, liters_net, liters_sold, retour_cuve, pumps(name)").eq("entry_id", entry!.id),
@@ -82,7 +85,7 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly }: P
     cartesReal: real?.fuelCardCount ? real.fuelCards : null,
     bonsDeclared: n(entry.bons_clients_montant),
     bonsReal: real?.b2bCount ? real.b2b : null,
-    tanks: (detail?.tanks ?? []).map((t: any) => ({ name: t.tanks?.name ?? "Cuve", ecart: t.ecart == null ? null : Number(t.ecart), jauge: t.jauge == null ? null : Number(t.jauge) })),
+    tanks: (detail?.tanks ?? []).map((t: any) => ({ name: t.tanks?.name ?? "Cuve", ecart: t.ecart == null ? null : Number(t.ecart), jauge: t.jauge == null ? null : Number(t.jauge), sortie: Number(t.sortie) || 0, theorique: t.stock_cloture == null ? null : Number(t.stock_cloture) })),
     hasPumpDetail: (detail?.pumps ?? []).length > 0,
     priorPending: detail?.priorPending ?? 0,
     closureStatus: detail?.closure?.status ?? null,
