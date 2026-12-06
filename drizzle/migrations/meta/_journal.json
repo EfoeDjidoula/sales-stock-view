@@ -932,6 +932,13 @@
       "when": 1796557228375,
       "tag": "0132_freeze_superseded_delivery_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1796560452993,
+      "tag": "0133_permission_gated_reads_and_hse_controls",
+      "breakpoints": true
     }
   ]
 }

@@ -28,7 +28,7 @@ const Auth = () => {
   const [params] = useSearchParams();
   const nextParam = params.get("next");
   const redirectTo =
-    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+    nextParam && /^\/(?![\/\\])[^\\\s]*$/.test(nextParam)
       ? nextParam
       : "/";
   const { signIn } = useAuth();
