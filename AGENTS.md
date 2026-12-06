@@ -38,4 +38,3 @@
 
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
 
-- Index N+1 checks: tank variance warns only beyond the volume tolerance (default 0.3 % of day output, else theoretical stock) in src/lib/indexValidationChecks.ts (tested); discharges invalidate all queries and tank-day/validation queries refetch every 30 s; why: no false alerts and receptions appear without re-saving.

@@ -1,0 +1,1 @@
+- N+1 checks: tank variance warns only beyond the volume tolerance (0.3 % of day output, else theoretical stock), src/lib/indexValidationChecks.ts (tested); validation data refetches every 30 s and discharges invalidate all queries; why: no false alerts, receptions show without re-saving.
