@@ -6,6 +6,7 @@ export interface DeliveryNote {
   id: string; number: string; trip_id: string; tenant_id: string; country_id: string; created_at: string; trip_status: string;
   shipper_user: string | null; carrier_user: string | null; consignee_user: string | null;
   station_id?: string | null; client_id?: string | null;
+  superseded_at?: string | null; correction_of?: string | null; correction_reason?: string | null;
   /** Quantité réellement dépotée par load_id (jauge cuve, sinon livraison confirmée). */
   received?: Record<string, number>;
   snapshot: { site: string; trip: string; be: string | null; truck: string; tanker: string | null; driver: string; license: string | null; loaded_at: string; seals: string[]; brand: import("./branding").BrandIdentity; lines: { load_id: string; product: string; compartment: number | null; litres: number }[] };
@@ -27,7 +28,7 @@ export function signatureProgress(signatures: BlSignature[]) {
  * ou d'un utilisateur habilité sur site (canCollectDriver).
  */
 export function nextSignatureRole(note: DeliveryNote, userId: string, canCollectDriver = false): BlRole | null {
-  if (note.trip_status === "cancelled") return null;
+  if (note.trip_status === "cancelled" || note.superseded_at) return null;
   const role = BL_ROLES.find(r => !note.signatures.some(s => s.role === r));
   if (!role) return null;
   if (role === "carrier") return canCollectDriver || note.consignee_user === userId || note.shipper_user === userId ? role : null;

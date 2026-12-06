@@ -16,6 +16,7 @@ describe("BL three signatures", () => {
   it("a refusal is never represented as received conforming", () => { expect(blDecision([signature("consignee","refused")])).toBe("refused"); });
   it("cancelled trips cannot be signed", () => { expect(nextSignatureRole({...note(),trip_status:"cancelled"},"logistics")).toBeNull(); });
 });
+it("a superseded original cannot receive new signatures", () => { expect(nextSignatureRole({...note(),superseded_at:"2026-12-06T12:00:00Z"},"logistics")).toBeNull(); });
 describe("BL quantities", () => {
   const snap = { lines: [{ load_id: "a", product: "SUPER", compartment: 1, litres: 5000 }, { load_id: "b", product: "GASOIL", compartment: 2, litres: 4000 }] } as DeliveryNote["snapshot"];
   it("driver variance = discharged − BL, negative when short", () => {

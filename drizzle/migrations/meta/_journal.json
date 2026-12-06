@@ -925,6 +925,13 @@
       "when": 1796556290460,
       "tag": "0131_signed_lifting_compartment_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796557228375,
+      "tag": "0132_freeze_superseded_delivery_receipts",
+      "breakpoints": true
     }
   ]
 }

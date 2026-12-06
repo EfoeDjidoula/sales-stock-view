@@ -37,6 +37,7 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
   const [detail, setDetail] = useState<DeliveryNote | null>(null);
   const [visual, setVisual] = useState<DeliveryNote | null>(null);
   const [destination, setDestination] = useState("all");
+  const [version, setVersion] = useState("active");
 
   const load = useCallback(async () => {
     if (!tenantId || !countryId) return;
@@ -64,7 +65,7 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
   };
   const pending = trips.filter((t) => t.loaded_at && !["planned", "loading", "cancelled"].includes(t.status) && !notes.some((n) => n.trip_id === t.id));
   const personName = (id: string | null) => people.find((p) => p.user_id === id)?.full_name ?? (portal.find((p) => p.user_id === id) ? `${portal.find((p) => p.user_id === id)?.full_name} (client)` : id ? "Compte client" : "—");
-  const filteredNotes = notes.filter(n => destination === "all" || (destination === "station" ? !!n.station_id : !!(n.client_id ?? noteClient[n.id])));
+  const filteredNotes = notes.filter(n => (version === "all" || !n.superseded_at) && (destination === "all" || (destination === "station" ? !!n.station_id : !!(n.client_id ?? noteClient[n.id]))));
 
   return (
     <Card className="glass-card">
@@ -74,6 +75,8 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
       </CardHeader>
       <CardContent className="space-y-3 overflow-x-auto">
         <div className="space-y-1 max-w-xs">
+          <Label>{L("Versions", "Versions")}</Label>
+          <Select value={version} onValueChange={setVersion}><SelectTrigger aria-label={L("Versions des BL", "Delivery note versions")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">{L("BL en vigueur", "Current delivery notes")}</SelectItem><SelectItem value="all">{L("Toutes, avec originaux archivés", "All, including archived originals")}</SelectItem></SelectContent></Select>
           <Label htmlFor="bl-destination">{L("Destination", "Destination")}</Label>
           <Select value={destination} onValueChange={setDestination}>
             <SelectTrigger id="bl-destination"><SelectValue /></SelectTrigger>
@@ -99,7 +102,7 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
               const done = signatureProgress(n.signatures); const dec = blDecision(n.signatures); const mine = user ? nextSignatureRole(n, user.id, canValidate) : null; const q = blQuantities(n);
               return (
                 <TableRow key={n.id}>
-                  <TableCell className="font-mono text-xs">{n.number}</TableCell>
+                  <TableCell className="font-mono text-xs">{n.number}{n.superseded_at ? <Badge variant="secondary">{L("Remplacé", "Superseded")}</Badge> : n.correction_reason ? <Badge variant="outline">{L("Rectificatif", "Revised")}</Badge> : null}</TableCell>
                   <TableCell className="text-xs">{n.snapshot.be ?? "—"}<br />{n.snapshot.trip}</TableCell>
                   <TableCell className="text-xs">{n.snapshot.truck ?? "—"}{n.snapshot.tanker ? ` / ${n.snapshot.tanker}` : ""}<br /><b>{n.snapshot.driver ?? "—"}</b></TableCell>
                   <TableCell>{n.snapshot.site}<div className="text-xs text-muted-foreground">{consigneeLabel(n)} : {personName(n.consignee_user)}</div></TableCell>
@@ -108,7 +111,7 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
                   <TableCell className="text-right"><VarianceBadge v={q.variance} /></TableCell>
                   <TableCell><Badge variant={dec === "refused" ? "destructive" : done === 3 ? "outline" : "secondary"}>{done}/3{done === 3 ? ` · ${DECISION_LABEL[dec]}` : ""}</Badge><div className="text-xs text-muted-foreground mt-1">{n.signatures.map((x) => roleLabel(n, x.role)).join(" · ") || "—"}</div></TableCell>
                   <TableCell className="flex flex-wrap gap-1">
-                    {canValidate && can("delivery_notes.assign") && done === 0 && n.trip_status !== "cancelled" && <Button size="sm" variant="outline" title="Désigner le destinataire" onClick={() => { setAssign(n); setWho({ shipper: n.shipper_user ?? "", carrier: "", consignee: n.consignee_user ?? "" }); }}><UserCheck className="h-4 w-4" /></Button>}
+                    {canValidate && can("delivery_notes.assign") && done === 0 && n.trip_status !== "cancelled" && !n.superseded_at && <Button size="sm" variant="outline" title="Désigner le destinataire" onClick={() => { setAssign(n); setWho({ shipper: n.shipper_user ?? "", carrier: "", consignee: n.consignee_user ?? "" }); }}><UserCheck className="h-4 w-4" /></Button>}
                     {mine && can(mine === "carrier" ? "delivery_notes.sign_driver" : mine === "shipper" ? "delivery_notes.sign_shipper" : "delivery_notes.sign_consignee") && <Button size="sm" onClick={() => setSign({ note: n, role: mine })}><PenLine className="h-4 w-4 mr-1" />{mine === "carrier" ? "Faire signer le chauffeur" : "Signer"}</Button>}
                     <Button size="sm" variant="ghost" title="Détail des quantités" onClick={() => setDetail(n)}><Eye className="h-4 w-4" /></Button>
                     <Button size="sm" variant="ghost" title={L("Voir le camion et ses compartiments", "View truck and compartments")} onClick={() => setVisual(n)}><Truck className="h-4 w-4" /></Button>
@@ -147,6 +150,8 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
               <div>Chauffeur : <b>{detail.snapshot.driver ?? "—"}</b>{detail.snapshot.license ? ` · Permis ${detail.snapshot.license}` : ""}</div>
               <div>{consigneeLabel(detail)} : {personName(detail.consignee_user)}</div>
             </div>
+            {detail.correction_reason && <p className="text-sm text-muted-foreground">{detail.correction_reason}</p>}
+            {detail.superseded_at && <Badge variant="secondary">{L("Original archivé — remplacé par un BL rectificatif", "Archived original — replaced by a revised delivery note")}</Badge>}
             <BlQuantitiesTable note={detail} />
             <div className="grid sm:grid-cols-3 gap-2">{(["shipper", "carrier", "consignee"] as BlRole[]).map((r) => { const g = detail.signatures.find((x) => x.role === r); return (
               <div key={r} className="rounded-md border border-border p-2 text-xs space-y-1"><div className="font-semibold">{roleLabel(detail, r)}</div>

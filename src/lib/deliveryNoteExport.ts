@@ -20,6 +20,10 @@ export async function exportDeliveryNote(note: DeliveryNote) {
   doc.addImage(qr,"PNG",164,10,30,30);
   doc.setFontSize(9);
   let y = 42;
+  if (note.superseded_at || note.correction_reason) {
+    const label = note.superseded_at ? "ORIGINAL ARCHIVÉ — REMPLACÉ" : `BL RECTIFICATIF — ${note.correction_reason}`;
+    const wrapped = doc.splitTextToSize(label, 178); doc.text(wrapped, 14, y); y += wrapped.length * 5 + 3;
+  }
   for (const text of [`Destination : ${s.site} (${consigneeLabel(note)})`, `BE : ${s.be ?? "—"} · Transport : ${s.trip}`, `Camion : ${s.truck ?? "—"} · Citerne : ${s.tanker ?? "—"}`, `Chauffeur : ${s.driver ?? "—"} · Permis : ${s.license ?? "—"}`, `Chargé le : ${new Date(s.loaded_at).toLocaleString("fr-FR")}`, `Scellés du transport : ${s.seals.join(", ") || "—"}`]) {
     const lines = doc.splitTextToSize(text,178); doc.text(lines,14,y); y += lines.length * 5 + 2;
   }

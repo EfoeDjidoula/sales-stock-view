@@ -5017,6 +5017,7 @@ export type Database = {
           snapshot: NonNullable<Json>
           station_id: string | null
           superseded_at: string | null
+          superseded_received: Json | null
           tenant_id: string
           trip_id: string
         }
@@ -5037,6 +5038,7 @@ export type Database = {
           snapshot: NonNullable<Json>
           station_id?: string | null
           superseded_at?: string | null
+          superseded_received?: Json | null
           tenant_id: string
           trip_id: string
         }
@@ -5056,6 +5058,7 @@ export type Database = {
           snapshot?: NonNullable<Json>
           station_id?: string | null
           superseded_at?: string | null
+          superseded_received?: Json | null
           tenant_id?: string
           trip_id?: string
         }

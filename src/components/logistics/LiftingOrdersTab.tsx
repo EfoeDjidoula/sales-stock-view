@@ -1,3 +1,5 @@
+import { LiftingCorrectionDialog } from "./LiftingCorrectionDialog";
+import { correctionAllowed } from "@/lib/liftingCorrection";
 import { isTowed } from "@/lib/fleet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -53,6 +55,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
   const [mode, setMode] = useState<"mono" | "mixed">("mono");
   const [monoProduct, setMonoProduct] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
+  const [correctFor, setCorrectFor] = useState<Row | null>(null);
   const [signFor, setSignFor] = useState<Row | null>(null);
   const [dirFor, setDirFor] = useState<Row | null>(null);
   const [png, setPng] = useState<string | null>(null);
@@ -156,7 +159,11 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
   const compPos = (id?: string) => (d.compartments ?? []).find((c) => c.id === id)?.position;
   const dest = (l: Row) => (l.destination_type === "station" ? name("stations", l.station_id) : name("clients", l.client_id));
 
-  const pdf = (b: Row) => {
+  const pdf = async (b: Row) => {
+    const result = await db.from("depot_lifting_events").select("*").eq("lifting_id", b.id).eq("action", "correct_compartments").order("created_at");
+    if (result.error) return toast.error(result.error.message);
+    const corrections: Row[] = result.data ?? [];
+    const originalLoads: Row[] = corrections[0]?.data?.before ?? beLoads(b);
     const o = (d.orders ?? []).find((x) => x.id === b.order_id); const pf = o?.depot_proformas;
     const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 18;
     doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(`BON D'ENLÈVEMENT N° ${b.number}`, W / 2, y, { align: "center" }); y += 6;
@@ -175,13 +182,13 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
     const cols = [14, 34, 80, 110, 140]; const head = ["Comp.", "Produit", "Capacité (L)", "Qté prévue (L)", "Site de destination"];
     doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F"); doc.setFont("helvetica", "bold");
     head.forEach((h, i) => doc.text(h, cols[i], y)); y += 7; doc.setFont("helvetica", "normal");
-    beLoads(b).forEach((l, i) => {
+    originalLoads.forEach((l, i) => {
       const cap = (d.compartments ?? []).find((c) => c.id === l.compartment_id)?.capacity_litres ?? l.qty_litres;
       [String(compPos(l.compartment_id) ?? i + 1), name("products", l.product_id), fmt(cap), fmt(l.qty_litres), dest(l)].forEach((v, k) => doc.text(String(v), cols[k], y));
       doc.line(12, y + 2, W - 12, y + 2); y += 7;
     });
     y += 2; doc.setFont("helvetica", "bold");
-    Object.entries(planByProduct(beLoads(b))).forEach(([pid, q]) => { doc.text(`Total ${name("products", pid)}`, 110, y); doc.text(`${fmt(q)} L`, W - 14, y, { align: "right" }); y += 6; });
+    Object.entries(planByProduct(originalLoads as { product_id: string; qty_litres: number }[])).forEach(([pid, q]) => { doc.text(`Total ${name("products", pid)}`, 110, y); doc.text(`${fmt(q)} L`, W - 14, y, { align: "right" }); y += 6; });
     doc.text("Total chargé", 110, y); doc.text(`${fmt(b.total_litres)} L`, W - 14, y, { align: "right" }); y += 12;
     doc.setFont("helvetica", "normal");
     doc.text("Le Responsable Logistique", 20, y); doc.text("Le Directeur d'Exploitation", W - 80, y); y += 3;
@@ -192,6 +199,24 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
     if (b.director_signature_png) {
       try { doc.addImage(b.director_signature_png, "PNG", W - 84, y, 50, 16); } catch { /* signature illisible */ }
       doc.setFontSize(8); doc.text(`${b.director_signed_by_name ?? ""} — ${fmtDt(b.director_signed_at)}`, W - 84, y + 20);
+    }
+    if (corrections.length) {
+      doc.addPage(); y = 20;
+      doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text(`ANNEXE RECTIFICATIVE — ${b.number}`, 14, y); y += 9;
+      doc.setFontSize(9); doc.setFont("helvetica", "normal");
+      for (const correction of corrections) {
+        const text = `${fmtDt(correction.created_at)} · ${correction.author_name ?? ""} · BL manuel ${correction.data?.manual_bl ?? ""} · ${correction.reason ?? ""}`;
+        const wrapped = doc.splitTextToSize(text, W - 28);
+        if (y + wrapped.length * 5 > 260) { doc.addPage(); y = 20; }
+        doc.text(wrapped, 14, y); y += wrapped.length * 5 + 4;
+      }
+      doc.text("Plan de réception corrigé — les visas ci-dessus concernent le BE original.", 14, y); y += 9;
+      for (const l of beLoads(b)) {
+        const text = `Compartiment ${compPos(l.compartment_id) ?? "—"} · ${name("products", l.product_id)} · ${fmt(l.qty_litres)} L · ${dest(l)}`;
+        const wrapped = doc.splitTextToSize(text, W - 28);
+        if (y + wrapped.length * 5 > 260) { doc.addPage(); y = 20; }
+        doc.text(wrapped, 14, y); y += wrapped.length * 5 + 4;
+      }
     }
     doc.save(`${b.number}.pdf`);
   };
@@ -237,7 +262,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
                 const trip = (d.trips ?? []).find((t) => t.id === b.trip_id);
                 return (
                   <TableRow key={b.id}>
-                    <TableCell><div className="font-mono text-xs font-medium">{b.number}</div><div className="text-xs text-muted-foreground">{fmtD(b.planned_date)}</div></TableCell>
+                    <TableCell>{can("supplies.validate") && correctionAllowed(b.status, trip?.status ?? "") && <Button size="sm" variant="outline" className="mb-2" onClick={() => setCorrectFor(b)}><PenLine className="h-4 w-4 mr-1" />{L("Modifier compartiments", "Edit compartments")}</Button>}<div className="font-mono text-xs font-medium">{b.number}</div><div className="text-xs text-muted-foreground">{fmtD(b.planned_date)}</div></TableCell>
                     <TableCell><div className="text-sm">{o?.number ?? "—"}</div><div className="text-xs text-muted-foreground">{name("depots", b.depot_id)}</div></TableCell>
                     <TableCell><div>{name("vehicles", b.vehicle_id, "registration")}{b.tanker_id && ` + ${name("vehicles", b.tanker_id, "registration")}`}</div><div className="text-xs text-muted-foreground">{name("drivers", b.driver_id, "full_name")}</div></TableCell>
                     <TableCell className="text-xs">{Object.entries(planByProduct(ls)).map(([pid, q]) => <div key={pid}>{name("products", pid)} · {fmt(q)} L</div>)}<div className="text-muted-foreground">{ls.length} {L("compart.", "comp.")} · {b.load_mode === "mixed" ? L("mixte", "mixed") : L("mono", "single")}</div></TableCell>
@@ -390,7 +415,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           <DialogHeader><DialogTitle>{L("Signer le bon d'enlèvement", "Sign lifting order")} {signFor?.number}</DialogTitle></DialogHeader>
           <p className="text-sm">{L("En signant comme responsable logistique, vous validez le BE : il ne sera plus modifiable et sa quantité sera comptée comme enlevée sur le stock du dépôt.", "By signing as logistics manager you validate the order: it becomes read-only and its quantity counts as lifted on the PO.")} <b>{fmt(signFor?.total_litres)} L</b></p>
           <SignaturePad onChange={setPng} />
-          <DialogFooter><Button disabled={busy || !png} onClick={async () => { if (await act("sign_lifting", { lifting_id: signFor!.id, signature_png: png }, L("BE signé", "Order signed"))) setSignFor(null); }}><CheckCircle2 className="h-4 w-4 mr-1" />{L("Signer et valider", "Sign and validate")}</Button></DialogFooter>
+          <DialogFooter><Button disabled={busy || !png} onClick={async () => { if (await act("sign_lifting", { lifting_id: signFor?.id, signature_png: png }, L("BE signé", "Order signed"))) setSignFor(null); }}><CheckCircle2 className="h-4 w-4 mr-1" />{L("Signer et valider", "Sign and validate")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -400,7 +425,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           <p className="text-sm">{L("Second visa du BE, après le responsable logistique (personne différente). Le dépôt ne signe pas le bon d'enlèvement.", "Second visa after the logistics manager (different person). The depot does not sign the lifting order.")}</p>
           <SignaturePad key={dirFor?.id} onChange={setPng} />
           <DialogFooter><Button disabled={busy || !png} onClick={async () => {
-            setBusy(true); const { error } = await db.rpc("depot_lifting_director_sign", { _id: dirFor!.id, _png: png }); setBusy(false);
+            setBusy(true); const { error } = await db.rpc("depot_lifting_director_sign", { _id: dirFor?.id, _png: png }); setBusy(false);
             if (error) return toast.error(error.message);
             toast.success(L("Visa enregistré", "Visa recorded")); setDirFor(null); load();
           }}><CheckCircle2 className="h-4 w-4 mr-1" />{L("Apposer le visa", "Sign")}</Button></DialogFooter>
@@ -412,9 +437,11 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           <DialogHeader><DialogTitle>{L("Annuler le bon d'enlèvement", "Cancel lifting order")} {cancelFor?.number}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">{L("La quantité revient au solde du bon de commande et le camion est libéré. L'annulation reste dans l'historique.", "The quantity returns to the PO balance and the truck is released. The cancellation stays in history.")}</p>
           <div><Label>{L("Motif (obligatoire)", "Reason (required)")}</Label><Textarea value={reason} onChange={(e) => setReason(e.target.value)} /></div>
-          <DialogFooter><Button variant="destructive" disabled={busy || reason.trim().length < 5} onClick={async () => { if (await act("cancel_lifting", { lifting_id: cancelFor!.id, reason }, L("BE annulé", "Order cancelled"))) setCancelFor(null); }}>{L("Confirmer l'annulation", "Confirm cancellation")}</Button></DialogFooter>
+          <DialogFooter><Button variant="destructive" disabled={busy || reason.trim().length < 5} onClick={async () => { if (await act("cancel_lifting", { lifting_id: cancelFor?.id, reason }, L("BE annulé", "Order cancelled"))) setCancelFor(null); }}>{L("Confirmer l'annulation", "Confirm cancellation")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {correctFor && <LiftingCorrectionDialog be={correctFor} d={d} L={L} onClose={() => setCorrectFor(null)} onSaved={load} />}
 
       <Dialog open={!!history} onOpenChange={(o) => !o && setHistory(null)}>
         <DialogContent>
@@ -422,8 +449,8 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           <div className="space-y-2 text-sm">
             {events.map((e) => (
               <div key={e.id} className="border-b border-border pb-2">
-                <div className="font-medium">{e.action === "create" ? L("Établissement", "Drafted") : e.action === "sign" ? L("Signature responsable logistique", "Logistics manager signature") : L("Annulation", "Cancellation")}</div>
-                <div className="text-xs text-muted-foreground">{fmtDt(e.created_at)} · {e.author_name ?? "—"}{e.reason && ` · ${e.reason}`}</div>
+                <div className="font-medium">{e.action === "correct_compartments" ? L("Correction des compartiments", "Compartment correction") : e.action === "create" ? L("Établissement", "Drafted") : e.action === "sign" ? L("Signature responsable logistique", "Logistics manager signature") : L("Annulation", "Cancellation")}</div>
+                <div className="text-xs text-muted-foreground">{fmtDt(e.created_at)} · {e.author_name ?? "—"}{e.reason && ` · ${e.reason}`}{e.data?.manual_bl && ` · BL manuel ${e.data.manual_bl}`}</div>
               </div>
             ))}
             {history?.signature_png && <img src={history.signature_png} alt={L("Signature", "Signature")} className="h-16 rounded border border-border bg-card" />}

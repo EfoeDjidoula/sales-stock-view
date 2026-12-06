@@ -37,3 +37,4 @@
 - Theme: :root light, .dark dark, via src/lib/theme.ts; why: one switch.
 
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
+

@@ -47,7 +47,7 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
     const [t, x, n] = await Promise.all([
       scopeQuery(db.from("tanks").select("id,name,station_id,product_id,capacity_liters")),
       scopeQuery(db.from("logistics_discharges").select("*").order("created_at", { ascending: false }).limit(500)),
-      scopeQuery(db.from("logistics_delivery_notes").select("*, logistics_delivery_note_signatures(*)").order("created_at", { ascending: false }).limit(200)),
+      scopeQuery(db.from("logistics_delivery_notes").select("*, logistics_delivery_note_signatures(*)").is("superseded_at", null).order("created_at", { ascending: false }).limit(200)),
     ]);
     setTanks(t.data ?? []); setDone(x.data ?? []); setNotes(n.data ?? []);
   };

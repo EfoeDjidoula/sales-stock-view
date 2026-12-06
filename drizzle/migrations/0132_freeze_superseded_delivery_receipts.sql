@@ -1,0 +1,11 @@
+ALTER TABLE public.logistics_delivery_notes ADD COLUMN superseded_received jsonb;
+CREATE OR REPLACE FUNCTION public.logistics_bl_lock() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
+BEGIN
+ IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Bon de livraison non supprimable'; END IF;
+ IF current_setting('lumatek.load_correction',true)='1' AND auth.uid() IS NOT NULL AND public.has_permission(auth.uid(),'supplies.validate') AND OLD.superseded_at IS NULL AND NEW.superseded_at IS NOT NULL AND (to_jsonb(NEW)-ARRAY['superseded_at','superseded_received'])=(to_jsonb(OLD)-ARRAY['superseded_at','superseded_received']) THEN RETURN NEW; END IF;
+ IF (to_jsonb(NEW)-ARRAY['shipper_user','carrier_user','consignee_user']) IS DISTINCT FROM (to_jsonb(OLD)-ARRAY['shipper_user','carrier_user','consignee_user']) OR EXISTS(SELECT 1 FROM logistics_delivery_note_signatures WHERE note_id=OLD.id) THEN RAISE EXCEPTION 'Bon de livraison figé'; END IF; RETURN NEW;
+END $$;
+DO $$ DECLARE s text; BEGIN SELECT pg_get_functiondef('public.depot_lifting_correct_compartments(uuid,jsonb,text,text)'::regprocedure) INTO s; s:=replace(s,'UPDATE logistics_delivery_notes SET superseded_at=now() WHERE id=nid;', 'UPDATE logistics_delivery_notes SET superseded_received=public.logistics_bl_received(nid),superseded_at=now() WHERE id=nid;'); EXECUTE s; END $$;
+CREATE OR REPLACE FUNCTION public.logistics_bl_received(_note uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+SELECT CASE WHEN n.superseded_at IS NOT NULL THEN coalesce(n.superseded_received,'{}'::jsonb) ELSE coalesce((SELECT jsonb_object_agg(x.load_id,x.qty) FROM (SELECT (l->>'load_id')::uuid load_id,coalesce((SELECT sum(qty_measured) FROM logistics_discharges dc WHERE dc.load_id=(l->>'load_id')::uuid),(SELECT sum(qty_delivered) FROM logistics_load_deliveries dl WHERE dl.load_id=(l->>'load_id')::uuid)) qty FROM jsonb_array_elements(n.snapshot->'lines') l) x WHERE x.qty IS NOT NULL),'{}'::jsonb) END FROM logistics_delivery_notes n WHERE n.id=_note;
+$$;
