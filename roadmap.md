@@ -128,5 +128,5 @@
 - [ ] Confirmer le GPS de CMTP AWANDJELO — valeur source « 9,46196,121641 » ambiguë ; site créé, GPS laissé vide.
 
 ## Urgence BE (06/12/2026)
-- [ ] Modifier les compartiments des BE signés : contrôle serveur, volumes par produit inchangés, réceptions figées, documents rectificatifs et tests.
-- [ ] Péréquation Togo : reprise suspendue à la demande de l’utilisateur.
+- [x] Modifier les compartiments des BE signés : contrôle serveur, volumes par produit inchangés, réceptions figées, documents rectificatifs et tests ; 35 tests ciblés réussis, parcours serveur correction → réception → camion libéré vérifié puis intégralement annulé, bouton et fenêtre vérifiés connecté sur ordinateur/téléphone.
+- [ ] Péréquation Togo : reprise suspendue à la demande de l’utilisateur ; aucun travail supplémentaire sur ce module pendant cette urgence.
