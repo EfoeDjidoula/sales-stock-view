@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isCaptchaRequired } from "@/lib/captcha";
 import { DemoAccess } from "@/components/demo/DemoAccess";
 import { WelcomeBranding, ClientLogo } from "@/components/auth/WelcomeBranding";
+import { IntellectualPropertyDialog } from "@/components/IntellectualPropertyDialog";
 
 const CAPTCHA_ON = isCaptchaRequired();
 
@@ -227,9 +228,10 @@ const Auth = () => {
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground">
-          Powered by LUMATEK TECHNOLOGY
-        </p>
+        <footer className="text-center text-xs text-muted-foreground">
+          <p>Powered by LUMATEK TECHNOLOGY</p>
+          <IntellectualPropertyDialog />
+        </footer>
       </div>
     </div>
   );

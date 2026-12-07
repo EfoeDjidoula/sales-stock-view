@@ -130,3 +130,6 @@
 ## Urgence BE (06/12/2026)
 - [x] Modifier les compartiments des BE signés : contrôle serveur, volumes par produit inchangés, réceptions figées, documents rectificatifs et tests ; 35 tests ciblés réussis, parcours serveur correction → réception → camion libéré vérifié puis intégralement annulé, bouton et fenêtre vérifiés connecté sur ordinateur/téléphone.
 - [x] Péréquation Togo : reprise le 06/12/2026.
+
+## Mention de propriété intellectuelle
+- [x] Intégrer le texte officiel dans une fenêtre commune accessible depuis les pieds de page de connexion et du tableau de bord, sans modifier l’identité client ni les exports.

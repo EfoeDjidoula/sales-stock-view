@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { IntellectualPropertyDialog } from "@/components/IntellectualPropertyDialog";
 import { HelpButton } from "@/components/help/HelpDrawer";
 import { HELP_FOR_SCREEN } from "@/lib/help/manual";
 import { useState, useMemo, useEffect, useRef, lazy, Suspense, type CSSProperties } from "react";
@@ -967,6 +968,7 @@ const Index = () => {
                 © {new Date().getFullYear()} {brand.legalName}
                 {brand.footerNote ? ` · ${brand.footerNote}` : ""}
               </p>
+              <IntellectualPropertyDialog />
             </div>
           </footer>
         </div>
