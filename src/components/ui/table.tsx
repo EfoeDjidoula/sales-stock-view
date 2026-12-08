@@ -1,18 +1,29 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { TableColumnFilters } from "./table-column-filters";
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+type TableProps = React.HTMLAttributes<HTMLTableElement> & { filterable?: boolean };
+
+/** En-tête figé + filtres « façon Excel » par colonne (désactivables avec filterable={false}). */
+const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, filterable = true, ...props }, ref) => {
+  const [el, setEl] = React.useState<HTMLTableElement | null>(null);
+  const setRef = React.useCallback((node: HTMLTableElement | null) => {
+    setEl(node);
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  }, [ref]);
+  return (
+    <div className="relative max-h-[70vh] w-full overflow-auto">
+      <table ref={setRef} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      {filterable && el && <TableColumnFilters table={el} />}
     </div>
-  ),
-);
+  );
+});
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />,
+  ({ className, ...props }, ref) => <thead ref={ref} className={cn("sticky top-0 z-20 bg-card shadow-[0_1px_0_hsl(var(--border))] [&_tr]:border-b", className)} {...props} />,
 );
 TableHeader.displayName = "TableHeader";
 
