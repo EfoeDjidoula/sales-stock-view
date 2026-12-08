@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { rememberLoginWorkspace } from "@/lib/loginBranding";
+import { currentHostSlug, rememberLoginWorkspace } from "@/lib/loginBranding";
 
 export interface Tenant {
   id: string;
@@ -94,10 +94,14 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
   const homeTenantId = profileQuery.data ?? null;
   const tenants = useMemo(() => tenantsQuery.data ?? [], [tenantsQuery.data]);
 
+  const hostSlug = currentHostSlug();
   const tenantId = useMemo(() => {
+    // A workspace subdomain selects among tenants the user can already see (RLS), never grants one.
+    const hostTenant = hostSlug ? tenants.find((t) => t.slug?.toLowerCase() === hostSlug) : null;
+    if (hostTenant) return hostTenant.id;
     if (override && tenants.some((t) => t.id === override)) return override;
     return homeTenantId;
-  }, [override, tenants, homeTenantId]);
+  }, [hostSlug, override, tenants, homeTenantId]);
 
   const tenant = useMemo(
     () => tenants.find((t) => t.id === tenantId) ?? null,
@@ -118,12 +122,12 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
 
   // Synchronise l'URL avec le tenant actif (refresh / partage de lien)
   useEffect(() => {
-    if (!tenantId) return;
+    if (!tenantId || hostSlug) return;
     if (searchParams.get("tenant") === tenantId) return;
     const next = new URLSearchParams(searchParams);
     next.set("tenant", tenantId);
     setSearchParams(next, { replace: true });
-  }, [tenantId, searchParams, setSearchParams]);
+  }, [tenantId, hostSlug, searchParams, setSearchParams]);
 
   // Toute bascule de tenant recharge l'ensemble des données affichées
   useEffect(() => {

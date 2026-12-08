@@ -26,7 +26,25 @@ export function resolveLoginWorkspace(workspace: string | null): string | null {
   catch { return null; }
 }
 
+/** Root domain whose subdomains name a workspace (yatt.lumatek-tech.com → "yatt"). */
+export const TENANT_ROOT_DOMAIN = "lumatek-tech.com";
+const RESERVED_SUBDOMAINS = new Set(["www", "app", "api", "admin", "mail"]);
+
+/** Presentation hint only: the workspace slug carried by the host name, if any. */
+export function hostWorkspaceSlug(hostname: string | null | undefined): string | null {
+  const host = (hostname || "").toLowerCase().replace(/\.$/, "");
+  const suffix = `.${TENANT_ROOT_DOMAIN}`;
+  if (!host.endsWith(suffix)) return null;
+  const label = host.slice(0, -suffix.length);
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label) || RESERVED_SUBDOMAINS.has(label)) return null;
+  return label;
+}
+
+export const currentHostSlug = (): string | null =>
+  typeof window === "undefined" ? null : hostWorkspaceSlug(window.location.hostname);
+
 export function logoutWelcomeUrl(workspace: string | null): string {
+  if (currentHostSlug()) return "/auth";
   const id = resolveLoginWorkspace(workspace);
   return id ? `/auth?tenant=${encodeURIComponent(id)}` : "/auth";
 }

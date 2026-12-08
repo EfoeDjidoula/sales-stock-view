@@ -10325,6 +10325,14 @@ export type Database = {
           name: string
         }[]
       }
+      login_branding_by_slug: {
+        Args: { _slug: string }
+        Returns: {
+          id: string
+          logo_url: string
+          name: string
+        }[]
+      }
       logistics_bl_action: {
         Args: { _action: string; _data?: Json; _id: string }
         Returns: Json

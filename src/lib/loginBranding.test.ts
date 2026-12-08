@@ -55,3 +55,18 @@ describe("login workspace identity", () => {
     expect(resolveLoginWorkspace(null)).toBeNull();
   });
 });
+import { hostWorkspaceSlug } from "./loginBranding";
+describe("hostWorkspaceSlug", () => {
+  it("reads the workspace from a client subdomain", () => {
+    expect(hostWorkspaceSlug("yatt.lumatek-tech.com")).toBe("yatt");
+    expect(hostWorkspaceSlug("YATT.lumatek-tech.com")).toBe("yatt");
+  });
+  it("ignores the root, reserved and foreign hosts", () => {
+    expect(hostWorkspaceSlug("lumatek-tech.com")).toBeNull();
+    expect(hostWorkspaceSlug("app.lumatek-tech.com")).toBeNull();
+    expect(hostWorkspaceSlug("www.lumatek-tech.com")).toBeNull();
+    expect(hostWorkspaceSlug("a.b.lumatek-tech.com")).toBeNull();
+    expect(hostWorkspaceSlug("yatt.lumatek-tech.com.evil.io")).toBeNull();
+    expect(hostWorkspaceSlug("localhost")).toBeNull();
+  });
+});

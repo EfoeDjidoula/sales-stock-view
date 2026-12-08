@@ -38,3 +38,4 @@
 
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
 
+- Tenant subdomains: <slug>.lumatek-tech.com picks the login branding (login_branding_by_slug) and the active tenant among RLS-visible ones via hostWorkspaceSlug in src/lib/loginBranding.ts (tested); ?tenant= stays the fallback; why: readable client URLs without granting access.
