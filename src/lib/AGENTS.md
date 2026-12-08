@@ -1,0 +1,1 @@
+- Tenant subdomains: <slug>.lumatek-tech.com picks login branding (login_branding_by_slug) and the active tenant among RLS-visible ones via hostWorkspaceSlug (tested); ?tenant= stays the fallback; why: readable URLs, no access granted.
