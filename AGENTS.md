@@ -38,4 +38,4 @@
 
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
 
-- Security hardening: direct client writes need the exact permission (restrictive "Exact action" policies); sales price pinned to the official structure for non-editors by SECURITY INVOKER trigger closure_aa_price_guard; optional modules close when the licence is expired/suspended/terminated (tenant_license_readable); why: no RBAC shortcut via validate/delete, no read after contract end.
+- Security: exact-permission restrictive write policies; closure_aa_price_guard pins non-editor prices; tenant_license_readable closes optional modules after contract end; why: no RBAC shortcut.
