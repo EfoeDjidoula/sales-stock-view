@@ -14,7 +14,6 @@ const cellText = (row: HTMLTableRowElement, i: number) => (row.cells[i]?.textCon
 export const TableColumnFilters = ({ table }: { table: HTMLTableElement }) => {
   const [slots, setSlots] = React.useState<{ el: HTMLElement; index: number; label: string }[]>([]);
   const [filters, setFilters] = React.useState<Record<number, Set<string>>>({});
-  const [tick, setTick] = React.useState(0);
 
   const bodyRows = React.useCallback(
     () => Array.from(table.tBodies).flatMap((b) => Array.from(b.rows)).filter((r) => r.cells.length > 1),
@@ -50,9 +49,12 @@ export const TableColumnFilters = ({ table }: { table: HTMLTableElement }) => {
       });
     };
     apply();
-    const obs = new MutationObserver(() => { apply(); setTick((t) => t + 1); });
-    Array.from(table.tBodies).forEach((b) => obs.observe(b, { childList: true, subtree: true, characterData: true }));
-    return () => obs.disconnect();
+    if (!Object.keys(filters).length) return;
+    // Uniquement quand un filtre est actif, regroupé par image : aucun état React modifié (évite les boucles de rendu).
+    let raf = 0;
+    const obs = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(); }); });
+    Array.from(table.tBodies).forEach((b) => obs.observe(b, { childList: true }));
+    return () => { obs.disconnect(); if (raf) cancelAnimationFrame(raf); };
   }, [filters, table, bodyRows]);
 
   return (
@@ -62,7 +64,6 @@ export const TableColumnFilters = ({ table }: { table: HTMLTableElement }) => {
           <ColumnFilter
             key={s.index}
             label={s.label}
-            tick={tick}
             values={() => [...new Set(bodyRows().map((r) => cellText(r, s.index)))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }))}
             selected={filters[s.index]}
             onChange={(set) => setFilters((f) => { const n = { ...f }; if (set) n[s.index] = set; else delete n[s.index]; return n; })}
@@ -75,7 +76,7 @@ export const TableColumnFilters = ({ table }: { table: HTMLTableElement }) => {
 };
 
 const ColumnFilter = ({ label, values, selected, onChange }: {
-  label: string; tick: number; values: () => string[]; selected?: Set<string>; onChange: (s?: Set<string>) => void;
+  label: string; values: () => string[]; selected?: Set<string>; onChange: (s?: Set<string>) => void;
 }) => {
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState("");

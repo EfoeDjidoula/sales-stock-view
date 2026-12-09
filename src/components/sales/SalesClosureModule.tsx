@@ -213,7 +213,16 @@ export const SalesClosureModule = () => {
   const transition = async (action: string, why?: string) => {
     if (!closure) return;
     setBusy(true);
-    const { error } = await db.rpc("closure_transition", { _id: closure.id, _action: action, _reason: why ?? null });
+    let error: { message: string } | null = null;
+    if (action === "reopen" && closure.source === "index") {
+      // Clôture issue d'une saisie d'index : réouverture globale (index + clôture + stock).
+      const { data: ie } = await db.from("index_entries").select("id,status").eq("station_id", closure.station_id).eq("entry_date", closure.closure_date).eq("status", "valide").maybeSingle();
+      ({ error } = ie
+        ? await db.rpc("reopen_index_day", { _id: ie.id, _reason: why ?? "" })
+        : await db.rpc("closure_transition", { _id: closure.id, _action: action, _reason: why ?? null }));
+    } else {
+      ({ error } = await db.rpc("closure_transition", { _id: closure.id, _action: action, _reason: why ?? null }));
+    }
     setBusy(false);
     if (error) return toast.error(error.message);
      toast.success(language === "en" ? `${t(ACTION_LABEL[action])} completed` : `${ACTION_LABEL[action]} effectuée`);
@@ -405,7 +414,7 @@ export const SalesClosureModule = () => {
                      <Button variant="destructive" onClick={() => setReasonFor("reject")} disabled={busy} className="gap-2"><X className="w-4 h-4" /> {t("Rejeter")}</Button>
                      <Button onClick={() => transition("validate")} disabled={busy} className="gap-2"><Check className="w-4 h-4" /> {t("Valider")}</Button>
                   </>}
-                   {canValidate && closure.status === "validated" && <Button variant="outline" onClick={() => setReasonFor("reopen")} disabled={busy} className="gap-2"><RotateCcw className="w-4 h-4" /> {t("Rouvrir")}</Button>}
+                   {canValidate && (closure.status === "validated" || (closure.status === "submitted" && closure.source === "index")) && <Button variant="outline" onClick={() => setReasonFor("reopen")} disabled={busy} className="gap-2"><RotateCcw className="w-4 h-4" /> {t("Rouvrir")}</Button>}
                 </div>
                  <Card className="border-border bg-card"><CardHeader><CardTitle className="text-base">{t("Historique de cette clôture")}</CardTitle></CardHeader><CardContent className="space-y-1">
                    {!events.length && <p className="text-sm text-muted-foreground">{t("Aucun changement d'état.")}</p>}
