@@ -128,8 +128,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     }
     const stopPings = answerTabPings();
-    try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* ignore */ }
-    writeNum(HEARTBEAT_KEY, now);
+    if (!browserWasClosed(hasMarker, readNum(HEARTBEAT_KEY), now)) {
+      // Only mark this browser session as live once it is not a reopened browser.
+      try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* ignore */ }
+      writeNum(HEARTBEAT_KEY, now);
+    }
     writeNum(ACTIVITY_KEY, now);
 
     let lastWrite = now;

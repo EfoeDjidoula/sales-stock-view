@@ -3,6 +3,8 @@ import { render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StockModule } from "./StockModule";
 
+vi.mock("@/components/stock/StockLedgerPanel", () => ({ StockLedgerPanel: () => null }));
+
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "u1" } }),
 }));

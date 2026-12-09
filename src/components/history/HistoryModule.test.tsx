@@ -10,6 +10,8 @@ vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ can: () => f
 vi.mock("@/hooks/usePlatformAdmin", () => ({ usePlatformAdmin: () => ({ isPlatformAdmin: false }) }));
 vi.mock("./IndexValidationDialog", () => ({ IndexValidationDialog: () => null }));
 
+vi.mock("@/hooks/useCountryPrices", () => ({ useCountryPrices: () => ({ priceOf: () => 0 }) }));
+
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "u1" } }),
 }));
