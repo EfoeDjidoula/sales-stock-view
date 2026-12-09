@@ -10,26 +10,36 @@ export const useBiDataset = (tenantId: string | null | undefined, countryIds: st
     queryFn: async (): Promise<Dataset & { zones: any[]; clients: any[]; countries: string[] }> => {
       const sb = supabase as any;
       const q = (t: string, cols: string) => sb.from(t).select(cols).eq("tenant_id", tenantId).in("country_id", countryIds);
+      // Lecture paginée : sans cela l'API tronque à 1 000 lignes et la période s'arrête silencieusement.
+      const page = async (mk: () => any) => {
+        const rows: any[] = [];
+        for (let a = 0; ; a += 1000) {
+          const r = await mk().order("id").range(a, a + 999);
+          if (r.error) return { data: null, error: r.error };
+          rows.push(...(r.data ?? []));
+          if ((r.data ?? []).length < 1000) return { data: rows, error: null };
+        }
+      };
       const res = await Promise.all([
-        q("stations", "id,name,country_id,zone_id,status"),
-        q("petroleum_products", "id,name,code"),
-        q("daily_closures", "id,station_id,closure_date,status").gte("closure_date", start).lte("closure_date", end),
-        q("closure_sales", "closure_id,product_id,volume,amount"),
-        q("closure_payments", "closure_id,payment_method_id,amount"),
-        q("payment_methods", "id,code,kind"),
-        q("index_entries", "station_id,entry_date,total_super_liters,total_gasoil_liters").eq("status", "valide").gte("entry_date", start).lte("entry_date", end),
+        page(() => q("stations", "id,name,country_id,zone_id,status")),
+        page(() => q("petroleum_products", "id,name,code")),
+        page(() => q("daily_closures", "id,station_id,closure_date,status").gte("closure_date", start).lte("closure_date", end)),
+        page(() => q("closure_sales", "closure_id,product_id,volume,amount")),
+        page(() => q("closure_payments", "closure_id,payment_method_id,amount")),
+        page(() => q("payment_methods", "id,code,kind")),
+        page(() => q("index_entries", "station_id,entry_date,total_super_liters,total_gasoil_liters").eq("status", "valide").gte("entry_date", start).lte("entry_date", end)),
         q("stock_levels", "station_id,tank_id,product_id,theoretical,capacity,variance,alert_level"),
-        q("reconciliations", "station_id,recon_date,result,volume_variance,value_variance").gte("recon_date", start).lte("recon_date", end),
-        q("b2b_consumptions", "client_id,station_id,product_id,consumed_on,litres,amount").gte("consumed_on", start).lte("consumed_on", end),
-        q("b2b_invoices", "id,client_id,amount,due_on"),
-        q("b2b_payments", "invoice_id,amount"),
-        q("price_structures", "country_id,effective_date,is_active,elements,super_price,gasoil_price"),
-        q("maintenance_assets", "id,station_id,status"),
-        q("maintenance_work_orders", "asset_id,downtime_hours,labour_cost,parts_cost,completed_at,opened_at"),
-        q("hse_inspections", "station_id,inspected_on,status,score"),
-        q("hse_nonconformities", "station_id").eq("severity", "critical").neq("status", "closed"),
-        q("perequation_zones", "id,name"),
-        q("clients", "id,name,country_id"),
+        page(() => q("reconciliations", "station_id,recon_date,result,volume_variance,value_variance").gte("recon_date", start).lte("recon_date", end)),
+        page(() => q("b2b_consumptions", "client_id,station_id,product_id,consumed_on,litres,amount").gte("consumed_on", start).lte("consumed_on", end)),
+        page(() => q("b2b_invoices", "id,client_id,amount,due_on")),
+        page(() => q("b2b_payments", "invoice_id,amount")),
+        page(() => q("price_structures", "country_id,effective_date,is_active,elements,super_price,gasoil_price")),
+        page(() => q("maintenance_assets", "id,station_id,status")),
+        page(() => q("maintenance_work_orders", "asset_id,downtime_hours,labour_cost,parts_cost,completed_at,opened_at")),
+        page(() => q("hse_inspections", "station_id,inspected_on,status,score")),
+        page(() => q("hse_nonconformities", "station_id").eq("severity", "critical").neq("status", "closed")),
+        page(() => q("perequation_zones", "id,name")),
+        page(() => q("clients", "id,name,country_id")),
         // codes ISO des pays du périmètre : seuls Bénin a un repli de prix historique
         sb.from("countries").select("id,iso_code").in("id", countryIds),
       ]);

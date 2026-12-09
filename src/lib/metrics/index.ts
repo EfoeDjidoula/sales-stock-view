@@ -178,7 +178,7 @@ export const computeKpis = (d: Dataset, f: Filters, today = new Date().toISOStri
   return {
     volume, amount, margin, stock, capacity, rotation, coverageDays,
     ruptures: lv.filter((l) => l.alert_level === "rupture").length,
-    critical: lv.filter((l) => l.alert_level === "critical").length,
+    critical: lv.filter((l) => l.alert_level === "critical" || l.alert_level === "critique").length,
     varianceVolume: rc.reduce((s, r) => s + n(r.volume_variance), 0),
     varianceValue: rc.reduce((s, r) => s + n(r.value_variance), 0),
     anomalies: rc.filter((r) => r.result === "anomaly" || r.result === "critical").length,

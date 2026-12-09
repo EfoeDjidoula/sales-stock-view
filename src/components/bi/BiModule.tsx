@@ -143,6 +143,7 @@ export function BiModule() {
 
       <Card className="glass-card"><CardContent className="p-4 grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
         <div className="col-span-2 flex flex-wrap gap-1">
+          <Button size="sm" variant="outline" onClick={() => selectPeriod("day")}>{t("J-1")}</Button>
           {PRESETS.map((k) => <Button key={k} size="sm" variant="outline" onClick={() => selectPeriod(k)}>{k}</Button>)}
           <Button size="sm" variant="outline" onClick={() => selectPeriod("month")}>{t("Mois")}</Button>
           <Button size="sm" variant="outline" onClick={() => selectPeriod("year")}>{t("Année")}</Button>
@@ -241,6 +242,7 @@ export function BiModule() {
             </TabsList>
 
             <TabsContent value="stations">
+              <p className="mb-2 text-xs text-muted-foreground">{t("Cumul du")} {start.split("-").reverse().join("/")} {t("au")} {end.split("-").reverse().join("/")} — {t("stock : dernier niveau connu")}</p>
               <Card className="glass-card"><CardContent className="p-0 overflow-x-auto">
                 <Table>
                   <TableHeader><TableRow>
