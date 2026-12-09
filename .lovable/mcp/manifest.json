@@ -43,15 +43,15 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "active_only": {
-              "type": "boolean",
-              "description": "When true, only return active clients."
+              "description": "When true, only return active clients.",
+              "type": "boolean"
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -65,15 +65,15 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "active_only": {
-              "type": "boolean",
-              "description": "When true, only return active suppliers."
+              "description": "When true, only return active suppliers.",
+              "type": "boolean"
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -87,15 +87,15 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "country": {
-              "type": "string",
-              "description": "Filter by country code/name (e.g. Benin)."
+              "description": "Filter by country code/name (e.g. Benin).",
+              "type": "string"
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       }

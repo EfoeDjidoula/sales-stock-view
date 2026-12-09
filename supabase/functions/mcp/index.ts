@@ -43,7 +43,7 @@ var list_stations_default = defineTool({
 
 // src/lib/mcp/tools/list-clients.ts
 import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.6.3";
-import { z } from "npm:zod@^3.25.76";
+import { z } from "npm:zod@^4";
 var list_clients_default = defineTool2({
   name: "list_clients",
   title: "List clients",
@@ -69,7 +69,7 @@ var list_clients_default = defineTool2({
 
 // src/lib/mcp/tools/list-suppliers.ts
 import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.6.3";
-import { z as z2 } from "npm:zod@^3.25.76";
+import { z as z2 } from "npm:zod@^4";
 var list_suppliers_default = defineTool3({
   name: "list_suppliers",
   title: "List suppliers",
@@ -95,7 +95,7 @@ var list_suppliers_default = defineTool3({
 
 // src/lib/mcp/tools/list-price-structures.ts
 import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@3.6.3";
-import { z as z3 } from "npm:zod@^3.25.76";
+import { z as z3 } from "npm:zod@^4";
 var list_price_structures_default = defineTool4({
   name: "list_price_structures",
   title: "List price structures",
