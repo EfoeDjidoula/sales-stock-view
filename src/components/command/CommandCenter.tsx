@@ -71,7 +71,7 @@ export function CommandCenter() {
         base("daily_closures", "id,station_id,closure_date,status,total_amount,total_volume").gte("closure_date", r.start).lte("closure_date", r.end).neq("status", "rejected"),
         base("closure_sales", "closure_id,product_id,tank_id,volume,amount"),
         base("index_entries", "station_id,entry_date,total_super_liters,total_gasoil_liters,status").gte("entry_date", r.start).lte("entry_date", r.end),
-        base("supply_requests", "id,reference,station_id,status,qty_requested").in("status", OPEN_SUPPLY),
+        base("supply_requests", "id,reference,station_id,status,qty_requested,qty_approved,qty_loaded,product_id").in("status", OPEN_SUPPLY),
         base("support_tickets", "id,ticket_number,subject,priority,status,station_id").not("status", "in", "(resolved,closed)"),
         base("reconciliations", "station_id,recon_date,result,workflow,value_variance").gte("recon_date", r.start).lte("recon_date", r.end),
         base("hse_nonconformities", "id,station_id,title,due_on,status").eq("severity", "critical").neq("status", "closed"),
@@ -115,12 +115,17 @@ export function CommandCenter() {
       a.amt += amt; a.vol += vol; if (date === salesDate) a.amtDay += amt;
       agg.set(sid, a);
     };
+    const volByProd = new Map<string, number>();
+    const pname = (id?: string | null) => (id ? (prodById.get(id) as any)?.name : null) ?? "Autre";
+    const kindName = (k: "super" | "gasoil") => (d.products.find((p) => prodKind(p.id) === k) as any)?.name ?? (k === "super" ? "Super" : "Gasoil");
+    const addVol = (sid: string, label: string, v: number) => { if (ids.has(sid) && v) volByProd.set(label, (volByProd.get(label) ?? 0) + v); };
     const closureKey = new Set<string>();
     const closureById = new Map(d.closures.map((c) => [c.id, c]));
     const linesByClosure = new Map<string, any[]>();
     d.closureSales.forEach((l) => { if (closureById.has(l.closure_id)) linesByClosure.set(l.closure_id, [...(linesByClosure.get(l.closure_id) ?? []), l]); });
     d.closures.forEach((c) => {
       closureKey.add(`${c.station_id}|${c.closure_date}`);
+      (linesByClosure.get(c.id) ?? []).filter((l) => productF === "all" || l.product_id === productF).forEach((l) => addVol(c.station_id, pname(l.product_id), Number(l.volume) || 0));
       if (productF === "all") add(c.station_id, c.closure_date, Number(c.total_amount), Number(c.total_volume));
       else (linesByClosure.get(c.id) ?? []).filter((l) => l.product_id === productF).forEach((l) => add(c.station_id, c.closure_date, Number(l.amount), Number(l.volume)));
     });
@@ -146,6 +151,7 @@ export function CommandCenter() {
       const s = Math.max(0, Number(e.total_super_liters) || 0), g = Math.max(0, Number(e.total_gasoil_liters) || 0);
       const vs = selKind === "gasoil" ? 0 : s, vg = selKind === "super" ? 0 : g;
       if (productF !== "all" && !selKind) return;
+      addVol(e.station_id, kindName("super"), vs); addVol(e.station_id, kindName("gasoil"), vg);
       add(e.station_id, e.entry_date, vs * priceOf(e.station_id, e.entry_date, "super") + vg * priceOf(e.station_id, e.entry_date, "gasoil"), vs + vg);
     });
 
@@ -153,6 +159,16 @@ export function CommandCenter() {
     const tickets = d.tickets.filter((t) => !t.station_id || ids.has(t.station_id));
     const supplies = d.supplies.filter((s) => ids.has(s.station_id));
 
+    const byProd = (items: any[], qty: (x: any) => number) => {
+      const m = new Map<string, number>();
+      items.forEach((x) => { const k = pname(x.product_id); m.set(k, (m.get(k) ?? 0) + qty(x)); });
+      return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    };
+    const stockByProd = byProd(levels, (l) => Math.max(0, Number(l.theoretical) || 0));
+    const suppliesShown = productF === "all" ? supplies : supplies.filter((s) => s.product_id === productF);
+    const supplyByProd = byProd(suppliesShown, (s) => Number(s.qty_loaded ?? s.qty_approved ?? s.qty_requested) || 0);
+    const supplyCountByProd = byProd(suppliesShown, () => 1);
+    const salesByProd = [...volByProd.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     const recons = (d.recons ?? []).filter((x) => ids.has(x.station_id) && x.workflow !== "validated");
     const hse = (d.hse ?? []).filter((x) => ids.has(x.station_id));
     const rows = stations.map((s) => {
@@ -182,7 +198,7 @@ export function CommandCenter() {
     const ranked = [...rows].sort((a, b) => b.amt - a.amt);
     const trend = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date: date.slice(5).split("-").reverse().join("/"), amt: Math.round(v.amt), vol: Math.round(v.vol) }));
     return {
-      trend, rows, ranked, levels, tickets, supplies, recons, hse,
+      trend, rows, ranked, levels, tickets, supplies, recons, hse, salesByProd, stockByProd, supplyByProd, supplyCountByProd, suppliesShown,
       kpi: {
         caDay: sum("amtDay"), caPeriod: sum("amt"), volume: sum("vol"), stock: sum("stock"), variance: sum("variance"),
         stations: rows.length, red: rows.filter((x) => x.health === "red").length, orange: rows.filter((x) => x.health === "orange").length,
@@ -294,8 +310,8 @@ export function CommandCenter() {
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
              <Kpi big icon={Banknote} label={t(period === "today" ? "CA du jour (J)" : "CA veille (N-1)")} value={`${fmt(view.kpi.caDay)} F`} />
              <Kpi big icon={TrendingUp} label={t("CA de la période")} value={`${fmt(view.kpi.caPeriod)} F`} />
-             <Kpi big icon={Fuel} label={t("Volume vendu")} value={`${fmt(view.kpi.volume)} L`} />
-             <Kpi big icon={Package} label={t("Stock disponible")} value={`${fmt(view.kpi.stock)} L`} />
+             <Kpi big icon={Fuel} label={t("Volume vendu")} value={`${fmt(view.kpi.volume)} L`} lines={view.salesByProd.map(([k, v]) => [k, `${fmt(v)} L`])} />
+             <Kpi big icon={Package} label={t("Stock disponible")} value={`${fmt(view.kpi.stock)} L`} lines={view.stockByProd.map(([k, v]) => [k, `${fmt(v)} L`])} />
           </div>
 
           {view.trend.length > 1 && (
@@ -320,7 +336,7 @@ export function CommandCenter() {
              <Kpi icon={MapPin} label={t("Stations")} value={fmt(view.kpi.stations)} />
              <Kpi icon={AlertTriangle} label={t("Critiques / surveillance")} value={`${view.kpi.red} / ${view.kpi.orange}`} tone={view.kpi.red ? "red" : view.kpi.orange ? "orange" : undefined} />
              <Kpi icon={Droplets} label={t("Écarts de stock (abs.)")} value={`${fmt(view.kpi.variance)} L`} />
-             <Kpi icon={Truck} label={t("Appro. en cours")} value={fmt(view.supplies.length)} />
+             <Kpi icon={Truck} label={t("Appro. en cours")} value={fmt(view.suppliesShown.length)} lines={view.supplyByProd.map(([k, v], i) => [k, `${fmt(view.supplyCountByProd[i]?.[1] ?? 0)} · ${fmt(v)} L`])} />
              <Kpi icon={Activity} label={t("Alertes stock")} value={fmt(view.kpi.alerts)} tone={view.kpi.alerts ? "orange" : undefined} />
              <Kpi icon={Scale} label={t("Anomalies réconciliation")} value={`${view.recons.filter((x: any) => x.result === "critique").length} / ${view.recons.filter((x: any) => x.result === "anomalie").length}`} tone={view.recons.some((x: any) => x.result === "critique") ? "red" : view.recons.some((x: any) => x.result === "anomalie") ? "orange" : undefined} />
              <Kpi icon={LifeBuoy} label={t("Incidents ouverts")} value={fmt(view.tickets.length)} tone={view.tickets.some((t) => t.priority === "critical") ? "red" : undefined} />
@@ -398,7 +414,7 @@ export function CommandCenter() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, tone, big }: { icon: any; label: string; value: string; tone?: Health; big?: boolean }) {
+function Kpi({ icon: Icon, label, value, tone, big, lines }: { icon: any; label: string; value: string; tone?: Health; big?: boolean; lines?: [string, string][] }) {
   return (
     <Card className={`transition hover:border-primary/40 ${tone ? HEALTH_CLS[tone] : ""}`}>
       <CardContent className={big ? "p-5" : "p-3"}>
@@ -406,6 +422,11 @@ function Kpi({ icon: Icon, label, value, tone, big }: { icon: any; label: string
           <span className={`flex items-center justify-center rounded-md bg-primary/10 text-primary ${big ? "h-8 w-8" : "h-6 w-6"}`}><Icon className={big ? "h-4 w-4" : "h-3.5 w-3.5"} /></span>{label}
         </div>
         <div className={`mt-2 font-display font-bold text-foreground ${big ? "text-2xl" : "text-lg"}`}>{value}</div>
+        {!!lines?.length && (
+          <div className="mt-2 space-y-0.5 border-t border-border/60 pt-2 text-xs">
+            {lines.map(([k, v]) => <div key={k} className="flex justify-between gap-2"><span className="text-muted-foreground">{k}</span><span className="font-medium text-foreground">{v}</span></div>)}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
