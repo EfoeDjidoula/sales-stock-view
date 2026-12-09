@@ -15,7 +15,7 @@
   "dependencies": {
     "@babel/runtime": "^7.29.7",
     "@hookform/resolvers": "^3.10.0",
-    "@lovable.dev/mcp-js": "^0.20.1",
+    "@lovable.dev/mcp-js": "^3.6.3",
     "@playwright/test": "^1.63.0",
     "@radix-ui/react-accordion": "^1.2.20",
     "@radix-ui/react-alert-dialog": "^1.1.23",
