@@ -1,3 +1,4 @@
+import { fetchDischargeReceptions } from "@/lib/depotageReceptions";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ExcelJS from "exceljs";
@@ -102,20 +103,25 @@ export default function ManagerAccount() {
           scopeQuery(db.from("index_tank_readings").select("entry_id,entry_date,tank_id,product_type,stock_ouverture,depotage,sortie,jauge,ecart"))
             .eq("station_id", stationId).gte("entry_date", from).lte("entry_date", to).order("id").range(a, b)),
         fetchAll<Record<string, unknown>>((a, b) =>
-          scopeQuery(db.from("supply_requests").select("reference,bl_number,product_id,qty_approved,qty_loaded,qty_delivered,qty_received,received_at"))
+          scopeQuery(db.from("supply_requests").select("id,reference,bl_number,product_id,qty_approved,qty_loaded,qty_delivered,qty_received,received_at"))
             .eq("station_id", stationId).eq("status", "received")
             .gte("received_at", from).lt("received_at", addDays(to, 1)).order("received_at").range(a, b)),
         scopeQuery(db.from("petroleum_products").select("id,code,name")).then((r: { data: unknown[] | null }) => (r.data ?? []) as { id: string; code: string; name: string }[]),
         scopeQuery(db.from("pumps").select("id,name,position")).eq("station_id", stationId).then((r: { data: unknown[] | null }) => (r.data ?? []) as { id: string; name: string; position: number | null }[]),
       ]);
       const prodFuel = new Map<string, Fuel | "other">((products as { id: string; code: string; name: string }[]).map((p) => [p.id, fuelOf(`${p.code} ${p.name}`)]));
-      const receptions: ReceptionRow[] = recRaw.map((r) => ({
+      const dis = await fetchDischargeReceptions(db, (q) => scopeQuery(q).eq("station_id", stationId), from, to);
+      const represented = new Set(dis.map((d) => d.supply_request_id).filter(Boolean));
+      const receptions: ReceptionRow[] = recRaw.filter((r) => !represented.has(String(r.id))).map((r) => ({
         date: String(r.received_at).slice(0, 10),
         fuel: prodFuel.get(String(r.product_id)) ?? "other",
         reference: r.reference as string, bl_number: r.bl_number as string,
         qty_approved: r.qty_approved as number, qty_loaded: r.qty_loaded as number,
         qty_delivered: r.qty_delivered as number, qty_received: r.qty_received as number,
-      }));
+      })).concat(dis.map((d) => ({
+        date: d.date, fuel: prodFuel.get(String(d.product_id)) ?? "other", reference: d.reference, bl_number: d.bl_number,
+        qty_approved: d.qty_loaded, qty_loaded: d.qty_loaded, qty_delivered: d.qty_loaded, qty_received: d.qty_received,
+      }))).sort((a, b) => a.date.localeCompare(b.date));
       return {
         entries,
         pumps: pumpsRaw.filter((p) => ids.has(p.entry_id)),

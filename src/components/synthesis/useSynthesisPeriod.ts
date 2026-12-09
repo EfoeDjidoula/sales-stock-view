@@ -1,3 +1,4 @@
+import { fetchDischargeReceptions } from "@/lib/depotageReceptions";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
@@ -75,13 +76,16 @@ export function useSynthesisPeriod(from: string, to: string, includePending: boo
         fetchAll<{ id: string; name: string }>((a, b) => scopeQuery(db.from("pumps").select("id,name")).order("id").range(a, b)),
         scopeQuery(db.from("price_structures").select("effective_date,super_price,gasoil_price")).eq("is_active", true).lte("effective_date", to).order("effective_date")
           .then((r: { data: PriceStructure[] | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data ?? []; }),
-        fetchAll<{ station_id: string; tank_id: string | null; qty_loaded: number | null; qty_received: number | null; received_at: string }>((a, b) =>
-          scopeQuery(db.from("supply_requests").select("station_id,tank_id,qty_loaded,qty_received,received_at"))
+        fetchAll<{ station_id: string; tank_id: string | null; id: string; qty_loaded: number | null; qty_received: number | null; received_at: string }>((a, b) =>
+          scopeQuery(db.from("supply_requests").select("id,station_id,tank_id,qty_loaded,qty_received,received_at"))
             .eq("status", "received").gte("received_at", addDays(from, -1)).lt("received_at", addDays(to, 2)).order("received_at").range(a, b)),
       ]);
-      const receptions = recRaw
+      const dis = await fetchDischargeReceptions(db, scopeQuery, from, to);
+      const represented = new Set(dis.map((d) => d.supply_request_id).filter(Boolean));
+      const receptions = recRaw.filter((r) => !represented.has(r.id))
         .map((r) => ({ station_id: r.station_id, tank_id: r.tank_id, qty_loaded: r.qty_loaded, qty_received: r.qty_received, date: localDay(r.received_at, tz) }))
-        .filter((r) => r.date >= from && r.date <= to);
+        .filter((r) => r.date >= from && r.date <= to)
+        .concat(dis.map((d) => ({ station_id: d.station_id, tank_id: d.tank_id, qty_loaded: d.qty_loaded, qty_received: d.qty_received, date: d.date })));
       return {
         entries,
         pumps: pumps.filter((p) => ids.has(p.entry_id)),

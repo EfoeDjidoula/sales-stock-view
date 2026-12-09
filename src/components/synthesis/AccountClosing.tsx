@@ -1,3 +1,4 @@
+import { fetchDischargeReceptions } from "@/lib/depotageReceptions";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -142,7 +143,7 @@ export default function AccountClosing() {
           st(scopeQuery(db.from("index_tank_readings").select("entry_id,entry_date,station_id,tank_id,stock_ouverture,sortie,jauge")))
             .gte("entry_date", from).lte("entry_date", to).order("id").range(a, b)),
         fetchAll<Record<string, unknown>>((a, b) =>
-          st(scopeQuery(db.from("supply_requests").select("station_id,tank_id,reference,bl_number,qty_loaded,qty_received,received_at")))
+          st(scopeQuery(db.from("supply_requests").select("id,station_id,tank_id,reference,bl_number,qty_loaded,qty_received,received_at")))
             .eq("status", "received").gte("received_at", addDays(from, -1)).lt("received_at", addDays(to, 2)).order("received_at").range(a, b)),
         st(scopeQuery(db.from("tanks").select("id,name,product_type,station_id"))).then((r: { data: ClosingTank[] | null }) => r.data ?? []),
         one
@@ -154,13 +155,16 @@ export default function AccountClosing() {
           ? scopeQuery(db.from("pumps").select("id,name,position")).eq("station_id", stationId).then((r: { data: { id: string; name: string; position: number | null }[] | null }) => r.data ?? [])
           : Promise.resolve([] as { id: string; name: string; position: number | null }[]),
       ]);
-      const receptions: ClosingReception[] = recRaw
+      const dis = await fetchDischargeReceptions(db, (q) => st(scopeQuery(q)), from, to);
+      const represented = new Set(dis.map((d) => d.supply_request_id).filter(Boolean));
+      const receptions: ClosingReception[] = recRaw.filter((r) => !represented.has(String(r.id)))
         .map((r) => ({
           date: localDay(String(r.received_at), tz), station_id: String(r.station_id), tank_id: (r.tank_id as string) ?? null,
           reference: r.reference as string, bl_number: r.bl_number as string,
           qty_loaded: r.qty_loaded as number, qty_received: r.qty_received as number,
         }))
-        .filter((r) => r.date >= from && r.date <= to);
+        .filter((r) => r.date >= from && r.date <= to)
+        .concat(dis.map((d) => ({ date: d.date, station_id: d.station_id, tank_id: d.tank_id, reference: d.reference, bl_number: d.bl_number, qty_loaded: d.qty_loaded, qty_received: d.qty_received })));
       return {
         entries,
         readings: readings.filter((r) => ids.has(r.entry_id)),
