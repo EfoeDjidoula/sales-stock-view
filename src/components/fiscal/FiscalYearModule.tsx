@@ -24,12 +24,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { usePlatformAdmin } from "@/hooks/usePlatformAdmin";
+import { Textarea } from "@/components/ui/textarea";
 import { CalendarCheck, CalendarX, Plus, Trash2, Lock, Unlock } from "lucide-react";
 
 export function FiscalYearModule() {
   const { fiscalYears, isLoading, createFiscalYear, toggleFiscalYear, deleteFiscalYear } = useFiscalYears();
   const { currentUserRole } = useUserRoles();
   const isAdmin = currentUserRole === "admin";
+  const { isPlatformAdmin: isSuperAdmin } = usePlatformAdmin();
+  const [reason, setReason] = useState("");
   const [newYear, setNewYear] = useState(new Date().getFullYear().toString());
 
   const handleCreate = () => {
@@ -170,13 +174,14 @@ export function FiscalYearModule() {
                             </AlertDialogContent>
                           </AlertDialog>
 
-                          <AlertDialog>
+                          <AlertDialog onOpenChange={(o) => { if (!o) setReason(""); }}>
                             <AlertDialogTrigger asChild>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="text-destructive hover:text-destructive"
-                                disabled={deleteFiscalYear.isPending}
+                                disabled={!isSuperAdmin || deleteFiscalYear.isPending}
+                                title={isSuperAdmin ? "Supprimer (Super Admin)" : "Suppression réservée au Super Admin : l'historique des exercices est conservé"}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </Button>
@@ -185,14 +190,16 @@ export function FiscalYearModule() {
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Supprimer l'exercice {fy.year} ?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Cette action est irréversible.
+                                  Action irréversible, réservée au Super Admin et tracée dans l'audit. Indiquez un motif valable et détaillé (20 caractères minimum).
                                 </AlertDialogDescription>
+                                <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif de la suppression…" />
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Annuler</AlertDialogCancel>
                                 <AlertDialogAction
                                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  onClick={() => deleteFiscalYear.mutate(fy.id)}
+                                  disabled={reason.trim().length < 20}
+                                  onClick={() => deleteFiscalYear.mutate({ id: fy.id, reason: reason.trim() })}
                                 >
                                   Supprimer
                                 </AlertDialogAction>

@@ -31,7 +31,7 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     return (d.loads ?? []).filter((l) => l.trip_id === b.trip_id && l.station_id && (station === ALL || l.station_id === station)).map((l) => {
       const fuel = fuelOf((d.products ?? []).find((x) => x.id === l.product_id));
       const unit = fuel ? priceOf(date, fuel) : 0;
-      return { stationId: l.station_id, productId: l.product_id, date, litres: Number(l.qty_litres), unitPrice: unit, amount: unit * Number(l.qty_litres), tripRef: trip.reference };
+      return { stationId: l.station_id, productId: l.product_id, date, litres: Number(l.qty_litres), unitPrice: unit, amount: unit * Number(l.qty_litres), tripRef: trip.reference, provisionNumber: l.provision_number ?? null };
     });
   }), [d, priceOf, from, to, station]);
   const sum = summarize(lines);
@@ -39,8 +39,8 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
 
   // Une mise à disposition = un transport livré à une station.
   const items = useMemo(() => {
-    const m = new Map<string, { key: string; tripRef: string; stationId: string; date: string; lines: ProvisionLine[] }>();
-    lines.forEach((l) => { const k = l.tripRef + "|" + l.stationId; const e = m.get(k) ?? { key: k, tripRef: l.tripRef, stationId: l.stationId, date: l.date, lines: [] }; e.lines.push(l); m.set(k, e); });
+    const m = new Map<string, { key: string; number: string; tripRef: string; stationId: string; date: string; lines: ProvisionLine[] }>();
+    lines.forEach((l) => { const k = l.tripRef + "|" + l.stationId; const e = m.get(k) ?? { key: k, number: l.provisionNumber ?? "—", tripRef: l.tripRef, stationId: l.stationId, date: l.date, lines: [] }; e.lines.push(l); m.set(k, e); });
     return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
   }, [lines]);
 
@@ -48,7 +48,7 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 34;
     doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("AVIS DE MISE À DISPOSITION", W / 2, y, { align: "center" }); y += 10;
     doc.setFontSize(9.5);
-    ([["Station", name("stations", it.stationId)], ["Transport", it.tripRef], ["Date de livraison", it.date.split("-").reverse().join("/")], ["Base de valorisation", "Volume BL chargé × prix pompe en vigueur à la date"]] as [string, string][])
+    ([["N° mise à disposition", it.number], ["Station", name("stations", it.stationId)], ["Transport", it.tripRef], ["Date de livraison", it.date.split("-").reverse().join("/")], ["Base de valorisation", "Volume BL chargé × prix pompe en vigueur à la date"]] as [string, string][])
       .forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(v, 58, y); y += 6; });
     y += 4; const cols = [14, 80, 120, 160]; const head = ["Produit", "Litres (BL)", "Prix pompe", "Valeur"];
     doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F"); doc.setFont("helvetica", "bold");
@@ -61,7 +61,7 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     doc.setFont("helvetica", "bold");
     doc.text("Total", cols[0], y); doc.text(fmt(it.lines.reduce((a, l) => a + l.litres, 0)), cols[1], y); doc.text(`${fmt(it.lines.reduce((a, l) => a + l.amount, 0))} FCFA`, cols[3], y); y += 20;
     doc.setFont("helvetica", "normal"); doc.text("Le Responsable Logistique", 20, y); doc.text("Le Gérant de la station", W - 70, y);
-    doc.save(`mise-a-disposition_${it.tripRef}_${name("stations", it.stationId)}.pdf`);
+    doc.save(`mise-a-disposition_${it.number}_${name("stations", it.stationId)}.pdf`);
   };
 
   const exportXlsx = async () => {
@@ -88,10 +88,10 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
         <CardHeader className="pb-2"><CardTitle className="text-base">{L("Détail des mises à disposition", "Provision details")}</CardTitle></CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>{L("Transport", "Trip")}</TableHead><TableHead>{L("Station", "Station")}</TableHead><TableHead className="text-right">{L("Litres (BL)", "Litres")}</TableHead><TableHead className="text-right">{L("Valeur", "Value")}</TableHead><TableHead /></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>{L("N°", "No.")}</TableHead><TableHead>Date</TableHead><TableHead>{L("Transport", "Trip")}</TableHead><TableHead>{L("Station", "Station")}</TableHead><TableHead className="text-right">{L("Litres (BL)", "Litres")}</TableHead><TableHead className="text-right">{L("Valeur", "Value")}</TableHead><TableHead /></TableRow></TableHeader>
             <TableBody>
-              {items.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">{L("Aucune livraison signée sur la période choisie : élargissez les dates « Du / Au » pour voir les boutons PDF.", "No signed delivery in this period: widen the dates to see PDF buttons.")}</TableCell></TableRow>}
-              {items.map((it) => <TableRow key={it.key}><TableCell>{it.date.split("-").reverse().join("/")}</TableCell><TableCell className="text-xs">{it.tripRef}</TableCell><TableCell>{name("stations", it.stationId)}</TableCell>
+              {items.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-6">{L("Aucune livraison signée sur la période choisie : élargissez les dates « Du / Au » pour voir les boutons PDF.", "No signed delivery in this period: widen the dates to see PDF buttons.")}</TableCell></TableRow>}
+              {items.map((it) => <TableRow key={it.key}><TableCell className="font-mono text-xs">{it.number}</TableCell><TableCell>{it.date.split("-").reverse().join("/")}</TableCell><TableCell className="text-xs">{it.tripRef}</TableCell><TableCell>{name("stations", it.stationId)}</TableCell>
                 <TableCell className="text-right">{fmt(it.lines.reduce((a, l) => a + l.litres, 0))}</TableCell><TableCell className="text-right">{fmt(it.lines.reduce((a, l) => a + l.amount, 0))}</TableCell>
                 <TableCell><Button size="sm" variant="outline" title="PDF" onClick={() => printPdf(it)}><FileDown className="h-4 w-4 mr-1" />PDF</Button></TableCell></TableRow>)}
             </TableBody>

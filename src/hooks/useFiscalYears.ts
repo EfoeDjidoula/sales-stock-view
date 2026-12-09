@@ -77,11 +77,8 @@ export function useFiscalYears() {
   });
 
   const deleteFiscalYear = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("fiscal_years" as any)
-        .delete()
-        .eq("id", id);
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await (supabase as any).rpc("delete_fiscal_year", { _id: id, _reason: reason });
       if (error) throw error;
     },
     onSuccess: () => {

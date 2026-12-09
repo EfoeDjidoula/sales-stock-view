@@ -5696,6 +5696,7 @@ export type Database = {
           destination_type: string
           id: string
           product_id: string
+          provision_number: string | null
           qty_litres: number
           station_id: string | null
           stop_order: number
@@ -5711,6 +5712,7 @@ export type Database = {
           destination_type: string
           id?: string
           product_id: string
+          provision_number?: string | null
           qty_litres: number
           station_id?: string | null
           stop_order?: number
@@ -5725,6 +5727,7 @@ export type Database = {
           destination_type?: string
           id?: string
           product_id?: string
+          provision_number?: string | null
           qty_litres?: number
           station_id?: string | null
           stop_order?: number
@@ -10201,6 +10204,10 @@ export type Database = {
         }
         Returns: string
       }
+      delete_fiscal_year: {
+        Args: { _id: string; _reason: string }
+        Returns: undefined
+      }
       depot_lifting_correct_compartments: {
         Args: { _id: string; _lines: Json; _manual_bl: string; _reason: string }
         Returns: string
@@ -10555,6 +10562,7 @@ export type Database = {
         Returns: boolean
       }
       station_in_my_scope: { Args: { _station_id: string }; Returns: boolean }
+      station_provision_prefix: { Args: { _station: string }; Returns: string }
       stock_balance_internal: {
         Args: {
           _location_id: string

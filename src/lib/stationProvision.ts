@@ -1,5 +1,5 @@
 // Phase 7 — mise à disposition des stations (lecture seule), volume BL chargé × prix pompe du pays en vigueur à la date de livraison.
-export interface ProvisionLine { stationId: string; productId: string; date: string; litres: number; unitPrice: number; amount: number; tripRef: string }
+export interface ProvisionLine { stationId: string; productId: string; date: string; litres: number; unitPrice: number; amount: number; tripRef: string; provisionNumber?: string | null }
 
 export function unitPriceTtc(line: { qty_litres: number; amount_ttc: number; unit_price?: number }): number {
   const q = Number(line.qty_litres || 0);
