@@ -1,0 +1,2 @@
+ALTER TABLE public.index_entry_events DROP CONSTRAINT index_entry_events_action_check;
+ALTER TABLE public.index_entry_events ADD CONSTRAINT index_entry_events_action_check CHECK (action = ANY (ARRAY['validate'::text, 'reject'::text, 'resubmit'::text, 'reopen'::text]));

@@ -946,6 +946,20 @@
       "when": 1796717108661,
       "tag": "0134_login_branding_by_subdomain",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796775130218,
+      "tag": "0135_reopen_validated_index_day",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796775144609,
+      "tag": "0136_index_events_allow_reopen",
+      "breakpoints": true
     }
   ]
 }

@@ -391,7 +391,7 @@ export const HistoryModule = () => {
 
       <IndexValidationDialog entry={decisionEntry} open={!!decisionEntry} onOpenChange={(o) => { if (!o) setDecisionEntry(null); }} />
 
-      <IndexValidationDialog readOnly entry={recapEntry} open={!!recapEntry} onOpenChange={(o) => { if (!o) setRecapEntry(null); }} />
+      <IndexValidationDialog readOnly canReopen={canValidate} entry={recapEntry} open={!!recapEntry} onOpenChange={(o) => { if (!o) setRecapEntry(null); }} />
 
       <EditEntryDialog entry={editEntry} open={!!editEntry} onOpenChange={open => { if (!open) setEditEntry(null); }} />
 

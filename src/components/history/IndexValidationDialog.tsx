@@ -24,6 +24,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   /** Consultation seule (récap PDF), sans décision. */
   readOnly?: boolean;
+  /** Autorise la réouverture tracée d'une journée validée (N+1). */
+  canReopen?: boolean;
 }
 
 const Row = ({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: "warn" | "ok" }) => (
@@ -34,7 +36,7 @@ const Row = ({ label, value, strong, tone }: { label: string; value: string; str
 );
 
 /** Fenêtre de décision N+1 : synthèse ventes / règlements / cuves, contrôles, validation ou rejet motivé. */
-export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly }: Props) => {
+export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly, canReopen }: Props) => {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<"validate" | "reject">("validate");
   const [text, setText] = useState("");
@@ -143,6 +145,19 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly }: P
         reason: entry.rejection_reason,
       },
     });
+  };
+
+  const [reopenReason, setReopenReason] = useState("");
+  const reopen = async () => {
+    if (reopenReason.trim().length < 10) return toast.error("Motif précis obligatoire (10 caractères minimum)");
+    setBusy(true);
+    const { error } = await db.rpc("reopen_index_day", { _id: entry.id, _reason: reopenReason.trim() });
+    setBusy(false);
+    if (error) return toast.error("Réouverture impossible", { description: error.message });
+    toast.success("Journée rouverte : ventes neutralisées au stock, saisie repassée en pré-enregistré");
+    setReopenReason("");
+    queryClient.invalidateQueries();
+    onOpenChange(false);
   };
 
   const submit = async () => {
@@ -266,6 +281,16 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly }: P
                 rows={3}
               />
             </div>}
+            {readOnly && canReopen && entry.status === "valide" && (
+              <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+                <h4 className="text-sm font-semibold">Rouvrir la journée</h4>
+                <p className="text-xs text-muted-foreground">Les ventes déjà passées au stock sont neutralisées par écriture tracée, la clôture repasse en brouillon et la saisie en pré-enregistré. Vous pourrez ensuite annuler ou corriger un dépotage, faire corriger la saisie puis la revalider. Les journées suivantes validées doivent être rouvertes d'abord.</p>
+                <Textarea value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="Motif de la réouverture (obligatoire) : ex. dépotage de 5 000 L saisi à tort" maxLength={500} rows={2} />
+                <Button variant="destructive" size="sm" onClick={reopen} disabled={busy || reopenReason.trim().length < 10} className="gap-2">
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />} Rouvrir la journée
+                </Button>
+              </div>
+            )}
           </div>
         )}
 

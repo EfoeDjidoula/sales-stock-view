@@ -3973,6 +3973,7 @@ export type Database = {
           rejected_by: string | null
           rejected_by_name: string | null
           rejection_reason: string | null
+          reopen_count: number
           station_id: string
           status: string
           super1_index_arrivee: number
@@ -4029,6 +4030,7 @@ export type Database = {
           rejected_by?: string | null
           rejected_by_name?: string | null
           rejection_reason?: string | null
+          reopen_count?: number
           station_id: string
           status?: string
           super1_index_arrivee?: number
@@ -4084,6 +4086,7 @@ export type Database = {
           rejected_by?: string | null
           rejected_by_name?: string | null
           rejection_reason?: string | null
+          reopen_count?: number
           station_id?: string
           status?: string
           super1_index_arrivee?: number
@@ -10530,6 +10533,10 @@ export type Database = {
       reject_index_entry: {
         Args: { _id: string; _reason: string }
         Returns: string
+      }
+      reopen_index_day: {
+        Args: { _id: string; _reason: string }
+        Returns: Json
       }
       run_fraud_scan: {
         Args: { _country: string; _from: string; _tenant: string; _to: string }
