@@ -23,6 +23,7 @@ describe("sessionGuard", () => {
     expect(browserWasClosed(true, null, 100_000)).toBe(false);
     expect(browserWasClosed(false, 95_000, 100_000)).toBe(false);
     expect(browserWasClosed(false, null, 100_000)).toBe(true);
-    expect(browserWasClosed(false, 10_000, 100_000)).toBe(true);
+    expect(browserWasClosed(false, 5_000, 100_000)).toBe(true);
+    expect(browserWasClosed(false, 40_000, 100_000)).toBe(false); // throttled background tab (~1/min) still counts as open
   });
 });

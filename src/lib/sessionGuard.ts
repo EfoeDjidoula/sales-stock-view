@@ -5,7 +5,8 @@
 export const IDLE_LIMIT_MS = 60 * 60 * 1000;
 export const IDLE_WARNING_MS = 2 * 60 * 1000;
 export const TAB_HEARTBEAT_MS = 5_000;
-export const TAB_ALIVE_MS = 15_000;
+// Hidden tabs throttle timers to ~1/min, so allow 90 s before assuming no tab is open.
+export const TAB_ALIVE_MS = 90_000;
 
 export const ACTIVITY_KEY = "lumatek.lastActivity";
 export const HEARTBEAT_KEY = "lumatek.tabHeartbeat";
@@ -35,4 +36,26 @@ export function idleState(lastActivity: number, now: number): IdleState {
 export function browserWasClosed(hasTabMarker: boolean, lastHeartbeat: number | null, now: number): boolean {
   if (hasTabMarker) return false;
   return lastHeartbeat === null || now - lastHeartbeat > TAB_ALIVE_MS;
+}
+
+export const TAB_CHANNEL = "lumatek.tabs";
+
+/** Ask other open tabs of the app whether they are alive (messages are not throttled like timers). */
+export function anotherTabAlive(timeoutMs = 500): Promise<boolean> {
+  if (typeof BroadcastChannel === "undefined") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const ch = new BroadcastChannel(TAB_CHANNEL);
+    const done = (v: boolean) => { clearTimeout(timer); ch.close(); resolve(v); };
+    const timer = setTimeout(() => done(false), timeoutMs);
+    ch.onmessage = (e) => { if (e.data === "alive") done(true); };
+    ch.postMessage("ping");
+  });
+}
+
+/** Answer pings from new tabs while this tab holds a live session. */
+export function answerTabPings(): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const ch = new BroadcastChannel(TAB_CHANNEL);
+  ch.onmessage = (e) => { if (e.data === "ping") ch.postMessage("alive"); };
+  return () => ch.close();
 }

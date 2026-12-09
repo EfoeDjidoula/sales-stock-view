@@ -7,7 +7,7 @@ import { logoutWelcomeUrl } from "@/lib/loginBranding";
 import { toast } from "sonner";
 import {
   ACTIVITY_KEY, BROWSER_SESSION_KEY, HEARTBEAT_KEY, TAB_HEARTBEAT_MS,
-  browserWasClosed, idleState, startBrowserSession,
+  browserWasClosed, idleState, startBrowserSession, anotherTabAlive, answerTabPings,
 } from "@/lib/sessionGuard";
 
 const readNum = (k: string): number | null => {
@@ -116,10 +116,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let hasMarker = false;
     try { hasMarker = sessionStorage.getItem(BROWSER_SESSION_KEY) === "1"; } catch { /* ignore */ }
     const last = readNum(ACTIVITY_KEY);
-    if (browserWasClosed(hasMarker, readNum(HEARTBEAT_KEY), now) || (last && idleState(last, now) === "expired")) {
-      void signOut();
-      return;
+    if (last && idleState(last, now) === "expired") { void signOut(); return; }
+    let cancelled = false;
+    if (browserWasClosed(hasMarker, readNum(HEARTBEAT_KEY), now)) {
+      // Heartbeat may be stale because other tabs are throttled: ask them directly before signing out.
+      void anotherTabAlive().then((alive) => {
+        if (cancelled) return;
+        if (!alive) { void signOut(); return; }
+        try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* ignore */ }
+        writeNum(HEARTBEAT_KEY, Date.now());
+      });
     }
+    const stopPings = answerTabPings();
     try { sessionStorage.setItem(BROWSER_SESSION_KEY, "1"); } catch { /* ignore */ }
     writeNum(HEARTBEAT_KEY, now);
     writeNum(ACTIVITY_KEY, now);
@@ -159,6 +167,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       events.forEach((e) => window.removeEventListener(e, onActivity));
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
+      stopPings();
+      cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
