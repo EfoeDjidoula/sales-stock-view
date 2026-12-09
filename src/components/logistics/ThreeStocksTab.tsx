@@ -30,13 +30,24 @@ export const ThreeStocksTab = () => {
   useEffect(() => {
     if (!tenantId) return;
     setLoading(true); setErr(null);
-    scopeQuery(db.from("supply_requests").select("id, reference, status, created_at, qty_requested, qty_approved, qty_loaded, qty_received, stations(name), petroleum_products(name)"))
-      .gte("created_at", from).lte("created_at", `${to}T23:59:59`).order("created_at", { ascending: false }).limit(1000)
-      .then(({ data, error }: { data: any[] | null; error: any }) => { // eslint-disable-line @typescript-eslint/no-explicit-any
-        setLoading(false);
-        if (error) { setErr(error.message); return; }
-        setRows((data ?? []).map((r) => ({ ...r, product: r.petroleum_products?.name ?? "—", station: r.stations?.name ?? "—", date: r.created_at })));
+    const supplies = scopeQuery(db.from("supply_requests").select("id, reference, status, created_at, qty_requested, qty_approved, qty_loaded, qty_received, stations(name), petroleum_products(name)"))
+      .gte("created_at", from).lte("created_at", `${to}T23:59:59`).order("created_at", { ascending: false }).limit(1000);
+    // Transports logistiques (BE/BL par compartiment) sans demande d'appro liée : comptés compartiment par compartiment.
+    const loads = scopeQuery(db.from("logistics_trip_loads").select("id, qty_litres, station_id, destination_type, stations(name), petroleum_products(name), logistics_trips!inner(reference, status, created_at, supply_request_id), logistics_discharges(qty_measured, qty_bl)"))
+      .eq("destination_type", "station").is("logistics_trips.supply_request_id", null).neq("logistics_trips.status", "cancelled")
+      .gte("logistics_trips.created_at", from).lte("logistics_trips.created_at", `${to}T23:59:59`).limit(2000);
+    Promise.all([supplies, loads]).then(([a, b]: { data: any[] | null; error: any }[]) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      setLoading(false);
+      const error = a.error ?? b.error;
+      if (error) { setErr(error.message); return; }
+      const sup = (a.data ?? []).map((r) => ({ ...r, product: r.petroleum_products?.name ?? "—", station: r.stations?.name ?? "—", date: r.created_at }));
+      const log = (b.data ?? []).map((l) => {
+        const d = Array.isArray(l.logistics_discharges) ? l.logistics_discharges[0] : l.logistics_discharges;
+        return { id: l.id, reference: l.logistics_trips?.reference, status: d ? "received" : "in_transit", qty_approved: l.qty_litres, qty_loaded: l.qty_litres,
+          qty_received: d ? Number(d.qty_measured ?? d.qty_bl) : null, product: l.petroleum_products?.name ?? "—", station: l.stations?.name ?? "—", date: l.logistics_trips?.created_at };
       });
+      setRows([...sup, ...log].sort((x, y) => String(y.date).localeCompare(String(x.date))));
+    });
   }, [tenantId, countryId, from, to, scopeQuery]);
 
   const total = useMemo(() => rows.reduce((a, r) => addTotals(a, supplyStocks(r)), emptyTotals()), [rows]);
