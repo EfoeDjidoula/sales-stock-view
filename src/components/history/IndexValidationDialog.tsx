@@ -41,6 +41,7 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly, can
   const [mode, setMode] = useState<"validate" | "reject">("validate");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
   const { exportPdf } = usePdfExport();
   const { data: dayPrices, isLoading: pricesLoading } = useDayPrices(open ? entry?.entry_date : undefined);
 
@@ -147,7 +148,6 @@ export const IndexValidationDialog = ({ entry, open, onOpenChange, readOnly, can
     });
   };
 
-  const [reopenReason, setReopenReason] = useState("");
   const reopen = async () => {
     if (reopenReason.trim().length < 10) return toast.error("Motif précis obligatoire (10 caractères minimum)");
     setBusy(true);
