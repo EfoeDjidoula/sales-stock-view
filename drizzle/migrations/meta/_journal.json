@@ -995,6 +995,13 @@
       "when": 1796813810698,
       "tag": "0141_index_read_permission_and_payment_four_eyes",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796820460458,
+      "tag": "0142_security_review_hardening",
+      "breakpoints": true
     }
   ]
 }

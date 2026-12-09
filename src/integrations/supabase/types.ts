@@ -10602,6 +10602,10 @@ export type Database = {
           status: string
         }[]
       }
+      tenant_license_readable: {
+        Args: { _tenant_id: string }
+        Returns: boolean
+      }
       tenant_license_state: { Args: { _tenant_id: string }; Returns: Json }
       tenant_write_allowed: { Args: { _tenant_id: string }; Returns: boolean }
       validate_index_entry: {
