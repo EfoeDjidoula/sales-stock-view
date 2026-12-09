@@ -988,6 +988,13 @@
       "when": 1796811140936,
       "tag": "0140_fiscal_year_delete_superadmin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796813810698,
+      "tag": "0141_index_read_permission_and_payment_four_eyes",
+      "breakpoints": true
     }
   ]
 }
