@@ -30,7 +30,6 @@
 - Offline: PWA via src/lib/pwa.ts, writes replay via offlineQueue.ts, IndexedDB cache without JSON (offlineCache.ts); why: server authoritative, Set/Map survive reloads.
 - Report e-mails go only to the caller's own address (send-report-email); why: one-recipient, user-triggered.
 - PDF letterhead: src/lib/pdf.ts + pdfLetterhead.ts; why: no per-report code.
-- Nozzles/tanks from configured rows (nozzleOrder.ts); why: any count.
 - Price structures: unique per tenant+country+effective_date; why: per-country pricing.
 - Country legal identity: tenant_countries legal fields (set_country_identity) override tenant ones via applyCountryIdentity; why: PDFs follow the active country.
 - create-user requires country_ids checked against tenant + caller access; why: no default all-country access.
