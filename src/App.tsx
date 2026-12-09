@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +17,11 @@ import Auth from "./pages/Auth";
 // Heavy pages load on demand so /auth ships a small first download.
 const Index = lazy(() => import("./pages/Index"));
 const IndexEntry = lazy(() => import("./pages/IndexEntry"));
+const IndexEntryGate = () => {
+  const { can, isLoading } = usePermissions();
+  if (isLoading) return null;
+  return can("index_entries", "create") || can("index_entries", "edit") ? <IndexEntry /> : <Navigate to="/" replace />;
+};
 const NotFound = lazy(() => import("./pages/NotFound"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const LumatekAdmin = lazy(() => import("./pages/LumatekAdmin"));
@@ -98,7 +104,7 @@ const AppRoutes = () => {
         path="/saisie"
         element={
           <ProtectedRoute>
-            <IndexEntry />
+            <IndexEntryGate />
           </ProtectedRoute>
         }
       />
