@@ -10,6 +10,9 @@ import { Download, FileDown } from "lucide-react";
 import { jsPDF } from "@/lib/pdf";
 import { summarize, fuelOf, type ProvisionLine } from "@/lib/stationProvision";
 import { useCountryPrices } from "@/hooks/useCountryPrices";
+import { supabase } from "@/integrations/supabase/client";
+
+const db = supabase as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
@@ -64,13 +67,50 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     doc.save(`mise-a-disposition_${it.number}_${name("stations", it.stationId)}.pdf`);
   };
 
+  // Export au format du fichier de suivi : une ligne par mise à disposition, volumes par cuve de dépotage.
   const exportXlsx = async () => {
-    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Mise à disposition");
-    ws.addRow([`Mise à disposition des stations du ${from} au ${to}`]); ws.addRow([]);
-    ws.addRow(["Date", "Transport", "Station", "Produit", "Litres (BL)", "Prix pompe", "Valeur"]);
-    lines.forEach((l) => ws.addRow([l.date, l.tripRef, name("stations", l.stationId), name("products", l.productId), l.litres, Math.round(l.unitPrice * 100) / 100, Math.round(l.amount)]));
-    ws.addRow([]); ws.addRow(["", "", "", "Total", lines.reduce((s, l) => s + l.litres, 0), "", Math.round(total)]);
-    const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const tripIds = [...new Set(items.map((it) => (d.trips ?? []).find((t) => t.reference === it.tripRef)?.id).filter(Boolean))];
+    const stationIds = [...new Set(items.map((it) => it.stationId))];
+    const [notes, dis, tanks, sts, vehs] = await Promise.all([
+      db.from("logistics_delivery_notes").select("trip_id,station_id,number,superseded_at,created_at").in("trip_id", tripIds),
+      db.from("logistics_discharges").select("trip_id,station_id,product_id,tank_id,qty_bl,discharge_date,created_at").in("trip_id", tripIds),
+      db.from("tanks").select("id,name,station_id,product_id,product_type").in("station_id", stationIds),
+      db.from("stations").select("id,name,location,perequation_locality").in("id", stationIds),
+      db.from("logistics_vehicles").select("id,registration"),
+    ]);
+    const reg = (id?: string) => (vehs.data ?? []).find((v: Row) => v.id === id)?.registration;
+    const dmy = (x?: string | null) => (x ? String(x).slice(0, 10).split("-").reverse().join("/") : "");
+    const ws = new ExcelJS.Workbook(); const sh = ws.addWorksheet("Mise à disposition");
+    const head = ["DATE BL", "DATE DEPOTAGE", "N°BE", "NUM BL", "Num CC", "SITES LIVRES", "VILLE", "ZONE", "SUPER 1", "SUPER 2", "GASOIL 1", "GASOIL 2", "Ref MAD"];
+    const hr = sh.addRow(head);
+    hr.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3A3A2A" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; });
+    const border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } } as const;
+    const tot = [0, 0, 0, 0];
+    [...items].sort((a, b) => a.date.localeCompare(b.date)).forEach((it) => {
+      const trip = (d.trips ?? []).find((t) => t.reference === it.tripRef); const be = (d.liftings ?? []).find((b) => b.trip_id === trip?.id);
+      const st = (sts.data ?? []).find((x: Row) => x.id === it.stationId) ?? {};
+      const bl = (notes.data ?? []).filter((n: Row) => n.trip_id === trip?.id && n.station_id === it.stationId).sort((a: Row, b: Row) => (a.superseded_at ? 1 : 0) - (b.superseded_at ? 1 : 0))[0];
+      const myDis = (dis.data ?? []).filter((x: Row) => x.trip_id === trip?.id && x.station_id === it.stationId);
+      const vols = [0, 0, 0, 0];
+      // Cuve n° = rang de la cuve parmi celles du même produit dans la station (cuve unique = 1).
+      const slot = (productId: string, tankId?: string) => {
+        const fuel = fuelOf((d.products ?? []).find((x) => x.id === productId)); if (!fuel) return -1;
+        const same = (tanks.data ?? []).filter((t: Row) => t.station_id === it.stationId && (t.product_id === productId || String(t.product_type).toLowerCase() === fuel)).sort((a: Row, b: Row) => String(a.name).localeCompare(String(b.name), "fr", { numeric: true }));
+        const rank = Math.max(0, same.findIndex((t: Row) => t.id === tankId));
+        return (fuel === "super" ? 0 : 2) + Math.min(rank, 1);
+      };
+      if (myDis.length) myDis.forEach((x: Row) => { const k = slot(x.product_id, x.tank_id); if (k >= 0) vols[k] += Number(x.qty_bl); });
+      else it.lines.forEach((l) => { const k = slot(l.productId); if (k >= 0) vols[k] += l.litres; });
+      vols.forEach((v, i) => (tot[i] += v));
+      const depDate = myDis.map((x: Row) => x.discharge_date ?? x.created_at).filter(Boolean).sort()[0];
+      sh.addRow([dmy(trip?.loaded_at ?? it.date), dmy(depDate), be?.number ?? "", bl?.number ?? "", [reg(be?.vehicle_id ?? trip?.vehicle_id), reg(be?.tanker_id ?? trip?.tanker_id)].filter(Boolean).join("/"),
+        st.name ?? name("stations", it.stationId), st.location ?? "", st.perequation_locality ?? "", ...vols.map((v) => v || null), it.number]);
+    });
+    const tr = sh.addRow(["", "", "", "", "", "TOTAL", "", "", ...tot, ""]); tr.font = { bold: true };
+    sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (c, col) => { c.border = border; if (col >= 9 && col <= 12) c.numFmt = "# ##0"; }));
+    [12, 14, 12, 12, 20, 28, 14, 16, 11, 11, 11, 11, 16].forEach((w, i) => (sh.getColumn(i + 1).width = w));
+    sh.views = [{ state: "frozen", ySplit: 1 }];
+    const blob = new Blob([await ws.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mise-a-disposition_${from}_${to}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
 
