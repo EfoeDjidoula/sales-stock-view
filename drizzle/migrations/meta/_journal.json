@@ -960,6 +960,13 @@
       "when": 1796775144609,
       "tag": "0136_index_events_allow_reopen",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796810356003,
+      "tag": "0137_block_discharge_on_closed_day",
+      "breakpoints": true
     }
   ]
 }
