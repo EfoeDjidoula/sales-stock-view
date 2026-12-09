@@ -7,7 +7,7 @@ import { usePlatformAdmin } from "@/hooks/usePlatformAdmin";
 import { fallbackFuelPrices } from "@/config/prices";
 import { useCountry } from "@/hooks/useCountry";
 import { toast } from "sonner";
-import { Loader2, Save, Send, Check, X, RotateCcw, Plus, Lock } from "lucide-react";
+import { Loader2, Save, Send, Check, X, RotateCcw, Plus, Lock, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/hooks/useLanguage";
+import { jsPDF } from "@/lib/pdf";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -230,6 +231,32 @@ export const SalesClosureModule = () => {
     load();
   };
 
+  const exportPdf = () => {
+    if (!closure) return;
+    const f = (v: number) => Math.round(v).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+    const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 34;
+    const st = stations.find((x) => x.id === stationId)?.name ?? "—";
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("CLÔTURE JOURNALIÈRE", W / 2, y, { align: "center" }); y += 10;
+    doc.setFontSize(9.5);
+    ([["Station", st], ["Date", String(closure.closure_date).split("-").reverse().join("/")], ["Statut", CLOSURE_STATUS[closure.status]?.label ?? closure.status]] as [string, string][])
+      .forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(String(v), 45, y); y += 6; });
+    const table = (title: string, head: string[], rows: string[][], cols: number[]) => {
+      y += 4; doc.setFont("helvetica", "bold"); doc.text(title, 14, y); y += 6;
+      doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F");
+      head.forEach((h, i) => doc.text(h, cols[i], y)); y += 7; doc.setFont("helvetica", "normal");
+      rows.forEach((r) => { if (y > 270) { doc.addPage(); y = 34; } r.forEach((v, i) => doc.text(v, cols[i], y)); doc.line(12, y + 2, W - 12, y + 2); y += 7; });
+    };
+    const prod = Object.entries(byProduct);
+    table("Ventes par produit", ["Produit", "Volume (L)", "Montant (FCFA)"], [...prod.map(([k, v]) => [products[k]?.name ?? "—", f(v.volume), f(v.amount)]),
+      ["Total", f(prod.reduce((a, [, v]) => a + v.volume, 0)), f(prod.reduce((a, [, v]) => a + v.amount, 0))]], [14, 90, 140]);
+    const pay = methods.filter((m) => Number(payments[m.id]?.amount) > 0);
+    table("Encaissements", ["Moyen", "Montant (FCFA)", "Référence"], [...pay.map((m) => [String(m.label ?? m.name ?? m.code), f(Number(payments[m.id].amount)), String(payments[m.id]?.reference ?? "")]),
+      ["Total", f(pay.reduce((a, m) => a + Number(payments[m.id].amount), 0)), ""]], [14, 90, 140]);
+    if (closure.last_reason) { y += 4; doc.text(`Dernier motif : ${closure.last_reason}`, 14, y); }
+    y += 20; doc.text("Le Gérant", 20, y); doc.text("Le Contrôleur", W - 60, y);
+    doc.save(`cloture_${st}_${closure.closure_date}.pdf`);
+  };
+
   // Agrégats sur les ventes enregistrées
   const byProduct = useMemo(() => {
     const m: Record<string, { volume: number; amount: number }> = {};
@@ -409,6 +436,7 @@ export const SalesClosureModule = () => {
                 </div>
                  {closure.last_reason && <p className="text-sm text-muted-foreground">{t("Dernier motif :")} {closure.last_reason}</p>}
                 <div className="flex flex-wrap gap-2 justify-end">
+                  <Button variant="outline" onClick={exportPdf} className="gap-2"><FileDown className="w-4 h-4" /> {t("PDF")}</Button>
                    {canWrite && ["draft", "rejected"].includes(closure.status) && <Button onClick={() => transition("submit")} disabled={busy} className="gap-2"><Send className="w-4 h-4" /> {t("Soumettre")}</Button>}
                   {canValidate && closure.status === "submitted" && <>
                      <Button variant="destructive" onClick={() => setReasonFor("reject")} disabled={busy} className="gap-2"><X className="w-4 h-4" /> {t("Rejeter")}</Button>
