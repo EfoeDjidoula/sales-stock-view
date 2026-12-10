@@ -69,7 +69,7 @@ export function CommandCenter() {
         base("pumps", "id,name,station_id,tank_id,product_id,status"),
         base("stock_levels", "tank_id,station_id,product_id,location_type,theoretical,physical,variance,alert_level,capacity"),
         base("daily_closures", "id,station_id,closure_date,status,total_amount,total_volume").gte("closure_date", r.start).lte("closure_date", r.end).neq("status", "rejected"),
-        base("closure_sales", "closure_id,product_id,tank_id,volume,amount"),
+        base("closure_sales", "closure_id,product_id,tank_id,volume,amount,daily_closures!inner(closure_date)").gte("daily_closures.closure_date", r.start).lte("daily_closures.closure_date", r.end).range(0, 9999),
         base("index_entries", "station_id,entry_date,total_super_liters,total_gasoil_liters,status").gte("entry_date", r.start).lte("entry_date", r.end),
         base("supply_requests", "id,reference,station_id,status,qty_requested,qty_approved,qty_loaded,product_id").in("status", OPEN_SUPPLY),
         base("support_tickets", "id,ticket_number,subject,priority,status,station_id").not("status", "in", "(resolved,closed)"),
