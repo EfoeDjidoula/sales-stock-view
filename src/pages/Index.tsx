@@ -471,7 +471,7 @@ const Index = () => {
                 aria-label={t("Afficher / masquer le menu")}
               />
               <div className="hidden sm:block h-6 w-px bg-border" />
-              <nav aria-label="Fil d'Ariane" className="min-w-[10rem] flex-1">
+              <nav aria-label="Fil d'Ariane" className="min-w-0 flex-1 basis-24">
                 <p className="truncate text-[11px] uppercase tracking-wider text-muted-foreground">
                   {currentPole
                     ? `${currentPole.number ? `${currentPole.number} · ` : ""}${t(currentPole.label)}`
@@ -482,7 +482,7 @@ const Index = () => {
                 </h1>
               </nav>
 
-              <div className="order-last flex w-full flex-wrap items-center gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 2xl:order-none 2xl:w-auto">
+              <div className="order-last flex min-h-10 w-full flex-wrap items-center gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0 2xl:order-none 2xl:w-auto">
                 <CountrySwitcher />
                 <TenantSelector />
                 <DbStationSelector selectedStation={selectedStation} onSelect={setSelectedStation} />
@@ -499,7 +499,7 @@ const Index = () => {
                 </div>
               </div>
 
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 {HELP_FOR_SCREEN[activeTab] && <HelpButton screen={activeTab} />}
                 <HelpButton label="Manuel / Guide" />
                 <ThemeToggle />
