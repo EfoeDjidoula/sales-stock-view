@@ -471,7 +471,7 @@ const Index = () => {
                 aria-label={t("Afficher / masquer le menu")}
               />
               <div className="hidden sm:block h-6 w-px bg-border" />
-              <nav aria-label="Fil d'Ariane" className="min-w-0 flex-1 basis-24">
+              <nav aria-label="Fil d'Ariane" className="min-w-0 flex-1 basis-0">
                 <p className="truncate text-[11px] uppercase tracking-wider text-muted-foreground">
                   {currentPole
                     ? `${currentPole.number ? `${currentPole.number} · ` : ""}${t(currentPole.label)}`
