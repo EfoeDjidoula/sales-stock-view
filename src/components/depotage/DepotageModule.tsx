@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+const ReceptionModule = lazy(() => import("@/components/logistics/LogisticsModule").then(m => ({ default: m.LogisticsModule })));
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
@@ -25,9 +27,11 @@ const fmt = (n: number | null | undefined) => (n == null ? "—" : Number(n).toL
 
 /** Ouvre l'onglet Logistique (demandes d'appro → réception avec jauges). */
 export const openDischarges = () => {
-  sessionStorage.setItem("logistics-subtab", "discharges");
-  window.dispatchEvent(new CustomEvent("lumatek:open-tab", { detail: "logistique_avancee" }));
-  window.dispatchEvent(new CustomEvent("lumatek:logistics-subtab", { detail: "discharges" }));
+  const url = new URL(window.location.href);
+  url.searchParams.set("reception", "pending");
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new CustomEvent("lumatek:open-tab", { detail: "depotage" }));
+  window.dispatchEvent(new Event("lumatek:open-reception"));
 };
 const openLogistics = openDischarges;
 
@@ -45,7 +49,12 @@ export const DepotageModule = () => {
   const [target, setTarget] = useState<any>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState("stations");
+  const [params, setParams] = useSearchParams();
+  const mode = params.get("depotage_type") === "b2b" ? "b2b" : "stations";
+  const setMode = (v: string) => setParams(prev => { const next = new URLSearchParams(prev); next.set("depotage_type", v); return next; });
+  const [receiving, setReceiving] = useState(params.get("reception") !== "history");
+  const setReception = (v: string) => { setReceiving(v === "pending"); setParams(prev => { const next = new URLSearchParams(prev); next.set("reception", v); return next; }); };
+  useEffect(() => { const on = () => setReception("pending"); window.addEventListener("lumatek:open-reception", on); return () => window.removeEventListener("lumatek:open-reception", on); }, []);
   const reverse = async () => {
     if (!reason.trim()) return toast.error(t("Un motif est obligatoire"));
     setBusy(true);
@@ -108,7 +117,10 @@ export const DepotageModule = () => {
       </TabsList>
 
       <TabsContent value="stations">
-
+      <Tabs value={receiving ? "pending" : "history"} onValueChange={setReception}>
+        <TabsList aria-label="Suivi des réceptions station"><TabsTrigger value="pending">À réceptionner</TabsTrigger><TabsTrigger value="history">Historique & Registre</TabsTrigger></TabsList>
+        <TabsContent value="pending"><p className="text-sm text-muted-foreground mb-3">Retrouvez vos chargements attendus et réceptionnez chaque compartiment à l’arrivée du camion. Votre registre reste dans Historique & Registre.</p><Suspense fallback={<Skeleton className="h-64" />}><ReceptionModule dischargesOnly /></Suspense></TabsContent>
+        <TabsContent value="history">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg"><Droplets className="h-5 w-5 text-primary" /> {t("Réceptions validées")}</CardTitle>
@@ -168,6 +180,7 @@ export const DepotageModule = () => {
           )}
         </CardContent>
       </Card>
+      </TabsContent></Tabs>
       </TabsContent>
       {!assigned && <TabsContent value="b2b"><B2BSiteDeliveries /></TabsContent>}
 
@@ -176,7 +189,7 @@ export const DepotageModule = () => {
           <DialogHeader>
             <DialogTitle>{t("Annuler ce dépotage")}</DialogTitle>
             <DialogDescription>
-              {target?.reference} · {target?.tanks?.name} · {fmt(Number(target?.qty_loaded) > 0 ? target?.qty_loaded : target?.qty_received)} L. {target?.kind === "discharge" ? t("Le stock de la cuve sera diminué du volume BL par un ajustement tracé. Le compartiment réapparaîtra dans « Dépotages par compartiment » pour que le gérant reprenne la réception en cuve avec les bonnes données.") : t("Le stock de la cuve sera diminué d'autant par un ajustement tracé ; l'opération reste visible dans l'historique. Ressaisissez ensuite la bonne réception en Logistique si nécessaire.")}
+              {target?.reference} · {target?.tanks?.name} · {fmt(Number(target?.qty_loaded) > 0 ? target?.qty_loaded : target?.qty_received)} L. {target?.kind === "discharge" ? t("Le stock de la cuve sera diminué du volume BL par un ajustement tracé. Le compartiment réapparaîtra dans « À réceptionner » pour que le gérant reprenne la réception en cuve avec les bonnes données.") : t("Le stock de la cuve sera diminué d'autant par un ajustement tracé ; l'opération reste visible dans l'historique. Ressaisissez ensuite la bonne réception en Logistique si nécessaire.")}
             </DialogDescription>
           </DialogHeader>
           <Textarea placeholder={t("Motif de l'annulation (obligatoire)")} value={reason} onChange={(e) => setReason(e.target.value)} />

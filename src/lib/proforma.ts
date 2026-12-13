@@ -118,12 +118,14 @@ export interface ProformaMeta {
   structureLabel?: string | null;
   /** Pays de la structure de prix (pays de travail). */
   countryName?: string | null;
+  validUntil?: string | null;
 }
 
 export const exportProformaPdf = (
   lines: ProformaLine[],
   meta: ProformaMeta,
-  companyOverride?: string
+  companyOverride?: string,
+  returnBlob = false
 ) => {
   const brand = getActiveBrand();
   const company = companyOverride || brand.legalName;
@@ -155,6 +157,8 @@ export const exportProformaPdf = (
     { align: "right" }
   );
   y += 8;
+
+  if (meta.validUntil) { doc.text(`Valable jusqu’au : ${meta.validUntil}`, 20, y); y += 8; }
 
   // Client block
   doc.setFont("helvetica", "bold");
@@ -275,5 +279,6 @@ export const exportProformaPdf = (
   );
 
   const safe = `proforma_${meta.number}`.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+  if (returnBlob) return doc.output("blob");
   doc.save(`${safe}.pdf`);
 };

@@ -1,0 +1,1 @@
+- ReportsHub groups periodic reports and Pro tools with independent periodic_reports.view and pro_suite.view gates. Why: navigation simplification must preserve every existing report and permission.

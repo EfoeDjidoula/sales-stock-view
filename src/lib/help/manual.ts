@@ -26,11 +26,13 @@ export const MANUAL: HelpSection[] = [
     { heading: "Détection des coulages", points: ["Surveillez les écarts négatifs persistants sur une même cuve.", "Croisez avec les retours cuve et les dépotages du jour.", "Toute correction passe par un mouvement de stock tracé, jamais par une modification directe."] },
   ] },
   { id: "depotage", number: 7, title: "Logistique & Dépotages", summary: "Réceptionner un camion-citerne en contrôlant chaque étape.", blocks: [
+    { heading: "Un seul menu Dépotages", points: ["À réceptionner affiche les camions attendus et les compartiments à recevoir pour vos stations.", "Historique & Registre conserve les réceptions validées et leurs jauges.", "La direction conserve les vues Dépotages stations et Dépotages B2B ; le gérant reste dans son périmètre station."] },
     { heading: "Contrôle à l'arrivée", points: ["Vérifiez l'intégrité des scellés et leur numéro face au bon de livraison (BL).", "Contrôlez le produit et la quantité chargée indiqués sur le BL."] },
     { heading: "Jauges avant / après", points: ["Relevez la jauge de la cuve avant le dépotage.", "Relevez-la à nouveau après stabilisation.", "Quantité reçue = jauge après − jauge avant."] },
     { heading: "Calcul des écarts", points: ["Écart = quantité reçue − quantité du BL.", "Comparez l'écart à la tolérance (ex. 0,5 %) : au-delà, signalez-le au transporteur.", "Le stock est mis à jour à la quantité du BL ; l'écart reste visible côté camion."] },
   ] },
   { id: "customer_orders", number: 8, title: "Bons de commande clients", summary: "Suivre les volumes commandés, réservés et réellement livrés.", blocks: [
+    { heading: "Devis & Proformas", points: ["Choisissez un client créé, les volumes et la validité ; le prix officiel à la date d’émission est conservé.", "Enregistrez un brouillon puis émettez la proforma : son PDF privé est conservé sans remplacement.", "Après acceptation, saisissez la référence réelle du BC reçu pour le créer sans ressaisie des volumes. Une proforma ne crée aucun mouvement de stock."] },
     { heading: "Enregistrer un BC", points: ["Dans Bons de commande clients, saisissez la référence, le client et les volumes par produit.", "Le BC client est indépendant des achats au dépôt et des conditions de crédit B2B."] },
     { heading: "Affecter une livraison", points: ["Dès qu’un compartiment vise un client B2B, sélectionnez un BC actif de ce client et du même produit.", "Tous les compartiments affectés au même BC partagent son volume libre, y compris dans une tournée mixte."] },
     { heading: "Suivre le décompte", points: ["Un chargement réserve les litres ; seule la réception confirmée augmente le livré.", "Le reste à livrer inclut les volumes réservés. Le libre déduit les réservations.", "Une clôture ou annulation nécessite un motif et l’absence de réservation en cours."] },
@@ -58,7 +60,7 @@ export const HELP_FOR_SCREEN: Record<string, string> = {
   ventes: "index", saisie: "index", index: "index", historique: "index",
   ventes_cloture: "cloture", cloture: "cloture",
   stock: "stock", cuves: "stock", moteur_stock: "stock",
-  depotage: "depotage", logistique_avancee: "depotage", commandes: "customer_orders",
+  depotage: "depotage", logistique_avancee: "depotage", commandes: "customer_orders", proforma: "customer_orders", depotage_compartiment: "depotage",
   b2b: "b2b", clients_b2b: "b2b", clients: "b2b", fuel_cards: "b2b",
   reconciliation: "reconciliation", etats_synthese: "reconciliation",
 };

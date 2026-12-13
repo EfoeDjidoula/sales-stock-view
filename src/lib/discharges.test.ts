@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pendingDischarges, dischargeVariance, validGauges } from "./discharges";
+import { pendingDischarges, dischargeVariance, validGauges, stationInReceptionScope, expectedReceptionTrip } from "./discharges";
 
 describe("dépotage par compartiment", () => {
   const loads = [
@@ -19,4 +19,11 @@ describe("dépotage par compartiment", () => {
     expect(validGauges(0, 30001, 30000)).toBe(false);
     expect(validGauges(0, 30000, 30000)).toBe(true);
   });
+});
+
+describe("espace réception gérant",()=>{
+ it("ne révèle aucune station pendant le chargement des affectations",()=>{expect(stationInReceptionScope(undefined,"s")).toBe(false);});
+ it("ne montre que les stations affectées",()=>{expect(stationInReceptionScope(new Set(["s"]),"s")).toBe(true);expect(stationInReceptionScope(new Set(["s"]),"autre")).toBe(false);});
+ it("conserve la vue réseau aux comptes sans affectation",()=>{expect(stationInReceptionScope(null,"s")).toBe(true);});
+ it("montre un chargement programmé après signature sans autoriser la réception",()=>{expect(expectedReceptionTrip("planned",true)).toBe(true);expect(expectedReceptionTrip("planned",false)).toBe(false);expect(expectedReceptionTrip("in_transit",true)).toBe(true);expect(expectedReceptionTrip("cancelled",true)).toBe(false);expect(pendingDischarges([{id:"l",destination_type:"station",station_id:"s",product_id:"p",qty_litres:1000}],new Set(),new Set())).toEqual([]);});
 });

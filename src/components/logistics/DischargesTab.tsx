@@ -1,3 +1,4 @@
+import { readAllScopedRows } from "@/lib/scopedRows";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { dischargeVariance, pendingDischarges, validGauges } from "@/lib/discharges";
+import { dischargeVariance, pendingDischarges, validGauges, stationInReceptionScope, expectedReceptionTrip } from "@/lib/discharges";
 import { PenLine } from "lucide-react";
 import { BlSignDialog, VarianceBadge } from "./BlParts";
 import { blQuantities, nextSignatureRole, signatureProgress, type BlRole, type DeliveryNote } from "@/lib/deliveryNotes";
@@ -31,28 +32,33 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
   const { user } = useAuth();
   const { can } = usePermissions();
   /** Stations affectées au compte (gérant) : null = aucune affectation → vue réseau complète. */
-  const [mine, setMine] = useState<Set<string> | null>(null);
+  const [mine, setMine] = useState<Set<string> | null | undefined>(undefined);
   useEffect(() => { if (!user) return; db.from("station_assignments").select("station_id").eq("user_id", user.id)
-    .then(({ data }: { data: Row[] | null }) => setMine(data && data.length ? new Set(data.map((r) => r.station_id)) : null)); }, [user]);
-  const allowed = (st?: string | null) => !mine || (!!st && mine.has(st));
+    .then(({ data, error }: { data: Row[] | null; error: {message:string} | null }) => { if (error) { setMine(new Set()); toast.error(error.message); } else setMine(data && data.length ? new Set(data.map((r) => r.station_id)) : null); }); }, [user]);
+  const allowed = (st?: string | null) => stationInReceptionScope(mine, st);
   const [tanks, setTanks] = useState<Row[]>([]);
   const [done, setDone] = useState<Row[]>([]);
   const [cur, setCur] = useState<Row | null>(null);
   const [form, setForm] = useState({ tank: "", before: "", after: "", note: "", date: "" });
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState<Row[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [pick, setPick] = useState<string>("all");
   const [sign, setSign] = useState<{ note: DeliveryNote; role: BlRole } | null>(null);
 
   const load = async () => {
+    setLoadError("");
+    try {
     const [t, x, n] = await Promise.all([
       scopeQuery(db.from("tanks").select("id,name,station_id,product_id,capacity_liters")),
-      scopeQuery(db.from("logistics_discharges").select("*").order("created_at", { ascending: false }).limit(500)),
-      scopeQuery(db.from("logistics_delivery_notes").select("*, logistics_delivery_note_signatures(*)").is("superseded_at", null).order("created_at", { ascending: false }).limit(200)),
+      readAllScopedRows<Row>(() => scopeQuery(db.from("logistics_discharges").select("*")).order("created_at", { ascending: false }).order("id")).then(data => ({ data })),
+      readAllScopedRows<Row>(() => scopeQuery(db.from("logistics_delivery_notes").select("*, logistics_delivery_note_signatures(*)")).is("superseded_at", null).order("created_at", { ascending: false }).order("id")).then(data => ({ data })),
     ]);
+    if (t.error) throw t.error;
     setTanks(t.data ?? []); setDone(x.data ?? []); setNotes(n.data ?? []);
+    } catch (error) { setLoadError((error as Error).message); }
   };
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nm = (list: string, id?: string | null, key = "name") => (d[list] ?? []).find((r) => r.id === id)?.[key] ?? "—";
   const trip = (id: string) => (d.trips ?? []).find((t) => t.id === id);
@@ -75,7 +81,7 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
     const m = new Map<string, Row>();
     (d.loads ?? []).forEach((l) => {
       const t = trip(l.trip_id);
-      if (!l.station_id || !allowed(l.station_id) || delivered.has(l.id) || !t || !["loaded", "in_transit"].includes(t.status)) return;
+      if (!l.station_id || !allowed(l.station_id) || delivered.has(l.id) || !t || !expectedReceptionTrip(t.status, (d.liftings ?? []).some(b => b.trip_id === t.id && b.status === "signed"))) return;
       const k = keyOf(l); const g = m.get(k) ?? { ...l, t, lines: [] as Row[] }; g.lines.push(l); m.set(k, g);
     });
     return [...m.values()];
@@ -115,6 +121,7 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
 
   return (
     <div className="space-y-4">
+      {loadError && <p role="alert" className="text-destructive">{loadError}</p>}
       {mine && <Badge variant="secondary">{L("Vos stations : ", "Your stations: ")}{[...mine].map((id) => nm("stations", id)).join(", ")}</Badge>}
       <Card>
         <CardHeader><CardTitle className="text-base">{L("Approvisionnements attendus (en route)", "Expected supplies (on the way)")} <Badge variant="outline" className="ml-2">{incoming.length}</Badge></CardTitle></CardHeader>
@@ -124,7 +131,7 @@ export const DischargesTab = ({ d, L, canValidate, onChanged }: Props) => {
             <div key={keyOf(g)} className="rounded-md border border-border p-3 text-sm space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b>{nm("stations", g.station_id)}</b>
-                <Badge>{L(...((({ loaded: ["Chargé", "Loaded"], in_transit: ["En route", "On the way"], arrived: ["Arrivé", "Arrived"], unloading: ["Déchargement", "Unloading"] }) as Record<string, [string, string]>)[g.t.status]))}</Badge>
+                <Badge>{L(...((({ planned: ["Programmé", "Scheduled"], loading: ["Au chargement", "Loading"], loaded: ["Chargé", "Loaded"], in_transit: ["En route", "On the way"], arrived: ["Arrivé", "Arrived"], unloading: ["Déchargement", "Unloading"] }) as Record<string, [string, string]>)[g.t.status]))}</Badge>
               </div>
               <div className="text-xs text-muted-foreground">BE {beOf(g.trip_id) ?? "—"}{beDate(g.trip_id) ? ` (${beDate(g.trip_id)})` : ""} · BL {blOf(g.trip_id, g.station_id) ?? "—"} · {nm("vehicles", g.t.truck_id, "registration")} · {nm("drivers", g.t.driver_id, "full_name")}{g.t.eta ? ` · ETA ${format(new Date(g.t.eta), "dd/MM HH:mm")}` : ""}</div>
               <div className="text-xs">{g.lines.map((l: Row) => `C${nm("compartments", l.compartment_id, "position")} ${nm("products", l.product_id)} ${fmt(l.qty_litres)} L`).join(" · ")}</div>

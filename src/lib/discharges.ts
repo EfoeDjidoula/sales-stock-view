@@ -13,3 +13,11 @@ export const dischargeVariance = (qtyBl: number, before: number, after: number) 
 
 export const validGauges = (before: number, after: number, capacity?: number | null) =>
   Number.isFinite(before) && Number.isFinite(after) && before >= 0 && after >= before && (capacity == null || after <= capacity);
+
+/** Undefined scope is still loading: never show other stations before assignments arrive. */
+export const stationInReceptionScope = (mine: Set<string> | null | undefined, station?: string | null) =>
+ mine !== undefined && (mine === null || (!!station && mine.has(station)));
+
+/** Programming is visible after BE signature, but reception still requires arrival. */
+export const expectedReceptionTrip = (status: string, signedLifting: boolean) =>
+ ['loaded','in_transit'].includes(status) || (signedLifting && ['planned','loading'].includes(status));

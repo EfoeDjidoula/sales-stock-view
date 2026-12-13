@@ -1,317 +1,53 @@
-import { useMemo, useState } from "react";
-import { usePriceStructures, PriceStructure } from "@/hooks/usePriceStructures";
-import { useCountry } from "@/hooks/useCountry";
-import { useClients } from "@/hooks/useClients";
-import {
-  getTaxBreakdown,
-  computeLineTotals,
-  computeTotals,
-  exportProformaPdf,
-  ProformaLine,
-} from "@/lib/proforma";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { FileText, FileDown, Fuel, ReceiptText } from "lucide-react";
-import { toast } from "sonner";
-
-const fmt = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-const formatDateFr = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-
-const genNumber = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const seq = String(Math.floor(now.getTime() / 1000)).slice(-5);
-  return `PRO-${y}-${seq}`;
-};
-
-export const ProformaModule = () => {
-  const { structures, loading } = usePriceStructures();
-  const { country } = useCountry();
-  const { clients, loading: clientsLoading } = useClients();
-
-  const activeStructures = useMemo(
-    () => structures.filter((s) => s.is_active),
-    [structures]
-  );
-
-  const [structureId, setStructureId] = useState<string>("");
-  const [clientId, setClientId] = useState<string>("passage");
-  const [superQty, setSuperQty] = useState<string>("");
-  const [gasoilQty, setGasoilQty] = useState<string>("");
-  const [number, setNumber] = useState<string>(genNumber());
-  const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
-
-  // Default structure = first active (or first available)
-  const effectiveStructureId =
-    structureId || activeStructures[0]?.id || structures[0]?.id || "";
-  const structure: PriceStructure | undefined = structures.find(
-    (s) => s.id === effectiveStructureId
-  );
-
-  const lines: ProformaLine[] = useMemo(() => {
-    if (!structure) return [];
-    const out: ProformaLine[] = [];
-    const sq = parseFloat(superQty.replace(",", ".")) || 0;
-    const gq = parseFloat(gasoilQty.replace(",", ".")) || 0;
-    if (sq > 0)
-      out.push({
-        product: "super",
-        productLabel: "Super",
-        quantity: sq,
-        breakdown: getTaxBreakdown(structure, "super"),
-      });
-    if (gq > 0)
-      out.push({
-        product: "gasoil",
-        productLabel: "Gasoil",
-        quantity: gq,
-        breakdown: getTaxBreakdown(structure, "gasoil"),
-      });
-    return out;
-  }, [structure, superQty, gasoilQty]);
-
-  const totals = useMemo(() => computeTotals(lines), [lines]);
-
-  const selectedClient = clients.find((c) => c.id === clientId);
-
-  const handleExport = () => {
-    if (!structure) {
-      toast.error("Sélectionnez une structure de prix active.");
-      return;
-    }
-    if (lines.length === 0) {
-      toast.error("Saisissez au moins une quantité (Super ou Gasoil).");
-      return;
-    }
-    exportProformaPdf(lines, {
-      number,
-      date,
-      structureLabel: structure.label || `Structure ${structure.country}`,
-      countryName: country?.name ?? null,
-      client: selectedClient
-        ? {
-            name: selectedClient.name,
-            address: selectedClient.address,
-            phone: selectedClient.phone,
-            taxId: selectedClient.tax_id,
-          }
-        : null,
-    });
-    toast.success("Proforma exporté en PDF");
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(3)].map((_, i) => (
-          <Skeleton key={i} className="h-24 w-full" />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <ReceiptText className="w-6 h-6 text-primary" />
-            Proforma
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Établissez une facture proforma à partir de la structure de prix officielle ({country?.name ?? "pays de travail"}) :
-            base taxable, base exonérée et TVA.
-          </p>
-        </div>
-        <Button onClick={handleExport} className="gap-2">
-          <FileDown className="w-4 h-4" />
-          Exporter en PDF
-        </Button>
-      </div>
-
-      {structures.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-3">
-            <Fuel className="w-12 h-12 mx-auto text-muted-foreground" />
-            <p className="font-medium">Aucune structure de prix disponible</p>
-            <p className="text-sm text-muted-foreground">
-              Importez d'abord une structure de prix pour générer un proforma.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Paramètres du proforma</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <Label>Numéro</Label>
-                <Input value={number} onChange={(e) => setNumber(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Date</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Structure de prix</Label>
-                <Select value={effectiveStructureId} onValueChange={setStructureId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choisir une structure" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {structures.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {(s.label || `Structure ${s.country}`) +
-                          ` — ${formatDateFr(s.effective_date)}`}
-                        {s.is_active ? " (active)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Client</Label>
-                <Select value={clientId} onValueChange={setClientId} disabled={clientsLoading}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Client" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="passage">Client de passage</SelectItem>
-                    {clients.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Quantité Super (litres)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={superQty}
-                  onChange={(e) => setSuperQty(e.target.value)}
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Quantité Gasoil (litres)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={gasoilQty}
-                  onChange={(e) => setGasoilQty(e.target.value)}
-                  placeholder="0"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Détail du proforma</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {lines.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-6 text-center">
-                  Saisissez une quantité de Super et/ou de Gasoil pour voir le détail.
-                </p>
-              ) : (
-                <>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Produit</TableHead>
-                        <TableHead className="text-right">Qté (L)</TableHead>
-                        <TableHead className="text-right">PU TTC</TableHead>
-                        <TableHead className="text-right">Base taxable</TableHead>
-                        <TableHead className="text-right">Base exonérée</TableHead>
-                        <TableHead className="text-right">TVA</TableHead>
-                        <TableHead className="text-right">Total TTC</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {lines.map((line) => {
-                        const t = computeLineTotals(line);
-                        return (
-                          <TableRow key={line.product}>
-                            <TableCell className="font-medium">{line.productLabel}</TableCell>
-                            <TableCell className="text-right font-mono">
-                              {fmt(line.quantity)}
-                            </TableCell>
-                            <TableCell className="text-right font-mono">
-                              {fmt(line.breakdown.ttc)}
-                            </TableCell>
-                            <TableCell className="text-right font-mono">
-                              {fmt(t.baseTaxable)}
-                            </TableCell>
-                            <TableCell className="text-right font-mono">
-                              {fmt(t.baseExoneree)}
-                            </TableCell>
-                            <TableCell className="text-right font-mono">{fmt(t.tva)}</TableCell>
-                            <TableCell className="text-right font-mono font-semibold">
-                              {fmt(t.ttc)}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-
-                  <div className="mt-6 flex justify-end">
-                    <div className="w-full max-w-sm space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Base taxable HT</span>
-                        <span className="font-mono">{fmt(totals.baseTaxable)} FCFA</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Base exonérée</span>
-                        <span className="font-mono">{fmt(totals.baseExoneree)} FCFA</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">TVA (18%)</span>
-                        <span className="font-mono">{fmt(totals.tva)} FCFA</span>
-                      </div>
-                      <div className="flex justify-between text-base font-bold border-t pt-2 mt-2">
-                        <span>Total TTC</span>
-                        <span className="font-mono text-primary">{fmt(totals.ttc)} FCFA</span>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
-    </div>
-  );
-};
+import {useState} from 'react';
+import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
+import {useSearchParams} from 'react-router-dom';
+import {supabase} from '@/integrations/supabase/client';
+import {useScope} from '@/hooks/useScope';
+import {usePermissions} from '@/hooks/usePermissions';
+import {readAllScopedRows} from '@/lib/scopedRows';
+import {exportProformaPdf,computeTotals} from '@/lib/proforma';
+import {proformaStage,canConvertProforma,proformaQuantities,type CustomerProforma} from '@/lib/customerProformas';
+import {openStoredFile} from '@/lib/storageFiles';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
+import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogFooter} from '@/components/ui/dialog';
+import {Skeleton} from '@/components/ui/skeleton';
+import {toast} from 'sonner';
+const db=supabase as any;
+const today=()=>new Date().toISOString().slice(0,10);
+export function ProformaModule() {
+ const {tenantId,countryId,scopeQuery}=useScope();const {can}=usePermissions();const qc=useQueryClient();
+ const [params,setParams]=useSearchParams();const search=params.get('proforma_search')??'';
+ const [open,setOpen]=useState(false);const [detail,setDetail]=useState<CustomerProforma|null>(null);const [convert,setConvert]=useState<CustomerProforma|null>(null);
+ const blank=()=>({client_id:'',issue_date:today(),valid_until:today(),super:'',gasoil:''});const [form,setForm]=useState(blank);const [reference,setReference]=useState('');const [orderDate,setOrderDate]=useState(today);
+ const q=useQuery({queryKey:['customer-proformas',tenantId,countryId],enabled:!!tenantId&&!!countryId,queryFn:async()=>{
+  const [rows,clients,events]=await Promise.all([
+   readAllScopedRows<CustomerProforma>(()=>scopeQuery(db.from('b2b_customer_proformas').select('*')).order('created_at',{ascending:false}).order('id')),
+   db.rpc('customer_proforma_clients',{_tenant:tenantId,_country:countryId}),
+   readAllScopedRows<any>(()=>scopeQuery(db.from('b2b_customer_proforma_events').select('*')).order('created_at').order('id'))]);
+  if(clients.error)throw new Error(clients.error.message);return {rows,clients:clients.data as {id:string;name:string}[],events};}});
+ const mutate=useMutation({mutationFn:async({action,data}:{action:string;data:any})=>{
+  const r=await db.rpc('customer_proforma_action',{_action:action,_tenant:tenantId,_country:countryId,_data:data});if(r.error)throw new Error(r.error.message);return r.data as string;
+ },onSuccess:()=>{void qc.invalidateQueries({queryKey:['customer-proformas']});void qc.invalidateQueries({queryKey:['customer-orders']});setOpen(false);setConvert(null);toast.success('Proforma enregistrée');},onError:e=>toast.error(e.message)});
+ const [issuing,setIssuing]=useState(false);
+ const issue=async(p:CustomerProforma)=>{setIssuing(true);try{
+  const blob=exportProformaPdf(p.snapshot.lines,{number:p.number,date:p.issue_date,validUntil:p.valid_until,client:p.snapshot.client,structureLabel:p.snapshot.structureLabel,countryName:p.snapshot.countryName},p.snapshot.company,true);
+  if(!blob)throw new Error('PDF non généré');
+  const path=`${p.tenant_id}/${p.country_id}/${p.id}/document.pdf`;
+  const r=await supabase.storage.from('customer-proformas').upload(path,blob,{contentType:'application/pdf',upsert:false});
+  // A saved PDF can survive a lost issue response; never overwrite it on retry.
+  if(r.error && !['409','Duplicate'].includes(String((r.error as any).statusCode)) && !r.error.message.toLowerCase().includes('already exists'))throw r.error;
+  await mutate.mutateAsync({action:'issue',data:{id:p.id}});
+ }catch(e){toast.error((e as Error).message);}finally{setIssuing(false);}};
+ const save=()=>{try{if(!form.client_id)throw new Error('Sélectionnez un client créé.');const lines=proformaQuantities(form.super,form.gasoil);mutate.mutate({action:'create',data:{client_id:form.client_id,issue_date:form.issue_date,valid_until:form.valid_until,lines}});}catch(e){toast.error((e as Error).message);}};
+ const busy=mutate.isPending||issuing;const rows=(q.data?.rows??[]).filter(p=>`${p.number} ${p.snapshot.client.name}`.toLowerCase().includes(search.toLowerCase()));
+ return <div className="space-y-4"><div className="flex flex-wrap justify-between gap-3"><div><h2 className="text-xl font-display font-semibold">Proformas clients</h2><p className="text-sm text-muted-foreground">Devis enregistrés, PDF conservés et conversion vers vos commandes clients. Aucun mouvement de stock.</p></div>{can('proforma.create')&&<Button onClick={()=>{setForm(blank());setOpen(true);}}>Nouvelle proforma client</Button>}</div>
+ <Input aria-label="Rechercher une proforma" placeholder="Numéro ou client…" value={search} onChange={e=>setParams(prev=>{const next=new URLSearchParams(prev);next.set('proforma_search',e.target.value);return next;})}/>
+ {q.isLoading?<Skeleton className="h-64"/>:q.error?<p role="alert" className="text-destructive">{q.error.message}</p>:<div className="overflow-x-auto border rounded-lg"><table className="w-full text-sm"><thead className="bg-secondary"><tr>{['Numéro / date','Client','Validité','Total TTC','État','Actions'].map(h=><th key={h} className="p-3 text-left whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{rows.map(p=><tr key={p.id} className="border-t"><td className="p-3 whitespace-nowrap">{p.number}<div className="text-xs text-muted-foreground">{p.issue_date}</div></td><td className="p-3">{p.snapshot.client.name}</td><td className="p-3">{p.valid_until}</td><td className="p-3 whitespace-nowrap">{computeTotals(p.snapshot.lines).ttc.toLocaleString('fr-FR')} FCFA</td><td className="p-3">{proformaStage(p,today())}</td><td className="p-3"><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setDetail(p)}>Détail & historique</Button>{p.status==='draft'&&p.valid_until>=today()&&can('proforma.create')&&<Button size="sm" disabled={busy} onClick={()=>void issue(p)}>Émettre et conserver le PDF</Button>}{p.pdf_path&&can('proforma.export')&&<Button size="sm" variant="outline" onClick={async()=>{if(!await openStoredFile('customer-proformas',p.pdf_path!,`${p.number}.pdf`))toast.error('Ouverture du PDF refusée');}}>PDF conservé</Button>}{p.status==='issued'&&p.valid_until>=today()&&can('proforma.edit')&&<Button size="sm" disabled={busy} onClick={()=>mutate.mutate({action:'accept',data:{id:p.id}})}>Marquer acceptée</Button>}{canConvertProforma(p,today())&&can('proforma.edit')&&can('orders.create')&&<Button size="sm" disabled={busy} onClick={()=>{setReference('');setOrderDate(today());setConvert(p);}}>Créer le BC client</Button>}{['draft','issued','accepted'].includes(p.status)&&can('proforma.edit')&&<Button size="sm" variant="ghost" disabled={busy} onClick={()=>{const reason=window.prompt('Motif d’annulation (5 caractères minimum)');if(reason)mutate.mutate({action:'cancel',data:{id:p.id,reason}});}}>Annuler</Button>}</div></td></tr>)}{!rows.length&&<tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Aucune proforma client enregistrée.</td></tr>}</tbody></table></div>}
+ <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Nouvelle proforma client</DialogTitle></DialogHeader><div><Label htmlFor="proforma-client">Client</Label><Select value={form.client_id} onValueChange={v=>setForm({...form,client_id:v})}><SelectTrigger id="proforma-client"><SelectValue placeholder="Choisir un client créé"/></SelectTrigger><SelectContent>{q.data?.clients.map(c=><SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>{[['issue_date','Date d’émission','date'],['valid_until','Valable jusqu’au','date'],['super','Volume Super (L)','number'],['gasoil','Volume Gasoil (L)','number']].map(([k,label,type])=><div key={k}><Label htmlFor={`proforma-${k}`}>{label}</Label><Input id={`proforma-${k}`} type={type} min={type==='number'?'0':undefined} step={type==='number'?'any':undefined} value={form[k as keyof typeof form]} onChange={e=>setForm({...form,[k]:e.target.value})}/></div>)}<p className="text-sm text-muted-foreground">Le prix et les taxes proviennent de la structure officielle active à la date d’émission. Le numéro est attribué automatiquement. Indiquez la validité souhaitée.</p><DialogFooter><Button disabled={busy} onClick={save}>Enregistrer le brouillon</Button></DialogFooter></DialogContent></Dialog>
+ <Dialog open={!!convert} onOpenChange={()=>setConvert(null)}><DialogContent><DialogHeader><DialogTitle>Convertir {convert?.number} en BC client</DialogTitle></DialogHeader><Label htmlFor="proforma-bc-reference">Référence du BC reçu du client</Label><Input id="proforma-bc-reference" value={reference} onChange={e=>setReference(e.target.value)}/><Label htmlFor="proforma-bc-date">Date du BC client</Label><Input id="proforma-bc-date" type="date" value={orderDate} max={today()} onChange={e=>setOrderDate(e.target.value)}/><p className="text-sm text-muted-foreground">Les produits et volumes sont repris sans ressaisie. Une proforma ne réserve aucun stock ; seuls les chargements liés au BC le font.</p><Button disabled={busy||!reference.trim()} onClick={()=>mutate.mutate({action:'convert',data:{id:convert?.id,reference,order_date:orderDate}})}>Enregistrer le BC issu de la proforma</Button></DialogContent></Dialog>
+ <Dialog open={!!detail} onOpenChange={()=>setDetail(null)}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{detail?.number} — Détail & historique</DialogTitle></DialogHeader><p>{detail?.snapshot.client.name}</p>{detail?.snapshot.lines.map(l=><p key={l.product}>{l.productLabel} · {l.quantity.toLocaleString('fr-FR')} L · {l.breakdown.ttc} FCFA/L · {(l.quantity*l.breakdown.ttc).toLocaleString('fr-FR')} FCFA</p>)}<p className="text-sm text-muted-foreground">Structure : {detail?.snapshot.structureLabel} · Valable jusqu’au {detail?.valid_until}</p>{detail?.customer_order_id&&<p>Bon de commande client créé et lié à cette proforma.</p>}{q.data?.events.filter(e=>e.proforma_id===detail?.id).map(e=><p key={e.id} className="text-sm">{new Date(e.created_at).toLocaleString('fr-FR')} · {({create:'Création',issue:'Émission',accept:'Acceptation',convert:'Conversion en BC',cancel:'Annulation'} as Record<string,string>)[e.action]} {e.reason}</p>)}</DialogContent></Dialog>
+ </div>;
+}

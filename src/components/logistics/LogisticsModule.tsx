@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { readAllScopedRows } from "@/lib/scopedRows";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,9 +85,12 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
   // Volet initial : 1 par défaut ; 5 seulement si demandé (« Saisir une réception »), demande consommée une fois
   const [rawSub, setSub] = useState<string>(() => { const v = sessionStorage.getItem("logistics-subtab"); sessionStorage.removeItem("logistics-subtab"); return v || "depot_supply"; });
   useEffect(() => { const on = (e: Event) => { sessionStorage.removeItem("logistics-subtab"); setSub(String((e as CustomEvent).detail)); }; window.addEventListener("lumatek:logistics-subtab", on); return () => window.removeEventListener("lumatek:logistics-subtab", on); }, []);
-  const sub = dischargesOnly ? "discharges" : rawSub;
+  const [logisticsParams, setLogisticsParams] = useSearchParams();
+  const sub = dischargesOnly ? "discharges" : logisticsParams.get("logi") || rawSub;
+  const selectSub = (v: string) => { setSub(v); setLogisticsParams(prev => { const next = new URLSearchParams(prev); next.set("logi", v); return next; }); };
   const [d, setD] = useState<Record<string, Row[]>>({});
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [dialog, setDialog] = useState<{ table: string; title: string; fields: Field[]; values: Row; id?: string } | null>(null);
   const [action, setAction] = useState<{ trip: Row; action: string; title: string } | null>(null);
   const [actionData, setActionData] = useState<Row>({});
@@ -98,10 +103,11 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
 
   const load = useCallback(async () => {
     if (!tenantId) return;
-    setLoading(true);
+    setLoading(true); setLoadError("");
+    try {
     const q = (t: string, sel = "*") => scopeQuery(db.from(t).select(sel));
     const res = await Promise.all([
-      q("logistics_trips").order("created_at", { ascending: false }).limit(300),
+      readAllScopedRows<Row>(() => q("logistics_trips").order("created_at", { ascending: false }).order("id")).then(data => ({ data })),
       q("logistics_carriers").order("name"),
       q("logistics_vehicles").order("registration"),
       q("logistics_compartments").order("position"),
@@ -110,11 +116,11 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
       q("logistics_seals").order("serial"),
       q("logistics_alerts"),
       q("supply_requests", "id,reference,status").not("status", "in", "(received,cancelled,rejected)"),
-      q("logistics_trip_loads"),
+      readAllScopedRows<Row>(() => q("logistics_trip_loads").order("id")).then(data => ({ data })),
       q("petroleum_products", "id,name,code"),
       q("stations", "id,name").order("name"),
-      db.from("clients").select("id,name").eq("tenant_id", tenantId).order("name"),
-      q("logistics_load_deliveries"),
+      q("clients", "id,name").order("name"),
+      readAllScopedRows<Row>(() => q("logistics_load_deliveries").order("id")).then(data => ({ data })),
       q("logistics_trip_events").in("action", ["rectify_delivery", "justify_variance"]).order("created_at", { ascending: false }).limit(200),
       q("depot_lifting_orders", "trip_id,number,status,depot_id,planned_date,vehicle_id,tanker_id"),
       q("depots", "id,name"),
@@ -123,9 +129,9 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
     const out: Record<string, Row[]> = {};
     res.forEach((r: Row, i: number) => { out[keys[i]] = r.data ?? []; if (r.error) console.error(keys[i], r.error); });
     setD(out);
-    setLoading(false);
+    } catch (error) { setLoadError(errMsg(error)); } finally { setLoading(false); }
   }, [tenantId, countryId, scopeQuery]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 30000); const focus = () => void load(); window.addEventListener("focus", focus); return () => { clearInterval(timer); window.removeEventListener("focus", focus); }; }, [load]);
 
   const name = (list: string, id?: string, key = "name") => (d[list] ?? []).find((x) => x.id === id)?.[key] ?? "—";
   const opts = (list: string, key: string, filter?: (x: Row) => boolean) => (d[list] ?? []).filter(filter ?? (() => true)).map((x) => ({ v: x.id, l: x[key] }));
@@ -248,6 +254,9 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
     : (new Date(exp).getTime() - Date.now()) / 864e5 <= 30 ? <Badge>{L("À échéance", "Due soon")}</Badge>
     : <Badge variant="outline">{L("Valide", "Valid")}</Badge>;
 
+  if (dischargesOnly && loadError) return <p role="alert" className="text-destructive">{loadError}</p>;
+  if (dischargesOnly) return <DischargesTab d={d} L={L} canValidate={canDischarge} onChanged={load} />;
+
   return (
     <div className="space-y-4">
       <div className={dischargesOnly ? "hidden" : "grid grid-cols-2 md:grid-cols-4 gap-3"}>
@@ -256,7 +265,7 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
         ))}
       </div>
       {loading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
-      <Tabs value={sub} onValueChange={setSub} permissionMap={{ depot_supply: "depot_purchases.view", liftings: "lifting_orders.view", loading_tracking: "loading_tracking.view", delivery_notes: "delivery_notes.view", discharges: "depotages.view", allocation: "lifting_allocation.view", provision: "station_provision.view", carriers: "carriers.view", vehicles: "fleet.view", drivers: "drivers.view", documents: "vehicle_documents.view", seals: "seals.view", supplies: "supplies.view", trips: "transport.view", map: "logistics_map.view", alerts: "logistics_alerts.view", stations: "station_tracking.view", three_stocks: "three_stocks.view", dashboard: "logistics_dashboard.view" }}>
+      <Tabs value={sub} onValueChange={selectSub} permissionMap={{ depot_supply: "depot_purchases.view", liftings: "lifting_orders.view", loading_tracking: "loading_tracking.view", delivery_notes: "delivery_notes.view", discharges: "depotages.view", allocation: "lifting_allocation.view", provision: "station_provision.view", carriers: "carriers.view", vehicles: "fleet.view", drivers: "drivers.view", documents: "vehicle_documents.view", seals: "seals.view", supplies: "supplies.view", trips: "transport.view", map: "logistics_map.view", alerts: "logistics_alerts.view", stations: "station_tracking.view", three_stocks: "three_stocks.view", dashboard: "logistics_dashboard.view" }}>
         <TabsList className={dischargesOnly ? "hidden" : "flex-wrap h-auto"}>
           <TabsTrigger value="depot_supply">1. {L("Approvisionnement dépôt (pro-formas & BC)", "Depot supply (pro-formas & POs)")}</TabsTrigger>
           <TabsTrigger value="liftings">2. {L("Bons d'enlèvement", "Lifting orders")}</TabsTrigger>

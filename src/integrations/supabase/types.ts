@@ -692,6 +692,140 @@ export type Database = {
           },
         ]
       }
+      b2b_customer_proforma_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          country_id: string
+          created_at: string
+          id: string
+          proforma_id: string
+          reason: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          country_id: string
+          created_at?: string
+          id?: string
+          proforma_id: string
+          reason?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          country_id?: string
+          created_at?: string
+          id?: string
+          proforma_id?: string
+          reason?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "b2b_customer_proforma_events_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_proforma_events_proforma_id_fkey"
+            columns: ["proforma_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_customer_proformas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_proforma_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      b2b_customer_proformas: {
+        Row: {
+          client_id: string
+          country_id: string
+          created_at: string
+          created_by: string | null
+          customer_order_id: string | null
+          id: string
+          issue_date: string
+          number: string
+          pdf_path: string | null
+          snapshot: NonNullable<Json>
+          status: string
+          tenant_id: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          country_id: string
+          created_at?: string
+          created_by?: string | null
+          customer_order_id?: string | null
+          id?: string
+          issue_date: string
+          number: string
+          pdf_path?: string | null
+          snapshot: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          valid_until: string
+        }
+        Update: {
+          client_id?: string
+          country_id?: string
+          created_at?: string
+          created_by?: string | null
+          customer_order_id?: string | null
+          id?: string
+          issue_date?: string
+          number?: string
+          pdf_path?: string | null
+          snapshot?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "b2b_customer_proformas_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_proformas_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_proformas_customer_order_id_fkey"
+            columns: ["customer_order_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_customer_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_proformas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       b2b_exceptions: {
         Row: {
           actor_id: string
@@ -10408,6 +10542,23 @@ export type Database = {
           _to_type: string
         }
         Returns: string
+      }
+      customer_proforma_action: {
+        Args: {
+          _action: string
+          _country: string
+          _data: Json
+          _tenant: string
+        }
+        Returns: string
+      }
+      customer_proforma_clients: {
+        Args: { _country: string; _tenant: string }
+        Returns: Json
+      }
+      customer_proforma_tax: {
+        Args: { _elements: Json; _keywords: string[]; _product: string }
+        Returns: number
       }
       delete_fiscal_year: {
         Args: { _id: string; _reason: string }

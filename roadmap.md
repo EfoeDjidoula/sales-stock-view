@@ -139,6 +139,14 @@
 - [x] Actualiser les écrans stock et clarifier les validations N+1 sans créer un second chemin de validation.
 - [x] Remplacer le menu Commandes par les BC clients ; lier les chargements B2B, réserver les volumes, décompter les réceptions et conserver la traçabilité.
 - [x] Vérifier les parcours connectés et les tests, puis enregistrer les changements. Essais serveur annulés ; formulaires et stock vérifiés connecté sur ordinateur/téléphone.
-- [ ] Regroupements de menus : hors de ce chantier, attendent une validation séparée.
+- [x] Regroupements de menus validés et traités dans le chantier Menus et proformas clients.
 
-- [ ] Publier ces écrans — attend l’action de publication du propriétaire ; les nouveaux chargements B2B exigent désormais un BC client.
+- [x] Écrans stock/BC publiés le 13/12/2026 à 12:35 UTC.
+
+## Menus et proformas clients (13/12/2026)
+- [x] Unifier Dépotages : réception et historique, périmètre station et B2B inchangés.
+- [x] Regrouper Clients & B2B et retirer les accès obsolètes avec redirections.
+- [x] Enregistrer les proformas clients, conserver les PDF privés et proposer la conversion en BC avec référence réelle.
+- [x] Vérifier permissions, parcours connecté ordinateur/téléphone et PDF (simulation réseau sans écriture), régression serveur annulée, 335 tests réussis.
+
+- [ ] Publier les nouveaux menus et proformas — attend l’action du propriétaire.

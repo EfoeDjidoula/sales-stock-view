@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { normalizeMenu } from "@/lib/menuAliases";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { IntellectualPropertyDialog } from "@/components/IntellectualPropertyDialog";
 import { HelpButton } from "@/components/help/HelpDrawer";
@@ -78,8 +80,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
-const ProSuiteModule = lazy(() => import("@/components/pro/ProSuiteModule"));
-const PeriodicReportsModule = lazy(() => import("@/components/reports/PeriodicReportsModule"));
+const PeriodicReportsModule = lazy(() => import("@/components/reports/ReportsHub").then(m => ({default:m.ReportsHub})));
 const SynthesisModule = lazy(() => import("@/components/synthesis/SynthesisModule"));
 const WorkflowModule = lazy(() => import("@/components/workflow/WorkflowModule"));
 const HseModule = lazy(() => import("@/components/hse/HseModule"));
@@ -88,11 +89,10 @@ const TenantSettingsModule = lazy(() =>
   import("@/components/tenant/TenantSettingsModule").then((m) => ({ default: m.TenantSettingsModule })),
 );
 const BiModule = lazy(() => import("@/components/bi/BiModule").then((m) => ({ default: m.BiModule })));
-const OrdersModule = lazy(() => import("@/components/orders/CustomerOrdersModule").then((m) => ({ default: m.CustomerOrdersModule })));
+const OrdersModule = lazy(() => import("@/components/orders/CustomerCommerceModule").then((m) => ({ default: m.CustomerCommerceModule })));
 const DepotageModule = lazy(() =>
   import("@/components/depotage/DepotageModule").then((m) => ({ default: m.DepotageModule })),
 );
-const TrucksModule = lazy(() => import("@/components/trucks/TrucksModule").then((m) => ({ default: m.TrucksModule })));
 const UsersModule = lazy(() => import("@/components/users/UsersModule").then((m) => ({ default: m.UsersModule })));
 const StockEngineModule = lazy(() =>
   import("@/components/stock/StockEngineModule").then((m) => ({ default: m.StockEngineModule })),
@@ -128,17 +128,13 @@ const PerequationModule = lazy(() =>
   import("@/components/perequation/PerequationModule").then((m) => ({ default: m.PerequationModule })),
 );
 const ClientsModule = lazy(() =>
-  import("@/components/clients/ClientsModule").then((m) => ({ default: m.ClientsModule })),
+  import("@/components/clients/ClientsHub").then((m) => ({ default: m.ClientsHub })),
 );
-const B2BModule = lazy(() => import("@/components/clients/B2BModule").then((m) => ({ default: m.B2BModule })));
 const SuppliersModule = lazy(() =>
   import("@/components/suppliers/SuppliersModule").then((m) => ({ default: m.SuppliersModule })),
 );
 const PriceStructureModule = lazy(() =>
   import("@/components/pricing/PriceStructureModule").then((m) => ({ default: m.PriceStructureModule })),
-);
-const ProformaModule = lazy(() =>
-  import("@/components/proforma/ProformaModule").then((m) => ({ default: m.ProformaModule })),
 );
 const StationAnalysisModule = lazy(() =>
   import("@/components/analysis/StationAnalysisModule").then((m) => ({ default: m.StationAnalysisModule })),
@@ -218,7 +214,7 @@ const TAB_META: Record<string, { label: string; icon: typeof TrendingUp }> = {
   proforma: { label: "Proforma", icon: FileText },
   analyse_ia: { label: "Analyse IA", icon: BarChart3 },
   support: { label: "Mes tickets", icon: LifeBuoy },
-  clients: { label: "Clients", icon: Users },
+  clients: { label: "Clients & B2B", icon: Users },
   b2b: { label: "Clients B2B", icon: Contact },
   fuel_cards: { label: "Cartes carburant", icon: CreditCard },
   fournisseurs: { label: "Fournisseurs", icon: Building2 },
@@ -227,7 +223,7 @@ const TAB_META: Record<string, { label: string; icon: typeof TrendingUp }> = {
   societe: { label: "Paramètres client", icon: Building2 },
   workflows: { label: "Workflows & approbations", icon: ShieldCheck },
   suite_pro: { label: "Suite Pro", icon: FileText },
-  rapports: { label: "Rapports périodiques", icon: FileText },
+  rapports: { label: "Rapports & Outils", icon: FileText },
   etats_synthese: { label: "États de synthèse & Contrôle", icon: Scale },
 };
 
@@ -242,7 +238,7 @@ const TAB_RBAC: Record<string, string[] | null> = {
   reconciliation: ["reconciliation.view"],
   anti_fraude: ["fraud.view"],
   historique: ["index_entries.view"],
-  commandes: ["orders.view"],
+  commandes: ["orders.view", "proforma.view"],
   chaine_appro: ["supplies.view"],
   logistique_avancee: ["supplies.view"],
   depotage: ["depotages.view"],
@@ -264,7 +260,7 @@ const TAB_RBAC: Record<string, string[] | null> = {
   proforma: ["proforma.view"],
   analyse_ia: ["assistant.view"],
   support: null,
-  clients: ["clients.view"],
+  clients: ["clients.view", "b2b.view"],
   b2b: ["b2b.view"],
   fuel_cards: ["fuel_cards.view"],
   fournisseurs: ["suppliers.view"],
@@ -273,7 +269,7 @@ const TAB_RBAC: Record<string, string[] | null> = {
   societe: ["settings.administer", "settings.edit"],
   workflows: ["workflows.view", "workflows.manage"],
   suite_pro: ["pro_suite.view"],
-  rapports: ["periodic_reports.view"],
+  rapports: ["periodic_reports.view", "pro_suite.view"],
   etats_synthese: ["synthesis.view"],
 };
 
@@ -324,6 +320,7 @@ const TAB_EXTRA_MODULE: Record<string, string> = {
 };
 
 const Index = () => {
+  const [routeParams, setRouteParams] = useSearchParams();
   const [selectedStation, setSelectedStation] = useState<DbStation | null>(null);
   const [period, setPeriod] = useState<Period>("day");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -363,6 +360,8 @@ const Index = () => {
           return (perm ?? []).some((p) => permissions.has(p));
         });
     return base.filter((tab) => {
+      if (["camions", "depotage_compartiment", "b2b", "proforma", "suite_pro"].includes(tab)) return false;
+      if (tab === "commandes" && !permissions.has("orders.view") && !(permissions.has("proforma.view") && isModuleEnabled("proforma")) && !isPlatformAdmin) return false;
       if (license.isLimited && !LIMITED_TABS.includes(tab)) return false;
       const keys = [TAB_MODULE[tab], TAB_EXTRA_MODULE[tab]].filter(Boolean) as string[];
       return keys.every((k) => isModuleEnabled(k));
@@ -370,7 +369,8 @@ const Index = () => {
   }, [currentUserRole, enabledMap, license.isLimited, permissions, isPlatformAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [activeTab, setActiveTab] = useState(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = normalizeMenu(params);
     return fromUrl && fromUrl in TAB_META ? fromUrl : "command";
   });
   const [importOpen, setImportOpen] = useState(false);
@@ -379,16 +379,21 @@ const Index = () => {
   const tabIsDefault = useRef(true);
   const selectTab = (tab: string) => {
     tabIsDefault.current = false;
-    setActiveTab(tab);
+    const params = new URLSearchParams(window.location.search);
+    params.set("tab", tab);
+    const normalized = normalizeMenu(params);
+    setRouteParams(params, { replace: true });
+    setActiveTab(normalized);
   };
 
   // La section active est reflétée dans l'adresse (?tab=) pour le partage et le retour arrière
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("tab") === activeTab) return;
-    url.searchParams.set("tab", activeTab);
-    window.history.replaceState(window.history.state, "", url.toString());
-  }, [activeTab]);
+    const next = new URLSearchParams(routeParams);
+    normalizeMenu(next);
+    next.set("tab", activeTab);
+    if (routeParams.toString() === next.toString()) return;
+    setRouteParams(next, { replace: true });
+  }, [activeTab, routeParams, setRouteParams]);
 
   // Navigation demandée par un module (ex. Dépotages → Logistique, réception)
   useEffect(() => {
@@ -806,27 +811,10 @@ const Index = () => {
                   )}
                 </TabsContent>
 
-                <TabsContent value="depotage_compartiment" className="animate-fade-in">
-                  {canAccessTab("depotage_compartiment") ? (
-                    <LogisticsModule dischargesOnly />
-                  ) : (
-                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
-                  )}
-                </TabsContent>
-
                 {/* Dépotages Tab */}
                 <TabsContent value="depotage" className="animate-fade-in">
                   {canAccessTab("depotage") ? (
                     <DepotageModule />
-                  ) : (
-                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-                  )}
-                </TabsContent>
-
-                {/* Camions Tab */}
-                <TabsContent value="camions" className="animate-fade-in">
-                  {canAccessTab("camions") ? (
-                    <TrucksModule />
                   ) : (
                     <AccessDenied onGoBack={() => setActiveTab("ventes")} />
                   )}
@@ -848,13 +836,7 @@ const Index = () => {
                   )}
                 </TabsContent>
 
-                <TabsContent value="b2b" className="animate-fade-in">
-                  {canAccessTab("b2b") ? (
-                    <B2BModule />
-                  ) : (
-                    <AccessDenied onGoBack={() => setActiveTab(allowedTabs[0] ?? "ventes")} />
-                  )}
-                </TabsContent>
+
 
                 <TabsContent value="fournisseurs" className="animate-fade-in">
                   {canAccessTab("fournisseurs") ? (
@@ -918,22 +900,10 @@ const Index = () => {
                     <AccessDenied onGoBack={() => setActiveTab("ventes")} />
                   )}
                 </TabsContent>
-                <TabsContent value="suite_pro" className="animate-fade-in">
-                  {canAccessTab("suite_pro") ? (
-                    <ProSuiteModule />
-                  ) : (
-                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-                  )}
-                </TabsContent>
+
 
                 {/* Proforma Tab */}
-                <TabsContent value="proforma" className="animate-fade-in">
-                  {canAccessTab("proforma") ? (
-                    <ProformaModule />
-                  ) : (
-                    <AccessDenied onGoBack={() => setActiveTab("ventes")} />
-                  )}
-                </TabsContent>
+
 
                 {/* Exercices Tab */}
                 <TabsContent value="exercices" className="animate-fade-in">
