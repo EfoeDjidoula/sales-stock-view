@@ -1,5 +1,6 @@
 import { LiftingCorrectionDialog } from "./LiftingCorrectionDialog";
 import { correctionAllowed } from "@/lib/liftingCorrection";
+import { customerPlanFits, eligibleCustomerOrders, type CustomerOrderLine } from "@/lib/customerOrders";
 import { isTowed } from "@/lib/fleet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -36,8 +37,8 @@ const STATUS: Record<LiftingStatus, [string, string, "default" | "secondary" | "
   signed: ["Signé", "Signed", "default"],
   cancelled: ["Annulé", "Cancelled", "destructive"],
 };
-type Line = { compartment_id?: string; position?: number; capacity?: number; product_id: string; qty_litres: string; destination_type: "station" | "client"; station_id: string; client_id: string; stop_order: string };
-const blank = (extra: Partial<Line> = {}): Line => ({ product_id: "", qty_litres: "", destination_type: "station", station_id: "", client_id: "", stop_order: "1", ...extra });
+type Line = { compartment_id?: string; position?: number; capacity?: number; product_id: string; qty_litres: string; destination_type: "station" | "client"; station_id: string; client_id: string; stop_order: string; customer_order_line_id: string };
+const blank = (extra: Partial<Line> = {}): Line => ({ product_id: "", qty_litres: "", destination_type: "station", station_id: "", client_id: "", stop_order: "1", customer_order_line_id: "", ...extra });
 
 /** 2. Bons d'enlèvement : BC payé/crédit → camion & chauffeur disponibles → plan par compartiment → signature (écritures via depot_supply_action). */
 export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean; canValidate: boolean }) => {
@@ -78,15 +79,16 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
       q("logistics_drivers", "id,full_name,phone,license_number").order("full_name"),
       q("petroleum_products", "id,name").order("name"),
       q("stations", "id,name").order("name"),
-      db.from("clients").select("id,name").eq("tenant_id", tenantId).eq("is_active", true).order("name"),
+      scopeQuery(db.from("clients").select("id,name")).eq("is_active", true).order("name"),
       q("depots", "id,name").order("name"),
       q("logistics_trip_loads"),
       q("logistics_trips", "id,reference,status"),
       db.rpc("logistics_vehicle_availability", { _tenant: tenantId, _country: countryId }),
       db.rpc("logistics_driver_availability", { _tenant: tenantId, _country: countryId }),
+      db.rpc("b2b_customer_order_overview", { _tenant: tenantId, _country: countryId }),
       q("stock_movements", "depot_id,product_id,quantity").eq("location_type", "depot").eq("movement_type", "initial").eq("status", "validated"),
     ]);
-    const keys = ["orders", "liftings", "vehicles", "compartments", "drivers", "products", "stations", "clients", "depots", "loads", "trips", "vAvail", "dAvail", "initial"];
+    const keys = ["orders", "liftings", "vehicles", "compartments", "drivers", "products", "stations", "clients", "depots", "loads", "trips", "vAvail", "dAvail", "customerOrders", "initial"];
     const out: Record<string, Row[]> = {};
     res.forEach((r: Row, i: number) => { out[keys[i]] = r.data ?? []; if (r.error) console.error(keys[i], r.error); });
     setD(out); setLoading(false);
@@ -116,7 +118,9 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
   const total = plan.reduce((s, l) => s + (Number(l.qty_litres) || 0), 0);
   const excess = planExcess(plan.filter((l) => l.product_id), balances);
   const byProduct = planByProduct(plan);
-  const upd = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const customerOrders = (d.customerOrders ?? []) as CustomerOrderLine[];
+  const fitsCustomerOrders = customerPlanFits(customerOrders, plan);
+  const upd = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch, ...(patch.client_id !== undefined || patch.product_id !== undefined || patch.destination_type !== undefined ? { customer_order_line_id: "" } : {}) } : l)));
 
   const openNew = () => { setF({ planned_date: new Date().toISOString().slice(0, 10) }); setMode("mono"); setMonoProduct(""); setLines([]); setActiveComp(undefined); setDeparting(false); setOpen(true); };
   const act = async (action: string, data: Row, ok: string) => {
@@ -130,6 +134,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
     if (!f.depot_id || !f.vehicle_id || !f.driver_id) return toast.error(L("Dépôt, camion et chauffeur obligatoires", "Depot, truck and driver required"));
     if (truck?.kind === "tractor" && !f.tanker_id) return toast.error(L("Choisissez la citerne attelée au tracteur", "Choose the tanker hitched to the tractor"));
     if (plan.some((l) => !l.product_id)) return toast.error(L("Produit manquant", "Missing product"));
+    if (!fitsCustomerOrders) return toast.error(L("Sélectionnez un BC client compatible et respectez son volume libre.", "Select a compatible customer PO and respect its available volume."));
     if (plan.some((l) => (l.destination_type === "station" ? !l.station_id : !l.client_id))) return toast.error(L("Site de destination manquant", "Missing destination"));
     if (total !== capacity) return toast.error(L("Le camion doit être chargé à son volume total", "The truck must be loaded to full capacity"));
     if (excess.length) return toast.error(L("Quantité supérieure au stock disponible du dépôt", "Quantity above the depot available stock"));
@@ -392,6 +397,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
                     {l.destination_type === "station"
                       ? <Select value={l.station_id} onValueChange={(v) => upd(i, { station_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{(d.stations ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
                       : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{(d.clients ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>}</div>
+                  {l.destination_type === "client" && <div><Label className="text-xs" htmlFor={`lifting-bc-${i}`}>{L("Bon de commande client", "Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={(v) => upd(i, { customer_order_line_id: v })}><SelectTrigger id={`lifting-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC", "Select customer PO")} /></SelectTrigger><SelectContent>{eligibleCustomerOrders(customerOrders, l.client_id, mode === "mono" ? monoProduct : l.product_id).map((o) => <SelectItem key={o.id} value={o.id}>{o.reference} · {fmt(o.available_litres)} L {L("libres", "available")}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">{L("Le BC doit correspondre au client et au produit. Le volume est réservé dès l’établissement du BE.", "The PO must match the client and product. Drafting reserves the volume.")}</p></div>}
                   <div><Label className="text-xs">{L("Ordre d'arrêt", "Stop #")}</Label><Input type="number" min={1} value={l.stop_order} onChange={(e) => upd(i, { stop_order: e.target.value })} /></div>
                 </div>
               ))}
@@ -406,7 +412,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
           )}
           {vehId && capacity <= 0 && <p className="text-sm text-destructive">{L("Ce véhicule n'a ni capacité ni compartiments configurés.", "This vehicle has no capacity or compartments configured.")}</p>}
           <div><Label>{L("Observations", "Notes")}</Label><Textarea value={f.observations ?? ""} onChange={(e) => setF({ ...f, observations: e.target.value })} /></div>
-          <DialogFooter><Button disabled={busy || departing || !order || !vehId || total !== capacity || excess.length > 0} onClick={save}>{departing ? L("Départ vers le dépôt…", "Leaving for the depot…") : L("Établir le BE", "Draft lifting order")}</Button></DialogFooter>
+          <DialogFooter><Button disabled={busy || departing || !order || !vehId || total !== capacity || excess.length > 0 || !fitsCustomerOrders} onClick={save}>{departing ? L("Départ vers le dépôt…", "Leaving for the depot…") : L("Établir le BE", "Draft lifting order")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -30,7 +30,7 @@ export function BlQuantitiesTable({ note }: { note: DeliveryNote }) {
       <TableBody>
         {q.lines.map((l) => (
           <TableRow key={l.load_id}>
-            <TableCell>{l.compartment ?? "—"}</TableCell><TableCell>{l.product}</TableCell>
+            <TableCell>{l.compartment ?? "—"}</TableCell><TableCell>{l.product}{l.customer_order && <div className="text-xs text-muted-foreground">BC client : {l.customer_order}</div>}</TableCell>
             <TableCell className="text-right tabular-nums">{fmt(l.litres)}</TableCell>
             <TableCell className="text-right tabular-nums">{l.received === null ? <span className="text-muted-foreground">Non dépoté</span> : fmt(l.received)}</TableCell>
             <TableCell className="text-right"><VarianceBadge v={l.variance} pct={l.variancePct} /></TableCell>

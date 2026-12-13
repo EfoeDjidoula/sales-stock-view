@@ -1,0 +1,2 @@
+- CustomerOrdersModule owns the commandes screen; historic OrdersModule/orders remain unused and preserved. Why: customer commitments must not be confused with procurement history.
+- Customer order writes use b2b_customer_order_action; read balances from b2b_customer_order_overview, and attach one order line per client load via logistics_set_loads. Why: server reservations and actual confirmed receipts decide available and delivered quantities, not browser state.

@@ -9,7 +9,7 @@ export interface DeliveryNote {
   superseded_at?: string | null; correction_of?: string | null; correction_reason?: string | null;
   /** Quantité réellement dépotée par load_id (jauge cuve, sinon livraison confirmée). */
   received?: Record<string, number>;
-  snapshot: { site: string; trip: string; be: string | null; truck: string; tanker: string | null; driver: string; license: string | null; loaded_at: string; seals: string[]; brand: import("./branding").BrandIdentity; lines: { load_id: string; product: string; compartment: number | null; litres: number }[] };
+  snapshot: { site: string; trip: string; be: string | null; truck: string; tanker: string | null; driver: string; license: string | null; loaded_at: string; seals: string[]; brand: import("./branding").BrandIdentity; lines: { load_id: string; product: string; compartment: number | null; litres: number; customer_order?: string | null }[] };
   signatures: BlSignature[]; events: { action: string; created_at: string; actor: string | null; details: { role?: BlRole; decision?: string } }[];
 }
 /** Gérant pour une station, responsable de site/chantier pour un client B2B. */
@@ -37,7 +37,7 @@ export function nextSignatureRole(note: DeliveryNote, userId: string, canCollect
 export function blDecision(signatures: BlSignature[]) {
   return signatures.find(s => s.role === "consignee")?.decision ?? "pending";
 }
-export interface BlLineQty { load_id: string; product: string; compartment: number | null; litres: number; received: number | null; variance: number | null; variancePct: number | null }
+export interface BlLineQty { customer_order?: string | null; load_id: string; product: string; compartment: number | null; litres: number; received: number | null; variance: number | null; variancePct: number | null }
 /** Écart chauffeur = quantité dépotée − volume BL (négatif = manquant). */
 export function blQuantities(note: Pick<DeliveryNote, "snapshot" | "received">) {
   const lines: BlLineQty[] = note.snapshot.lines.map((l) => {

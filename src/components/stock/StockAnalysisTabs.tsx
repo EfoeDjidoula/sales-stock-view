@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { supabase } from "@/integrations/supabase/client";
+import { readAllScopedRows } from "@/lib/scopedRows";
+import { useSearchParams } from "react-router-dom";
 import { useScope } from "@/hooks/useScope";
 import { toast } from "sonner";
 import { Check, X, Loader2, Save } from "lucide-react";
@@ -50,27 +52,27 @@ const useMovements = (reload: number, filter?: (q: any) => any, table = "stock_m
   const { scopeQuery, tenantId } = useScope();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const load = useCallback(() => {
     if (!tenantId) return;
     setLoading(true);
-    let q = scopeQuery(db.from(table).select("*"));
-    if (filter) q = filter(q);
-    q.order("movement_date", { ascending: true }).order("created_at", { ascending: true }).limit(2000)
-      .then(({ data, error }: { data: Row[] | null; error: Error | null }) => {
-        if (error) toast.error(error.message);
-        setRows(data || []);
-        setLoading(false);
-      });
+    setError("");
+    readAllScopedRows<Row>(() => {
+      let q = scopeQuery(db.from(table).select("*"));
+      if (filter) q = filter(q);
+      return q.order("movement_date", { ascending: true }).order("created_at", { ascending: true }).order("id");
+    }).then(setRows).catch((error) => { setRows([]); setError(error.message); toast.error(error.message); }).finally(() => setLoading(false));
   }, [scopeQuery, tenantId, filter, table]);
   useEffect(() => { load(); }, [load, reload]);
-  return { rows, loading, load };
+  return { rows, loading, load, error };
 };
 
 /* ---------- 1. Validations en attente ---------- */
 export const PendingTab = ({ refs, reload, onChanged, canValidate }: { refs: Refs; reload: number; onChanged: () => void; canValidate: boolean }) => {
   const { t } = useLanguage();
+  const [, setParams] = useSearchParams();
   const filter = useCallback((q: any) => q.eq("status", "pending"), []); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { rows, loading, load } = useMovements(reload, filter);
+  const { rows, loading, load, error } = useMovements(reload, filter);
   const decide = async (r: Row, next: "validated" | "rejected") => {
     const note = next === "rejected" ? window.prompt("Motif du rejet ?") : null;
     if (next === "rejected" && !note) return;
@@ -80,8 +82,13 @@ export const PendingTab = ({ refs, reload, onChanged, canValidate }: { refs: Ref
     load(); onChanged();
   };
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div>;
+  if (error) return <p role="alert" className="text-destructive">Lecture des stocks impossible : {error}</p>;
   return (
     <div className="space-y-2">
+      <div className="rounded-lg border border-border p-3 space-y-2">
+        <p className="text-sm">Les ventes et jauges des saisies d'index sont intégrées après la décision N+1. Les dépotages entrent au stock après leur réception validée. Les achats autorisés et BE signés alimentent automatiquement le stock dépôt.</p>
+        <Button variant="outline" onClick={() => setParams((prev) => { const next = new URLSearchParams(prev); next.set("tab", "historique"); return next; })}>Consulter les saisies / Décision N+1</Button>
+      </div>
       <p className="text-sm text-muted-foreground">{rows.length} {t("mouvement(s) en attente de validation. Ils n'affectent pas le stock tant qu'ils ne sont pas validés.")}</p>
       <Table head={["Date", "Type", "Emplacement", "Cuve", "Quantité", "Motif", "Demandé par", "Âge", ""]} empty={rows.length === 0}>
         {rows.map((r) => {
@@ -127,7 +134,7 @@ export const LedgerTab = ({ refs, reload }: { refs: Refs; reload: number }) => {
     if (productId) q = q.eq("product_id", productId);
     return q.lte("movement_date", `${to}T23:59:59`);
   }, [locType, locId, tankId, productId, to]);
-  const { rows, loading } = useMovements(reload, filter);
+  const { rows, loading, error } = useMovements(reload, filter);
   const { lines, perProduct } = useMemo(() => {
     const bal: Record<string, number> = {}; const lines: Row[] = [];
     const perProduct: Record<string, { open: number; in: number; out: number }> = {};
@@ -212,7 +219,7 @@ export const VarianceTab = ({ refs, reload }: { refs: Refs; reload: number }) =>
   const [from, setFrom] = useState(daysAgo(90));
   const [to, setTo] = useState(today());
   const filter = useCallback((q: any) => q.eq("movement_type", "inventory").neq("status", "rejected").gte("movement_date", from).lte("movement_date", `${to}T23:59:59`), [from, to]); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { rows, loading } = useMovements(reload, filter, "stock_inventory_variances");
+  const { rows, loading, error } = useMovements(reload, filter, "stock_inventory_variances");
   const list: Row[] = rows.map((r): Row => {
     const th = Number(r.theoretical_at_count ?? 0); const ph = Number(r.physical_level ?? 0);
     const v = ph - th; const pct = th ? (v / th) * 100 : 0;
@@ -221,6 +228,7 @@ export const VarianceTab = ({ refs, reload }: { refs: Refs; reload: number }) =>
   const total = list.filter((r) => r.status === "validated").reduce((a, r) => a + r.v, 0);
   const tol = 0.5;
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div>;
+  if (error) return <p role="alert" className="text-destructive">Lecture des stocks impossible : {error}</p>;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2 items-end"><Period from={from} to={to} setFrom={setFrom} setTo={setTo} /></div>
@@ -254,14 +262,17 @@ export const SummaryTab = ({ refs, reload }: { refs: Refs; reload: number }) => 
   const { t } = useLanguage();
   const { scopeQuery, tenantId } = useScope();
   const [levels, setLevels] = useState<Row[]>([]);
+  const [levelsError, setLevelsError] = useState("");
+  const [levelsLoading, setLevelsLoading] = useState(true);
   const [from, setFrom] = useState(daysAgo(30));
   const [to, setTo] = useState(today());
   useEffect(() => {
     if (!tenantId) return;
-    scopeQuery(db.from("stock_levels").select("*")).then(({ data }: { data: Row[] | null }) => setLevels(data || []));
+    setLevelsLoading(true); setLevelsError("");
+    scopeQuery(db.from("stock_levels").select("*")).then(({ data, error }: { data: Row[] | null; error: Error | null }) => {setLevels(data || []);setLevelsError(error?.message || "");setLevelsLoading(false);});
   }, [scopeQuery, tenantId, reload]);
   const filter = useCallback((q: any) => q.eq("status", "validated").gte("movement_date", from).lte("movement_date", `${to}T23:59:59`), [from, to]); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { rows } = useMovements(reload, filter);
+  const { rows, loading, error } = useMovements(reload, filter);
   const byProduct = refs.products.map((p) => {
     const lv = levels.filter((l) => l.product_id === p.id);
     const mv = rows.filter((r) => r.product_id === p.id);
@@ -280,6 +291,8 @@ export const SummaryTab = ({ refs, reload }: { refs: Refs; reload: number }) => 
       cover: perDay > 0 ? stock / perDay : null,
     };
   });
+  if (loading || levelsLoading) return <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div>;
+  if (error || levelsError) return <p role="alert" className="text-destructive">Lecture des stocks impossible : {error || levelsError}</p>;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2 items-end"><Period from={from} to={to} setFrom={setFrom} setTo={setTo} /></div>
@@ -304,7 +317,7 @@ export const SummaryTab = ({ refs, reload }: { refs: Refs; reload: number }) => 
 /* ---------- 5. Suivi des transferts ---------- */
 export const TransfersTab = ({ refs, reload }: { refs: Refs; reload: number }) => {
   const filter = useCallback((q: any) => q.in("movement_type", ["transfer_out", "transfer_in"]), []); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { rows, loading } = useMovements(reload, filter);
+  const { rows, loading, error } = useMovements(reload, filter);
   const pairs = useMemo(() => {
     const m = new Map<string, Row>();
     rows.forEach((r) => {
@@ -316,6 +329,7 @@ export const TransfersTab = ({ refs, reload }: { refs: Refs; reload: number }) =
     return [...m.values()].reverse();
   }, [rows]);
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div>;
+  if (error) return <p role="alert" className="text-destructive">Lecture des stocks impossible : {error}</p>;
   return (
     <Table head={["Date", "Origine", "Destination", "Produit", "Quantité", "Référence", "Contrôle"]} empty={pairs.length === 0}>
       {pairs.map((t) => {

@@ -19,6 +19,13 @@ describe("BL three signatures", () => {
 it("a superseded original cannot receive new signatures", () => { expect(nextSignatureRole({...note(),superseded_at:"2026-12-06T12:00:00Z"},"logistics")).toBeNull(); });
 describe("BL quantities", () => {
   const snap = { lines: [{ load_id: "a", product: "SUPER", compartment: 1, litres: 5000 }, { load_id: "b", product: "GASOIL", compartment: 2, litres: 4000 }] } as DeliveryNote["snapshot"];
+  it("preserves the frozen customer order reference while computing received litres", () => {
+    const snapshot = { ...snap, lines: [{ ...snap.lines[0], customer_order: "BC-CLIENT-001" }] };
+    const result = blQuantities({ snapshot, received: { a: 4985 } });
+    expect(result.lines[0].customer_order).toBe("BC-CLIENT-001");
+    expect(result.lines[0].received).toBe(4985);
+    expect(snapshot.lines[0].litres).toBe(5000);
+  });
   it("driver variance = discharged − BL, negative when short", () => {
     const q = blQuantities({ snapshot: snap, received: { a: 4985, b: 4000 } });
     expect(q.lines[0].variance).toBe(-15); expect(q.lines[1].variance).toBe(0);

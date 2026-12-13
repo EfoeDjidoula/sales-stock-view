@@ -517,6 +517,181 @@ export type Database = {
           },
         ]
       }
+      b2b_customer_order_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          country_id: string
+          created_at: string
+          customer_order_id: string
+          id: string
+          reason: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          country_id: string
+          created_at?: string
+          customer_order_id: string
+          id?: string
+          reason?: string | null
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          country_id?: string
+          created_at?: string
+          customer_order_id?: string
+          id?: string
+          reason?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "b2b_customer_order_events_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_order_events_customer_order_id_fkey"
+            columns: ["customer_order_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_customer_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_order_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      b2b_customer_order_lines: {
+        Row: {
+          country_id: string
+          customer_order_id: string
+          id: string
+          ordered_litres: number
+          product_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          customer_order_id: string
+          id?: string
+          ordered_litres: number
+          product_id: string
+          tenant_id: string
+        }
+        Update: {
+          country_id?: string
+          customer_order_id?: string
+          id?: string
+          ordered_litres?: number
+          product_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "b2b_customer_order_lines_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_order_lines_customer_order_id_fkey"
+            columns: ["customer_order_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_customer_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_order_lines_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "petroleum_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_order_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      b2b_customer_orders: {
+        Row: {
+          client_id: string
+          country_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          order_date: string
+          reference: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          country_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          order_date: string
+          reference: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          client_id?: string
+          country_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          order_date?: string
+          reference?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "b2b_customer_orders_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_orders_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "b2b_customer_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       b2b_exceptions: {
         Row: {
           actor_id: string
@@ -5693,6 +5868,7 @@ export type Database = {
           compartment_id: string | null
           country_id: string
           created_at: string
+          customer_order_line_id: string | null
           destination_type: string
           id: string
           product_id: string
@@ -5709,6 +5885,7 @@ export type Database = {
           compartment_id?: string | null
           country_id: string
           created_at?: string
+          customer_order_line_id?: string | null
           destination_type: string
           id?: string
           product_id: string
@@ -5724,6 +5901,7 @@ export type Database = {
           compartment_id?: string | null
           country_id?: string
           created_at?: string
+          customer_order_line_id?: string | null
           destination_type?: string
           id?: string
           product_id?: string
@@ -5754,6 +5932,13 @@ export type Database = {
             columns: ["country_id"]
             isOneToOne: false
             referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "logistics_trip_loads_customer_order_line_id_fkey"
+            columns: ["customer_order_line_id"]
+            isOneToOne: false
+            referencedRelation: "b2b_customer_order_lines"
             referencedColumns: ["id"]
           },
           {
@@ -8091,6 +8276,8 @@ export type Database = {
           reference: string | null
           requested_by: string | null
           requested_by_name: string | null
+          source_id: string | null
+          source_kind: string | null
           station_id: string | null
           status: string
           tank_id: string | null
@@ -8117,6 +8304,8 @@ export type Database = {
           reference?: string | null
           requested_by?: string | null
           requested_by_name?: string | null
+          source_id?: string | null
+          source_kind?: string | null
           station_id?: string | null
           status?: string
           tank_id?: string | null
@@ -8142,6 +8331,8 @@ export type Database = {
           reference?: string | null
           requested_by?: string | null
           requested_by_name?: string | null
+          source_id?: string | null
+          source_kind?: string | null
           station_id?: string | null
           status?: string
           tank_id?: string | null
@@ -10092,6 +10283,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      b2b_customer_order_action: {
+        Args: {
+          _action: string
+          _country: string
+          _data: Json
+          _tenant: string
+        }
+        Returns: string
+      }
+      b2b_customer_order_overview: {
+        Args: { _country: string; _tenant: string }
+        Returns: Json
+      }
       b2b_portal_action: {
         Args: { _action: string; _data?: Json }
         Returns: Json
@@ -10218,6 +10422,10 @@ export type Database = {
         Returns: string
       }
       depot_po_edit: { Args: { _action: string; _data: Json }; Returns: string }
+      depot_stock_sync_internal: {
+        Args: { _id: string; _kind: string }
+        Returns: undefined
+      }
       depot_supply_action: {
         Args: { _action: string; _data: Json }
         Returns: string

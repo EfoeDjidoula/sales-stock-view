@@ -1,0 +1,3 @@
+- Depot stock sheets consume validated stock_movements, including automatic source deltas; source_kind/source_id identify acquisitions and signed liftings. Why: one balance, corrections append compensation instead of changing history.
+- Read the entire scoped ledger with readAllScopedRows and refresh the stock tabs on focus and periodically. Why: server page caps must not hide recent movements.
+- Pending stock movements stay distinct from index N+1 decisions; link to History, never validate index rows directly here. Why: one authorized validation path.

@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { customerPlanFits, eligibleCustomerOrders, type CustomerOrderLine } from "@/lib/customerOrders";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -12,7 +14,7 @@ import { TankerTruckVisualizer } from "./TankerTruckVisualizer";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Line = { compartment_id?: string; position?: number; capacity?: number; product_id: string; qty_litres: string; destination_type: "station" | "client"; station_id: string; client_id: string; stop_order: string };
+type Line = { compartment_id?: string; position?: number; capacity?: number; product_id: string; qty_litres: string; destination_type: "station" | "client"; station_id: string; client_id: string; stop_order: string; customer_order_line_id?: string };
 
 /** Total planned volume must equal vehicle capacity (sum of compartments, else vehicle capacity). */
 export const planTotals = (lines: { qty_litres: string | number }[], capacity: number) => {
@@ -32,6 +34,8 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
   const comps = useMemo(() => compartments.filter((c) => c.vehicle_id === vehId).sort((a, b) => a.position - b.position), [compartments, vehId]);
   const capacity = comps.length ? comps.reduce((s, c) => s + Number(c.capacity_litres), 0) : Number(veh?.capacity_litres ?? 0);
 
+  const orderQuery = useQuery({queryKey:["customer-orders-plan",trip?.tenant_id,trip?.country_id], enabled:!!trip,
+    queryFn:async()=>{const r=await db.rpc("b2b_customer_order_overview",{_tenant:trip!.tenant_id,_country:trip!.country_id}); if(r.error)throw new Error(r.error.message);return (r.data??[]) as CustomerOrderLine[];}});
   const [mode, setMode] = useState<"mono" | "mixed">("mono");
   const [monoProduct, setMonoProduct] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -45,7 +49,7 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
     setActiveComp(undefined);
     const existing = loads.filter((l) => l.trip_id === trip.id);
     const blank = (extra: Partial<Line> = {}): Line => ({ product_id: "", qty_litres: "", destination_type: "station", station_id: "", client_id: "", stop_order: "1", ...extra });
-    const fromRow = (l: Row): Partial<Line> => ({ product_id: l.product_id, qty_litres: String(l.qty_litres), destination_type: l.destination_type, station_id: l.station_id ?? "", client_id: l.client_id ?? "", stop_order: String(l.stop_order) });
+    const fromRow = (l: Row): Partial<Line> => ({ product_id: l.product_id, qty_litres: String(l.qty_litres), destination_type: l.destination_type, station_id: l.station_id ?? "", client_id: l.client_id ?? "", stop_order: String(l.stop_order),customer_order_line_id:l.customer_order_line_id ?? "" });
     if (comps.length) {
       setLines(comps.map((c) => { const e = existing.find((x) => x.compartment_id === c.id); return blank({ compartment_id: c.id, position: c.position, capacity: Number(c.capacity_litres), qty_litres: String(c.capacity_litres), ...(e ? fromRow(e) : {}) }); }));
     } else {
@@ -55,13 +59,17 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
     setMonoProduct(existing[0]?.product_id ?? "");
   }, [trip?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const upd = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const upd = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch, ...(patch.client_id !== undefined || patch.product_id !== undefined || patch.destination_type !== undefined ? { customer_order_line_id: "" } : {}) } : l)));
   const { total, full } = planTotals(lines, capacity);
   const plan = lines.map((l) => ({ ...l, product_id: mode === "mono" ? monoProduct : l.product_id }));
+  // Existing reservations of this plan are reusable when replacing the plan.
+  const orders = (orderQuery.data ?? []).map(o => ({...o,available_litres:Number(o.available_litres)+loads.filter(l=>l.trip_id===trip?.id && l.customer_order_line_id===o.id).reduce((sum,l)=>sum+Number(l.qty_litres),0)}));
+  const fitsOrders = customerPlanFits(orders,plan);
   const truck = vehicles.find((v) => v.id === trip?.truck_id);
 
   const save = async () => {
     const payload = plan;
+    if (!fitsOrders) return toast.error(L("Sélectionnez un BC client compatible et respectez son volume libre.","Select a compatible customer PO and respect its available volume."));
     if (payload.some((l) => !l.product_id)) return toast.error(L("Produit manquant", "Missing product"));
     if (payload.some((l) => (l.destination_type === "station" ? !l.station_id : !l.client_id))) return toast.error(L("Destination manquante", "Missing destination"));
     if (!full) return toast.error(L("Le camion doit être chargé à son volume total", "The truck must be loaded to full capacity"));
@@ -133,6 +141,7 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
                     ? <Select value={l.station_id} onValueChange={(v) => upd(i, { station_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
                     : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{clients.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>}
                 </div>
+                {l.destination_type === "client" && <div><Label htmlFor={`load-customer-bc-${i}`}>{L("Bon de commande client","Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={v=>upd(i,{customer_order_line_id:v})}><SelectTrigger id={`load-customer-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC","Select customer PO")}/></SelectTrigger><SelectContent>{eligibleCustomerOrders(orders,l.client_id,mode==="mono"?monoProduct:l.product_id).map(o=><SelectItem key={o.id} value={o.id}>{o.reference} · {o.available_litres} L</SelectItem>)}</SelectContent></Select>{orderQuery.error && <p className="text-xs text-destructive">{orderQuery.error.message}</p>}</div>}
                 <div className="flex gap-1 items-end">
                   <div className="grid gap-1 flex-1"><Label className="text-xs">{L("Ordre d'arrêt", "Stop #")}</Label><Input type="number" min={1} value={l.stop_order} onChange={(e) => upd(i, { stop_order: e.target.value })} /></div>
                   {!l.compartment_id && lines.length > 1 && <Button size="icon" variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}
@@ -145,7 +154,7 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
               : L("Sans compartiments déclarés, répartissez la capacité totale entre destinations.", "Without declared compartments, split total capacity across destinations.")}</p>
           </div>
         )}
-        <DialogFooter><Button onClick={save} disabled={busy || departing || !full}>{busy && <Loader2 className="h-4 w-4 animate-spin mr-1" />}{departing ? L("Départ vers le dépôt…", "Leaving for the depot…") : L("Enregistrer le plan", "Save plan")}</Button></DialogFooter>
+        <DialogFooter><Button onClick={save} disabled={busy || departing || !full || !fitsOrders}>{busy && <Loader2 className="h-4 w-4 animate-spin mr-1" />}{departing ? L("Départ vers le dépôt…", "Leaving for the depot…") : L("Enregistrer le plan", "Save plan")}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -133,3 +133,12 @@
 
 ## Mention de propriété intellectuelle
 - [x] Intégrer le texte officiel dans une fenêtre commune accessible depuis les pieds de page de connexion et du tableau de bord, sans modifier l’identité client ni les exports.
+
+## Stock puis bons de commande clients (13/12/2026)
+- [x] Synchroniser les achats autorisés et les BE signés avec le registre dépôt, reprendre l'historique sans doublon, tester les corrections et annulations.
+- [x] Actualiser les écrans stock et clarifier les validations N+1 sans créer un second chemin de validation.
+- [x] Remplacer le menu Commandes par les BC clients ; lier les chargements B2B, réserver les volumes, décompter les réceptions et conserver la traçabilité.
+- [x] Vérifier les parcours connectés et les tests, puis enregistrer les changements. Essais serveur annulés ; formulaires et stock vérifiés connecté sur ordinateur/téléphone.
+- [ ] Regroupements de menus : hors de ce chantier, attendent une validation séparée.
+
+- [ ] Publier ces écrans — attend l’action de publication du propriétaire ; les nouveaux chargements B2B exigent désormais un BC client.

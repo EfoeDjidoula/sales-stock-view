@@ -4,7 +4,7 @@ import { useScope } from "@/hooks/useScope";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePlatformAdmin } from "@/hooks/usePlatformAdmin";
 import { toast } from "sonner";
-import { Loader2, Search, Check, X, ArrowRightLeft, Plus } from "lucide-react";
+import { RefreshCw, Loader2, Search, Check, X, ArrowRightLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PendingTab, LedgerTab, VarianceTab, SummaryTab, TransfersTab, ThresholdsTab } from "./StockAnalysisTabs";
 import GlobalProductSheet from "./GlobalProductSheet";
 import { useLanguage } from "@/hooks/useLanguage";
+import { readAllScopedRows } from "@/lib/scopedRows";
 import { isStockMovementQuantityValid } from "@/lib/stockMovementRules";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,14 +94,15 @@ const LevelsTab = ({ refs, reload }: { refs: Record<string, Row[]>; reload: numb
   const { scopeQuery, tenantId } = useScope();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [readError, setReadError] = useState("");
   const [search, setSearch] = useState("");
   const [alert, setAlert] = useState("all");
   const [loc, setLoc] = useState("all");
   useEffect(() => {
     if (!tenantId) return;
-    setLoading(true);
+    setLoading(true); setReadError("");
     scopeQuery(db.from("stock_levels").select("*")).then(({ data, error }: { data: Row[] | null; error: Error | null }) => {
-      if (error) toast.error(error.message);
+      if (error) {toast.error(error.message);setReadError(error.message);}
       setRows(data || []);
       setLoading(false);
     });
@@ -183,8 +185,8 @@ const RegisterTab = ({ refs, reload, onChanged }: { refs: Record<string, Row[]>;
   const [search, setSearch] = useState("");
   const load = useCallback(() => {
     if (!tenantId) return;
-    scopeQuery(db.from("stock_movements").select("*")).order("movement_date", { ascending: false }).limit(500)
-      .then(({ data }: { data: Row[] | null }) => setRows(data || []));
+    readAllScopedRows<Row>(() => scopeQuery(db.from("stock_movements").select("*")).order("movement_date", { ascending: false }).order("id"))
+      .then(setRows).catch((error) => toast.error(error.message));
   }, [scopeQuery, tenantId]);
   useEffect(load, [load, reload]);
   const name = (list: Row[], id: string) => list.find((r) => r.id === id)?.name ?? "";
@@ -411,13 +413,19 @@ export const StockEngineModule = () => {
   const canWrite = isPlatformAdmin || ["create", "edit", "validate", "administer"].some((a) => can("stock", a as never));
   const [tab, setTab] = useState("niveaux");
   const [reload, setReload] = useState(0);
-  const bump = () => setReload((n) => n + 1);
+  const bump = useCallback(() => setReload((n) => n + 1), []);
+  useEffect(() => {
+    const timer = window.setInterval(bump, 30000);
+    window.addEventListener("focus", bump);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", bump); };
+  }, [bump]);
   return (
     <div className="space-y-4">
       <div>
          <h2 className="text-lg font-display font-semibold">{t("Moteur de stock")}</h2>
          <p className="text-sm text-muted-foreground">{t("Stocks par pays, dépôt, station, cuve et produit — registre de mouvements tracé.")}</p>
       </div>
+      <Button variant="outline" size="sm" onClick={bump}><RefreshCw className="w-4 h-4 mr-2" />Actualiser les stocks</Button>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="bg-secondary flex-wrap h-auto">
            <TabsTrigger value="niveaux">{t("Niveaux & alertes")}</TabsTrigger>
@@ -435,7 +443,7 @@ export const StockEngineModule = () => {
         <TabsContent value="niveaux" className="mt-4"><LevelsTab refs={refs} reload={reload} /></TabsContent>
         <TabsContent value="synthese" className="mt-4"><SummaryTab refs={refs} reload={reload} /></TabsContent>
         <TabsContent value="fiche" className="mt-4"><LedgerTab refs={refs} reload={reload} /></TabsContent>
-        <TabsContent value="fiche_globale" className="mt-4"><GlobalProductSheet refs={refs} /></TabsContent>
+        <TabsContent value="fiche_globale" className="mt-4"><GlobalProductSheet refs={refs} reload={reload} /></TabsContent>
         <TabsContent value="registre" className="mt-4"><RegisterTab refs={refs} reload={reload} onChanged={bump} /></TabsContent>
         <TabsContent value="validations" className="mt-4"><PendingTab refs={refs} reload={reload} onChanged={bump} canValidate={isPlatformAdmin || can("stock", "validate")} /></TabsContent>
         <TabsContent value="ecarts" className="mt-4"><VarianceTab refs={refs} reload={reload} /></TabsContent>

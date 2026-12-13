@@ -1009,6 +1009,27 @@
       "when": 1796825921811,
       "tag": "0143_closure_payments_orders_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1797164204463,
+      "tag": "0144_depot_stock_source_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1797164482391,
+      "tag": "0145_b2b_customer_order_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1797164673597,
+      "tag": "0146_customer_order_picker_and_regression_checks",
+      "breakpoints": true
     }
   ]
 }

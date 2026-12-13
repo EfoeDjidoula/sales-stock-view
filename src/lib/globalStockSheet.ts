@@ -36,3 +36,25 @@ export function splitByStation(total: number, loads: { name: string; qty: number
 export function depotAvailable(purchases: GsPurchase[], liftings: GsLifting[]): number {
   return purchases.reduce((s, p) => s + p.qty, 0) - liftings.reduce((s, l) => s + l.qty, 0);
 }
+
+export interface DepotLedgerMovement {
+  product_id: string; depot_id: string; movement_type: string; quantity: number;
+  movement_date: string; reference?: string; source_kind?: string; source_id?: string;
+}
+/** Both depot sheets consume the immutable ledger; drafts and physical inventories do not change quantities. */
+export function depotLedgerInputs(movements: DepotLedgerMovement[], product: string, depot: string,
+  depotName: (id: string) => string,
+  liftingInfo: (id?: string) => { truck: string; driver: string; stations: {name: string; qty: number}[] }) {
+  const purchases: GsPurchase[] = []; const liftings: GsLifting[] = [];
+  for (const m of movements) {
+    if (m.product_id !== product || (depot !== 'all' && m.depot_id !== depot)) continue;
+    const qty = Number(m.quantity); const date = m.movement_date.slice(0,10);
+    if (['initial','entry','transfer_in','adjustment_in'].includes(m.movement_type)) {
+      purchases.push({ date, number: m.reference || (m.movement_type === 'initial' ? 'Stock initial' : 'Entrée'), proforma: '', depot: depotName(m.depot_id), qty });
+    } else if (['exit','sale','transfer_out','adjustment_out'].includes(m.movement_type)) {
+      const info = liftingInfo(m.source_kind === 'depot_lifting' ? m.source_id : undefined);
+      liftings.push({ date, number: m.reference || 'Sortie', qty, ...info, stations: splitByStation(qty, info.stations) });
+    }
+  }
+  return {purchases,liftings};
+}

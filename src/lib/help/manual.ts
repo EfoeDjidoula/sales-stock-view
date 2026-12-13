@@ -20,6 +20,8 @@ export const MANUAL: HelpSection[] = [
   ] },
   { id: "stock", number: 6, title: "Gestion des Stocks & Jauges", summary: "Comparer le stock physique au stock théorique.", blocks: [
     { heading: "Jauge physique vs théorique", points: ["Théorique = stock d'ouverture + dépotages − sorties (ventes).", "Physique = jauge mesurée en fin de journée.", "Écart = physique − théorique ; un écart négatif répété est suspect."] },
+    { heading: "Stock comptable dépôt", points: ["Les achats autorisés (BC payé ou à crédit) alimentent le dépôt ; un BC impayé ne compte pas.", "Un BE signé sort le volume du dépôt ; une annulation est compensée sans effacer l’historique.", "Ce solde comptable disponible n’est pas une jauge physique du dépôt."] },
+    { heading: "Validations en attente", points: ["Cet onglet présente les mouvements manuels à valider.", "Les ventes et jauges des index sont intégrées après validation N+1 dans Historique."] },
     { heading: "Seuils", points: ["Seuil de surveillance : prévoir une commande.", "Seuil critique : risque de rupture, commande urgente.", "Les jauges sont calculées sur la capacité réelle de chaque cuve."] },
     { heading: "Détection des coulages", points: ["Surveillez les écarts négatifs persistants sur une même cuve.", "Croisez avec les retours cuve et les dépotages du jour.", "Toute correction passe par un mouvement de stock tracé, jamais par une modification directe."] },
   ] },
@@ -27,6 +29,11 @@ export const MANUAL: HelpSection[] = [
     { heading: "Contrôle à l'arrivée", points: ["Vérifiez l'intégrité des scellés et leur numéro face au bon de livraison (BL).", "Contrôlez le produit et la quantité chargée indiqués sur le BL."] },
     { heading: "Jauges avant / après", points: ["Relevez la jauge de la cuve avant le dépotage.", "Relevez-la à nouveau après stabilisation.", "Quantité reçue = jauge après − jauge avant."] },
     { heading: "Calcul des écarts", points: ["Écart = quantité reçue − quantité du BL.", "Comparez l'écart à la tolérance (ex. 0,5 %) : au-delà, signalez-le au transporteur.", "Le stock est mis à jour à la quantité du BL ; l'écart reste visible côté camion."] },
+  ] },
+  { id: "customer_orders", number: 8, title: "Bons de commande clients", summary: "Suivre les volumes commandés, réservés et réellement livrés.", blocks: [
+    { heading: "Enregistrer un BC", points: ["Dans Bons de commande clients, saisissez la référence, le client et les volumes par produit.", "Le BC client est indépendant des achats au dépôt et des conditions de crédit B2B."] },
+    { heading: "Affecter une livraison", points: ["Dès qu’un compartiment vise un client B2B, sélectionnez un BC actif de ce client et du même produit.", "Tous les compartiments affectés au même BC partagent son volume libre, y compris dans une tournée mixte."] },
+    { heading: "Suivre le décompte", points: ["Un chargement réserve les litres ; seule la réception confirmée augmente le livré.", "Le reste à livrer inclut les volumes réservés. Le libre déduit les réservations.", "Une clôture ou annulation nécessite un motif et l’absence de réservation en cours."] },
   ] },
   { id: "b2b", number: 8, title: "Clients B2B & Flottes", summary: "Suivre les clients professionnels, leurs plafonds et leur facturation.", blocks: [
     { heading: "Plafonds de crédit", points: ["Chaque client a un plafond partagé entre achats B2B et cartes carburant postpayées.", "Un achat dépassant le plafond est bloqué."] },
@@ -51,7 +58,7 @@ export const HELP_FOR_SCREEN: Record<string, string> = {
   ventes: "index", saisie: "index", index: "index", historique: "index",
   ventes_cloture: "cloture", cloture: "cloture",
   stock: "stock", cuves: "stock", moteur_stock: "stock",
-  depotage: "depotage", logistique_avancee: "depotage", commandes: "depotage",
+  depotage: "depotage", logistique_avancee: "depotage", commandes: "customer_orders",
   b2b: "b2b", clients_b2b: "b2b", clients: "b2b", fuel_cards: "b2b",
   reconciliation: "reconciliation", etats_synthese: "reconciliation",
 };

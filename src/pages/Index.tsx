@@ -88,7 +88,7 @@ const TenantSettingsModule = lazy(() =>
   import("@/components/tenant/TenantSettingsModule").then((m) => ({ default: m.TenantSettingsModule })),
 );
 const BiModule = lazy(() => import("@/components/bi/BiModule").then((m) => ({ default: m.BiModule })));
-const OrdersModule = lazy(() => import("@/components/orders/OrdersModule").then((m) => ({ default: m.OrdersModule })));
+const OrdersModule = lazy(() => import("@/components/orders/CustomerOrdersModule").then((m) => ({ default: m.CustomerOrdersModule })));
 const DepotageModule = lazy(() =>
   import("@/components/depotage/DepotageModule").then((m) => ({ default: m.DepotageModule })),
 );
@@ -204,7 +204,7 @@ const TAB_META: Record<string, { label: string; icon: typeof TrendingUp }> = {
   reconciliation: { label: "Réconciliation", icon: BarChart3 },
   anti_fraude: { label: "Anti-fraude & risques", icon: BarChart3 },
   historique: { label: "Historique", icon: History },
-  commandes: { label: "Commandes", icon: FileText },
+  commandes: { label: "Bons de commande clients", icon: FileText },
   chaine_appro: { label: "Appro. & réception", icon: Truck },
   logistique_avancee: { label: "Chaîne logistique & appro", icon: Truck },
   depotage: { label: "Dépotages", icon: Droplets },

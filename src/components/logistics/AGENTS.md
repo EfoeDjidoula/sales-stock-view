@@ -26,3 +26,5 @@
 - B2B site receptions: Dépotages screen (network users only) lists client-site loads via src/lib/b2bSiteDeliveries.ts (tested) and confirms them through logistics_confirm_site; no stock movement; why: one place to receive every delivery without a new write path.
 
 - Compartment corrections preserve original BE plans in immutable events and export originals with a corrective annex; affected BLs are superseded, never edited, and replacements require fresh visas; why: original signatures cannot authenticate corrected content.
+- Client loads require a compatible customer_order_line_id on new plans; the server locks order lines, checks pooled reservations and preserves links through corrections. Why: mixed tours cannot over-reserve a client order or silently reassign it.
+- Future BL snapshots contain customer_order per line; exports use that frozen value, while customer-order overview links confirmed receipts to existing invoices. Why: signed history and the official-price billing pipeline remain unchanged.

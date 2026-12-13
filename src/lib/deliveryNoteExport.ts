@@ -37,7 +37,7 @@ export async function exportDeliveryNote(note: DeliveryNote) {
   doc.setFont("helvetica","normal"); y += 7;
   for (const line of q.lines) {
     if (y > 230) { doc.addPage(); y=20; }
-    const product = doc.splitTextToSize(line.product,60);
+    const product = doc.splitTextToSize(line.customer_order ? `${line.product} — BC client : ${line.customer_order}` : line.product,60);
     doc.text(String(line.compartment ?? "—"),cols[0],y); doc.text(product,cols[1],y);
     doc.text(f(line.litres),cols[2]+22,y,{align:"right"}); doc.text(line.received === null ? "Non dépoté" : f(line.received),cols[3]+22,y,{align:"right"}); doc.text(sv(line.variance,line.variancePct),cols[4],y,{align:"right"});
     doc.line(12,y+2,198,y+2); y += Math.max(7,product.length*5);
