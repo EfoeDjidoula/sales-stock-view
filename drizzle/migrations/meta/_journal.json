@@ -1051,6 +1051,13 @@
       "when": 1797167174497,
       "tag": "0149_customer_proforma_country_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1797168552736,
+      "tag": "0150_four_eyes_hse_and_station_revocation",
+      "breakpoints": true
     }
   ]
 }
