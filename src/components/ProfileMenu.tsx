@@ -15,6 +15,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useState } from "react";
+import { ProfileDialog, SettingsDialog } from "@/components/profile/AccountDialogs";
 
 const ROLE_CONFIG = {
   admin: {
@@ -34,7 +36,9 @@ const ROLE_CONFIG = {
   },
 };
 
-export const ProfileMenu = () => {
+export const ProfileMenu = ({ onOpenCompanySettings }: { onOpenCompanySettings?: () => void } = {}) => {
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { user, signOut } = useAuth();
   const { data: profile } = useProfile();
   const { currentUserRole } = useUserRoles();
@@ -95,11 +99,11 @@ export const ProfileMenu = () => {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2 cursor-pointer">
+        <DropdownMenuItem className="gap-2 cursor-pointer" onSelect={() => setProfileOpen(true)}>
           <User className="w-4 h-4" />
            {t("Mon profil")}
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2 cursor-pointer">
+        <DropdownMenuItem className="gap-2 cursor-pointer" onSelect={() => setSettingsOpen(true)}>
           <Settings className="w-4 h-4" />
            {t("Paramètres")}
         </DropdownMenuItem>
@@ -112,6 +116,9 @@ export const ProfileMenu = () => {
            {t("Se déconnecter")}
         </DropdownMenuItem>
       </DropdownMenuContent>
-    </DropdownMenu></div>
+    </DropdownMenu>
+    <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
+    <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} onOpenCompany={onOpenCompanySettings} />
+    </div>
   );
 };

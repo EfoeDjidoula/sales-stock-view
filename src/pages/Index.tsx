@@ -597,7 +597,7 @@ const Index = () => {
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <ProfileMenu />
+                <ProfileMenu onOpenCompanySettings={canAccessTab("societe") ? () => setActiveTab("societe") : undefined} />
               </div>
             </div>
             <TabletPoleBar
