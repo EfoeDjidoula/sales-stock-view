@@ -1065,6 +1065,13 @@
       "when": 1797169084283,
       "tag": "0151_account_closing_server_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1797170543735,
+      "tag": "0152_closure_manual_entries_controls",
+      "breakpoints": true
     }
   ]
 }
