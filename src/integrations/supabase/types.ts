@@ -10361,6 +10361,17 @@ export type Database = {
         Args: { _action: string; _data: Json }
         Returns: string
       }
+      account_closing_compute: {
+        Args: {
+          _from: string
+          _pending: boolean
+          _pg: number
+          _ps: number
+          _station: string
+          _to: string
+        }
+        Returns: Json
+      }
       api_key_create: {
         Args: {
           _countries: string[]

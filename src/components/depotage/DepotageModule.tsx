@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Textarea } from "@/components/ui/textarea";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowRight, Building2, Droplets, Truck } from "lucide-react";
+import { Building2, Droplets } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useScope } from "@/hooks/useScope";
@@ -33,7 +33,6 @@ export const openDischarges = () => {
   window.dispatchEvent(new CustomEvent("lumatek:open-tab", { detail: "depotage" }));
   window.dispatchEvent(new Event("lumatek:open-reception"));
 };
-const openLogistics = openDischarges;
 
 /**
  * Dépotages : source unique = réceptions validées de la Logistique (jauges avant/après, BL, chauffeur).
@@ -106,9 +105,6 @@ export const DepotageModule = () => {
             {t("Les dépotages proviennent des réceptions validées en Logistique ; ils sont repris automatiquement dans la saisie des index et le stock.")}
           </p>
         </div>
-        {activeMode === "stations" && <Button className="gap-2" onClick={openLogistics}>
-          <Truck className="h-4 w-4" /> {t("Saisir une réception")} <ArrowRight className="h-4 w-4" />
-        </Button>}
       </div>
 
       <TabsList aria-label={t("Type de dépotage")} className="max-w-full">
