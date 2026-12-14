@@ -10977,6 +10977,14 @@ export type Database = {
         Returns: boolean
       }
       tenant_license_state: { Args: { _tenant_id: string }; Returns: Json }
+      tenant_member_names: {
+        Args: { _tenant: string }
+        Returns: {
+          full_name: string
+          is_active: boolean
+          user_id: string
+        }[]
+      }
       tenant_write_allowed: { Args: { _tenant_id: string }; Returns: boolean }
       validate_index_entry: {
         Args: { _comment?: string; _id: string }

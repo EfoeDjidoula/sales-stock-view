@@ -43,10 +43,10 @@ export function DeliveryNotesTab({ trips, d, canValidate, onChanged, L }: { trip
     if (!tenantId || !countryId) return;
     const [n, p] = await Promise.all([
       db.rpc("logistics_bl_overview", { _tenant: tenantId, _country: countryId, _offset: 0 }),
-      db.from("profiles").select("user_id,full_name").eq("tenant_id", tenantId).eq("is_active", true).order("full_name"),
+      db.rpc("tenant_member_names", { _tenant: tenantId }),
     ]);
     if (n.error) toast.error(n.error.message); else setNotes(n.data ?? []);
-    setPeople(p.data ?? []);
+    setPeople(((p.data ?? []) as Row[]).filter((x) => x.is_active));
     const [pu, nc] = await Promise.all([
       db.from("b2b_portal_users").select("user_id,full_name,client_id").eq("tenant_id", tenantId).eq("country_id", countryId).eq("active", true).eq("can_manage", true),
       db.from("logistics_delivery_notes").select("id,client_id").eq("tenant_id", tenantId).eq("country_id", countryId),

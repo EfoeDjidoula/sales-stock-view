@@ -1072,6 +1072,13 @@
       "when": 1797170543735,
       "tag": "0152_closure_manual_entries_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797264096593,
+      "tag": "0153_harden_rbac_reads_and_closures",
+      "breakpoints": true
     }
   ]
 }

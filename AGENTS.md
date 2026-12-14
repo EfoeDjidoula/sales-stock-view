@@ -38,3 +38,4 @@
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
 
 - Security: exact-permission restrictive write policies; closure_aa_price_guard pins non-editor prices; tenant_license_readable closes optional modules after contract end; why: no RBAC shortcut.
+- RBAC: no self role/permission changes or granting unheld permissions; names via tenant_member_names; manual closures need another validator + index continuity; why: no self-authority.

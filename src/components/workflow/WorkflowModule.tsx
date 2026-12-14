@@ -50,7 +50,7 @@ const WorkflowModule = () => {
       db.from("workflow_steps").select("*").eq("tenant_id", tenantId).order("step_order"),
       db.from("workflow_delegations").select("*").eq("tenant_id", tenantId).order("created_at", { ascending: false }),
       db.from("roles").select("code,name,tenant_id").or(`tenant_id.is.null,tenant_id.eq.${tenantId}`).order("position"),
-      db.from("profiles").select("user_id,full_name,is_active").eq("tenant_id", tenantId),
+      db.rpc("tenant_member_names", { _tenant: tenantId }),
     ]);
     const [tanks, clients] = await Promise.all([
       db.from("tanks").select("id,name,stations!inner(name,tenant_id,country_id)").eq("stations.tenant_id", tenantId).eq("stations.country_id", countryId).not("product_id", "is", null),
