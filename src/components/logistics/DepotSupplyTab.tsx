@@ -33,6 +33,10 @@ const STATUS: Record<PaymentStatus, { fr: string; en: string; variant: "destruct
 const emptyLine = () => ({ product_id: "", qty_litres: "", unit_price: "", tsupp_per_l: "", rcs_per_l: "4", sts_per_l: "2", tax_rate: "18" });
 const brk = (l: Row) => ({ base: Number(l.base_amount ?? l.amount_ht) || 0, tsupp: Number(l.tsupp_amount) || 0, rcs: Number(l.rcs_amount) || 0, sts: Number(l.sts_amount) || 0, vat: Number(l.vat_amount ?? l.tax_amount) || 0 });
 
+export const isDepotProformaDuplicate = (error: { code?: string; message?: string }) =>
+  error.code === "23505" &&
+  (error.message ?? "").includes("depot_proformas_tenant_id_country_id_supplier_id_number_key");
+
 /** 1. Approvisionnement dépôt : pro-formas → bons de commande → statut de règlement (écritures via depot_supply_action). */
 export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; canValidate: boolean }) => {
   const { language } = useLanguage();
@@ -77,11 +81,18 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   }, [tenantId, countryId, scopeQuery]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
 
+  const showWriteError = (error: { code?: string; message: string }) => {
+    toast.error(isDepotProformaDuplicate(error)
+      ? L("Ce numéro de pro-forma existe déjà pour ce fournisseur dans ce pays. Retrouvez le document dans le tableau ou vérifiez le numéro saisi.",
+          "This pro-forma number already exists for this supplier in this country. Find the document in the table or check the number entered.")
+      : error.message);
+  };
+
   const act = async (action: string, data: Row, ok: string) => {
     setBusy(true);
     const { data: id, error } = await db.rpc("depot_supply_action", { _action: action, _data: data });
     setBusy(false);
-    if (error) { toast.error(error.message); return false; }
+    if (error) { showWriteError(error); return false; }
     toast.success(ok); load(); return (id as string) || true;
   };
 
@@ -101,7 +112,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     setBusy(true);
     const { error } = await db.rpc("depot_po_edit", { _action: action, _data: data });
     setBusy(false);
-    if (error) { toast.error(error.message); return false; }
+    if (error) { showWriteError(error); return false; }
     toast.success(ok); load(); return true;
   };
   const removePf = async (p: Row) => {
