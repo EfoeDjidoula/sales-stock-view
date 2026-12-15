@@ -19,7 +19,7 @@ export const useNavBadges = (canAccessTab: (tab: string) => boolean) => {
   return useQuery({
     queryKey: ["nav-badges", tenantId, countryId, want],
     enabled: !!tenantId,
-    refetchInterval: 60_000,
+    refetchInterval: 120_000,
     staleTime: 30_000,
     queryFn: async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

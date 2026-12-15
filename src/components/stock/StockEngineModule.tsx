@@ -415,7 +415,7 @@ export const StockEngineModule = () => {
   const [reload, setReload] = useState(0);
   const bump = useCallback(() => setReload((n) => n + 1), []);
   useEffect(() => {
-    const timer = window.setInterval(bump, 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) bump(); }, 60000);
     window.addEventListener("focus", bump);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", bump); };
   }, [bump]);

@@ -131,7 +131,7 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
     setD(out);
     } catch (error) { setLoadError(errMsg(error)); } finally { setLoading(false); }
   }, [tenantId, countryId, scopeQuery]);
-  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 30000); const focus = () => void load(); window.addEventListener("focus", focus); return () => { clearInterval(timer); window.removeEventListener("focus", focus); }; }, [load]);
+  useEffect(() => { void load(); const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60000); const focus = () => void load(); window.addEventListener("focus", focus); return () => { clearInterval(timer); window.removeEventListener("focus", focus); }; }, [load]);
 
   const name = (list: string, id?: string, key = "name") => (d[list] ?? []).find((x) => x.id === id)?.[key] ?? "—";
   const opts = (list: string, key: string, filter?: (x: Row) => boolean) => (d[list] ?? []).filter(filter ?? (() => true)).map((x) => ({ v: x.id, l: x[key] }));

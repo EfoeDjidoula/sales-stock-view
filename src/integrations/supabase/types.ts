@@ -10525,6 +10525,14 @@ export type Database = {
         Args: { _country_id: string; _tenant_id: string; _user_id: string }
         Returns: boolean
       }
+      can_access_tenant_country_impl: {
+        Args: { _country_id: string; _tenant_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_access_tenant_impl: {
+        Args: { _tenant_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_read_index_entries: { Args: { _uid: string }; Returns: boolean }
       can_write_module: {
         Args: { _module: string; _user_id: string }
@@ -10635,11 +10643,23 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_user_tenant: { Args: { _user_id: string }; Returns: string }
+      get_user_tenant_impl: { Args: { _user_id: string }; Returns: string }
       has_permission: {
         Args: { _permission_code: string; _user_id: string }
         Returns: boolean
       }
+      has_permission_impl: {
+        Args: { _permission_code: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      has_role_impl: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
@@ -10682,7 +10702,12 @@ export type Database = {
         Args: { _country_id: string; _module_key: string; _tenant_id: string }
         Returns: boolean
       }
+      is_module_enabled_impl: {
+        Args: { _country_id: string; _module_key: string; _tenant_id: string }
+        Returns: boolean
+      }
       is_platform_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_platform_admin_impl: { Args: { _user_id: string }; Returns: boolean }
       license_effective_status: {
         Args: { _expiration: string; _grace: number; _status: string }
         Returns: string
@@ -10933,6 +10958,10 @@ export type Database = {
         Returns: boolean
       }
       station_in_my_scope: { Args: { _station_id: string }; Returns: boolean }
+      station_in_my_scope_impl: {
+        Args: { _station_id: string }
+        Returns: boolean
+      }
       station_provision_prefix: { Args: { _station: string }; Returns: string }
       stock_balance_internal: {
         Args: {

@@ -1,0 +1,1 @@
+- RLS helper speed: can_access_tenant(_country), is_module_enabled, has_permission, has_role, is_platform_admin, station_in_my_scope and get_user_tenant are memo wrappers (read-only transactions only, GUC lumatek_rls.memo); change their logic in the matching *_impl function, never by replacing the wrapper; why: per-row checks made every list slow under concurrent use.

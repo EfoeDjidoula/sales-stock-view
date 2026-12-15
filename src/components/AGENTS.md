@@ -1,0 +1,1 @@
+- Background refresh: manual timers skip hidden tabs and run at 60 s or slower; why: idle browsers must not load the database.

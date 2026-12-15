@@ -31,7 +31,8 @@ export const usePermissions = () => {
     },
     enabled: !!user?.id,
     staleTime: 60_000,
-    refetchInterval: 60_000,
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
   });
 
   // Garde-fou : un cache restauré pourrait rendre autre chose qu'un Set.
