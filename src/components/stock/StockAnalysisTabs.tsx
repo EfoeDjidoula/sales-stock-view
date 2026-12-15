@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { supabase } from "@/integrations/supabase/client";
 import { readAllScopedRows } from "@/lib/scopedRows";
-import { useSearchParams } from "react-router-dom";
 import { useScope } from "@/hooks/useScope";
 import { toast } from "sonner";
 import { Check, X, Loader2, Save } from "lucide-react";
@@ -70,7 +69,6 @@ const useMovements = (reload: number, filter?: (q: any) => any, table = "stock_m
 /* ---------- 1. Validations en attente ---------- */
 export const PendingTab = ({ refs, reload, onChanged, canValidate }: { refs: Refs; reload: number; onChanged: () => void; canValidate: boolean }) => {
   const { t } = useLanguage();
-  const [, setParams] = useSearchParams();
   const filter = useCallback((q: any) => q.eq("status", "pending"), []); // eslint-disable-line @typescript-eslint/no-explicit-any
   const { rows, loading, load, error } = useMovements(reload, filter);
   const decide = async (r: Row, next: "validated" | "rejected") => {
@@ -87,7 +85,7 @@ export const PendingTab = ({ refs, reload, onChanged, canValidate }: { refs: Ref
     <div className="space-y-2">
       <div className="rounded-lg border border-border p-3 space-y-2">
         <p className="text-sm">Les ventes et jauges des saisies d'index sont intégrées après la décision N+1. Les dépotages entrent au stock après leur réception validée. Les achats autorisés et BE signés alimentent automatiquement le stock dépôt.</p>
-        <Button variant="outline" onClick={() => setParams((prev) => { const next = new URLSearchParams(prev); next.set("tab", "historique"); return next; })}>Consulter les saisies / Décision N+1</Button>
+        <Button variant="outline" onClick={() => window.dispatchEvent(new CustomEvent("lumatek:open-tab", { detail: "historique" }))}>Consulter les saisies / Décision N+1</Button>
       </div>
       <p className="text-sm text-muted-foreground">{rows.length} {t("mouvement(s) en attente de validation. Ils n'affectent pas le stock tant qu'ils ne sont pas validés.")}</p>
       <Table head={["Date", "Type", "Emplacement", "Cuve", "Quantité", "Motif", "Demandé par", "Âge", ""]} empty={rows.length === 0}>
