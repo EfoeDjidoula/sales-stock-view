@@ -1,0 +1,5 @@
+# Gestion des stations-service
+
+> Plateforme professionnelle de gestion des ventes, des stocks et des livraisons de carburant pour les réseaux de stations-service, éditée par LUMATEK TECHNOLOGY.
+
+L'application est réservée aux utilisateurs autorisés des sociétés clientes : il n'y a pas d'inscription publique et tout le contenu métier se trouve derrière une connexion. Elle couvre la saisie journalière des index, le suivi des stocks et des cuves, les clôtures, l'approvisionnement et la logistique, la clientèle professionnelle, la conformité et les rapports, dans plusieurs pays.

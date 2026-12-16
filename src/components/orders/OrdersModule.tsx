@@ -385,6 +385,7 @@ export const OrdersModule = () => {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label="Supprimer la commande"
                           className="text-destructive hover:text-destructive"
                           onClick={() => deleteOrder(order.id)}
                         >

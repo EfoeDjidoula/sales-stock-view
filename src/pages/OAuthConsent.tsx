@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,6 +78,7 @@ const OAuthConsent = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <PageMeta title="Autorisation d'accès" path="/.lovable/oauth/consent" noindex description="Autorisez ou refusez l'accès d'une application à votre compte." />
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-4">
           <div className="p-4 rounded-2xl bg-primary/10 glow-primary">

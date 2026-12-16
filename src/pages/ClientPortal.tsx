@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -174,6 +175,7 @@ const ClientPortal = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Espace client" path="/portail" noindex description="Espace client professionnel : consommations, cartes carburant, factures et encours." />
       <header className="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">

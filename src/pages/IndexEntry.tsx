@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { format, subDays } from "date-fns";
 import { useState, useEffect, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -809,13 +810,14 @@ const IndexEntry = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageMeta title="Saisie des index" path="/saisie" noindex description="Saisie journalière des index de pompes, des jauges de cuves et des versements d'une station-service." />
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-center gap-4">
               <Link to="/">
-                <Button variant="ghost" size="icon" className="shrink-0">
+                <Button variant="ghost" size="icon" className="shrink-0" aria-label="Retour au tableau de bord">
                   <ArrowLeft className="w-5 h-5" />
                 </Button>
               </Link>
@@ -1290,7 +1292,7 @@ const IndexEntry = () => {
                   <ClipboardCheck className="w-5 h-5 text-success" />
                   Saisie enregistrée
                 </CardTitle>
-                <Button variant="ghost" size="icon" onClick={() => setSubmissionSummary(null)}>
+                <Button variant="ghost" size="icon" aria-label="Fermer le récapitulatif" onClick={() => setSubmissionSummary(null)}>
                   <X className="w-4 h-4" />
                 </Button>
               </div>

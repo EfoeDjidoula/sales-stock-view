@@ -335,6 +335,7 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
                     variant="outline"
                     size="sm"
                     className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    aria-label={`Supprimer la station ${station.name}`}
                     onClick={() => openDeleteDialog(station)}
                   >
                     <Trash2 className="w-3.5 h-3.5" />

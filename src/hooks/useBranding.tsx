@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { Helmet } from "react-helmet-async";
 import { useTenant } from "@/hooks/useTenant";
 import { useOptionalCountry } from "@/hooks/useCountry";
 import {
@@ -85,10 +86,16 @@ export const BrandingProvider = ({ children }: { children: React.ReactNode }) =>
     applyColor("--accent", ownAccent);
     applyColor("--chart-4", ownAccent);
     applyFavicon(brand.faviconUrl);
-    document.title = brand.appTitle || `${brand.companyName} — Gestion des stations`;
-    const desc = document.querySelector<HTMLMetaElement>("meta[name='description']");
-    if (desc && brand.appDescription) desc.content = brand.appDescription;
   }, [brand]);
 
-  return <>{children}</>;
+  // Default title; each page overrides it through PageMeta.
+  return (
+    <>
+      <Helmet>
+        <title>{brand.appTitle || `${brand.companyName} — Gestion des stations`}</title>
+        {brand.appDescription ? <meta name="description" content={brand.appDescription} /> : null}
+      </Helmet>
+      {children}
+    </>
+  );
 };

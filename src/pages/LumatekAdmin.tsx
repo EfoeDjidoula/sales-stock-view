@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ const LumatekAdmin = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
+      <PageMeta title="Administration LUMATEK" path="/lumatek" noindex description="Espace d'administration de la plateforme : clients, licences, contrats, pays et intégrations." />
       {/* Bandeau distinctif espace LUMATEK */}
       <header className="border-b border-indigo-500/30 bg-gradient-to-r from-indigo-950 via-slate-950 to-slate-950">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">

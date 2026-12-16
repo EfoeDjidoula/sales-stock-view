@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { useSearchParams } from "react-router-dom";
 import { normalizeMenu } from "@/lib/menuAliases";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -452,6 +453,12 @@ const Index = () => {
   };
 
   return (
+    <>
+    <PageMeta
+      title={currentMeta ? t(currentMeta.label) : "Tableau de bord"}
+      path="/"
+      description="Tableau de bord du réseau de stations-service : ventes, stocks, approvisionnements, logistique et rapports."
+    />
     <SidebarProvider
       defaultOpen={!document.cookie.includes("sidebar:state=false")}
       style={{ "--sidebar-width": "17.5rem" } as CSSProperties}
@@ -663,6 +670,7 @@ const Index = () => {
                     </>
                   ) : (
                     <>
+                      {selectedStation && <h2 className="sr-only">Ventes de la station</h2>}
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <SalesCard
                           title="Ventes totales"

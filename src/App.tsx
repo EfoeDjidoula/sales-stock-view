@@ -13,6 +13,7 @@ import { BrandingProvider } from "@/hooks/useBranding";
 import { LanguageProvider } from "@/hooks/useLanguage";
 import { WorkspaceSelector } from "@/components/tenant/WorkspaceSelector";
 import { lazy, Suspense } from "react";
+import { HelmetProvider } from "react-helmet-async";
 import Auth from "./pages/Auth";
 // Heavy pages load on demand so /auth ships a small first download.
 const Index = lazy(() => import("./pages/Index"));
@@ -135,7 +136,7 @@ const App = () => (
       dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" },
     }}
   >
-    <TooltipProvider>
+    <HelmetProvider><TooltipProvider>
       <BrowserRouter>
         <AuthProvider>
           <TenantProvider>
@@ -153,7 +154,7 @@ const App = () => (
           </TenantProvider>
         </AuthProvider>
       </BrowserRouter>
-    </TooltipProvider>
+    </TooltipProvider></HelmetProvider>
   </PersistQueryClientProvider>
 );
 

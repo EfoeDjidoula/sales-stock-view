@@ -1,3 +1,4 @@
+import { PageMeta } from "@/components/seo/PageMeta";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -120,6 +121,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <PageMeta title="Connexion" path="/auth" description="Connectez-vous à votre espace de gestion des stations-service : ventes, stocks, livraisons et clôtures journalières." />
       {showSplash && (
         <Button
           variant="ghost"

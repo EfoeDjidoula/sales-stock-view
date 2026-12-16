@@ -140,13 +140,14 @@ export const StationConfigModule = ({ isAdmin }: StationConfigModuleProps) => {
                   </div>
                   {isAdmin && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <Button variant="ghost" size="icon" onClick={() => setTankDialog({ open: true, tank: t })}>
+                      <Button variant="ghost" size="icon" aria-label={`Modifier la cuve ${t.name}`} onClick={() => setTankDialog({ open: true, tank: t })}>
                         <Pencil className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        aria-label={`Supprimer la cuve ${t.name}`}
                         onClick={() => setDeleteTarget({ kind: "tank", id: t.id, name: t.name })}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -205,13 +206,14 @@ export const StationConfigModule = ({ isAdmin }: StationConfigModuleProps) => {
                     </div>
                     {isAdmin && (
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" onClick={() => setPumpDialog({ open: true, pump: p })}>
+                        <Button variant="ghost" size="icon" aria-label={`Modifier la pompe ${p.name}`} onClick={() => setPumpDialog({ open: true, pump: p })}>
                           <Pencil className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          aria-label={`Supprimer la pompe ${p.name}`}
                           onClick={() => setDeleteTarget({ kind: "pump", id: p.id, name: p.name })}
                         >
                           <Trash2 className="w-4 h-4" />
