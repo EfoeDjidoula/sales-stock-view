@@ -31,7 +31,7 @@ export const DbStationSelector = ({
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
+      <div className="flex h-10 w-[220px] items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
         <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
          <span className="text-sm text-muted-foreground">{t("Chargement...")}</span>
       </div>

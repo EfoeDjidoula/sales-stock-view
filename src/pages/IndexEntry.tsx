@@ -129,7 +129,21 @@ const defaultValues: IndexEntryForm = {
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${formatNumber(v)}`;
 
-
+const StationInfoSkeleton = () => <Skeleton className="h-[82px] w-full rounded-xl" />;
+const PreviousEntrySkeleton = () => <Skeleton className="h-[122px] w-full rounded-lg md:h-[70px]" />;
+const EntryConfigurationSkeleton = () => (
+  <div className="space-y-4" aria-label="Chargement de la configuration de la station">
+    <Skeleton className="h-7 w-64 max-w-full" />
+    <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 w-full" />)}</div>
+  </div>
+);
+const EntryPageSkeleton = () => (
+  <div className="space-y-6">
+    <StationInfoSkeleton />
+    <PreviousEntrySkeleton />
+    <EntryConfigurationSkeleton />
+  </div>
+);
 
 import { useModules } from "@/hooks/useModules";
 import { useLicenseState } from "@/hooks/useLicenseState";
@@ -143,8 +157,8 @@ const IndexEntry = () => {
   const { country } = useCountry();
   const { t } = useLanguage();
   const { isModuleEnabled, isLoading: modulesLoading } = useModules();
-  const { data: dbStations } = useStations();
-  const { fiscalYears } = useFiscalYears();
+  const { data: dbStations, isLoading: stationsLoading } = useStations();
+  const { fiscalYears, isLoading: fiscalYearsLoading } = useFiscalYears();
   const { user } = useAuth();
   const license = useLicenseState();
   const [selectedStation, setSelectedStation] = useState<{ id: string; name: string; location: string } | null>(null);
@@ -220,7 +234,7 @@ const IndexEntry = () => {
   const isFiscalYearClosed = fiscalYearStatus?.status === "closed";
 
   // Fetch previous entry to auto-fill index départ
-  const { data: previousEntry } = useQuery({
+  const { data: previousEntry, isLoading: previousEntryLoading } = useQuery({
     queryKey: ["previous-entry", selectedStation?.id, selectedDate],
     queryFn: async () => {
       if (!selectedStation?.id || !selectedDate) return null;
@@ -271,10 +285,10 @@ const IndexEntry = () => {
   const hasAnyPreviousPump = Object.keys(previousPumpIndex).length > 0;
 
   // Prix du jour, stock d'ouverture + dépotages validés par cuve, saisie existante du jour
-  const { data: dayPrices } = useDayPrices(selectedDate);
+  const { data: dayPrices, isLoading: pricesLoading } = useDayPrices(selectedDate);
   const prices = dayPrices ?? { ...fallbackFuelPrices(country?.iso_code), source: "Prix par défaut" };
-  const { data: tankContext = {} } = useTankDayContext(selectedStation?.id, selectedDate, tanksWithPumps);
-  const { data: existingDay } = useExistingDayEntry(selectedStation?.id, selectedDate);
+  const { data: tankContext = {}, isLoading: tankContextLoading } = useTankDayContext(selectedStation?.id, selectedDate, tanksWithPumps);
+  const { data: existingDay, isLoading: existingDayLoading } = useExistingDayEntry(selectedStation?.id, selectedDate);
 
   // Pre-fill pump rows from existing entry on the same date (edit case)
   const { data: existingPumpEntries = [] } = usePumpIndexEntries(selectedStation?.id, selectedDate);
@@ -325,7 +339,12 @@ const IndexEntry = () => {
   }, [existingDay, form]);
 
   // Nouvelle saisie : « Ventes par carte » et « Bons clients » pré-remplis depuis les transactions réelles du jour
-  const { data: cardTotals } = useDayCardTotals(selectedStation?.id, selectedDate);
+  const { data: cardTotals, isLoading: cardTotalsLoading } = useDayCardTotals(selectedStation?.id, selectedDate);
+  const entryDataLoading = !!selectedStation && (
+    previousEntryLoading || configLoading || pricesLoading || existingDayLoading || cardTotalsLoading ||
+    (hasDynamicConfig && tankContextLoading)
+  );
+  const initialPageLoading = fiscalYearsLoading || stationsLoading || (!!dbStations?.length && !selectedStation) || entryDataLoading;
   useEffect(() => {
     if (!existingDay || existingDay.entry || !cardTotals) return;
     if (cardTotals.fuelCards > 0 && !form.getValues("cartes")) form.setValue("cartes", String(Math.round(cardTotals.fuelCards)));
@@ -863,6 +882,8 @@ const IndexEntry = () => {
               </CardContent>
             </Card>
 
+            {initialPageLoading ? <EntryPageSkeleton /> : (
+            <>
             {/* Fiscal Year Closed Warning */}
             {isFiscalYearClosed && (
               <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-lg p-4">
@@ -1252,6 +1273,8 @@ const IndexEntry = () => {
                   Veuillez corriger les erreurs dans le formulaire
                 </span>
               </div>
+            )}
+            </>
             )}
           </form>
         </Form>
