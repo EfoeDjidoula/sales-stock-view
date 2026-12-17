@@ -457,6 +457,7 @@ const Index = () => {
     <PageMeta
       title={currentMeta ? t(currentMeta.label) : "Tableau de bord"}
       path="/"
+      noindex
       description="Tableau de bord du réseau de stations-service : ventes, stocks, approvisionnements, logistique et rapports."
     />
     <SidebarProvider
@@ -952,6 +953,7 @@ const Index = () => {
         </div>
       </div>
     </SidebarProvider>
+    </>
   );
 };
 
