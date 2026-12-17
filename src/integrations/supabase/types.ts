@@ -9733,6 +9733,33 @@ export type Database = {
         }
         Relationships: []
       }
+      webhook_allowed_hosts: {
+        Row: {
+          created_at: string
+          host: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          host: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          host?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_allowed_hosts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_deliveries: {
         Row: {
           attempts: number

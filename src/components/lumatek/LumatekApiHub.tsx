@@ -25,16 +25,17 @@ function useHub() {
     queryKey: ["api-hub"],
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 86400000).toISOString();
-      const [t, tc, k, l, w, d] = await Promise.all([
+      const [t, tc, k, l, w, d, h] = await Promise.all([
         db.from("tenants").select("id,name").order("name"),
         db.from("tenant_countries").select("tenant_id,country_id,is_active,countries(name)").eq("is_active", true),
         db.from("api_keys").select("*").order("created_at", { ascending: false }),
         db.from("api_request_logs").select("*").gte("created_at", since).order("created_at", { ascending: false }).limit(2000),
         db.from("webhook_endpoints").select("id,tenant_id,name,url,events,allowed_countries,status,created_at").order("created_at", { ascending: false }),
         db.from("webhook_deliveries").select("id,endpoint_id,event,status,attempts,response_code,last_error,created_at,delivered_at").order("created_at", { ascending: false }).limit(300),
+        db.from("webhook_allowed_hosts").select("tenant_id,host").order("host"),
       ]);
-      for (const r of [t, tc, k, l, w, d]) if (r.error) throw r.error;
-      return { tenants: t.data, tcs: tc.data, keys: k.data, logs: l.data, hooks: w.data, deliveries: d.data };
+      for (const r of [t, tc, k, l, w, d, h]) if (r.error) throw r.error;
+      return { tenants: t.data, tcs: tc.data, keys: k.data, logs: l.data, hooks: w.data, deliveries: d.data, allowedHosts: h.data };
     },
   });
 }
@@ -69,6 +70,7 @@ export function LumatekApiHub() {
 
   const tenantName = (id: string) => data?.tenants.find((t: any) => t.id === id)?.name ?? id.slice(0, 8);
   const tenantCountries = (data?.tcs ?? []).filter((c: any) => c.tenant_id === tenant);
+  const approvedHookHosts = (data?.allowedHosts ?? []).filter((h: any) => h.tenant_id === tenant).map((h: any) => h.host);
   const refresh = () => qc.invalidateQueries({ queryKey: ["api-hub"] });
   const toggle = (arr: string[], v: string, set: (a: string[]) => void) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -196,9 +198,12 @@ export function LumatekApiHub() {
           <Card><CardHeader><CardTitle className="text-base">Nouveau webhook signé</CardTitle></CardHeader><CardContent className="space-y-3">
             {scopeForm}
             <Input placeholder="https://erp.client.com/hooks/lumatek" value={hookUrl} onChange={(e) => setHookUrl(e.target.value)} />
+            <p className={`text-xs ${tenant && !approvedHookHosts.length ? "text-destructive" : "text-muted-foreground"}`}>
+              {!tenant ? "Sélectionnez un client pour voir ses domaines approuvés." : approvedHookHosts.length ? `Domaines approuvés : ${approvedHookHosts.join(", ")}` : "Aucun domaine approuvé pour ce client. Demandez l’approbation de LUMATEK avant de créer un webhook."}
+            </p>
             <div className="flex flex-wrap gap-3">{WEBHOOK_EVENTS.map((e) => (
               <label key={e} className="flex items-center gap-1 font-mono text-xs"><Checkbox checked={events.includes(e)} onCheckedChange={() => toggle(events, e, setEvents)} />{e}</label>))}</div>
-            <div className="flex gap-2"><Button disabled={!tenant || !hookUrl.startsWith("https://") || !countries.length || !events.length} onClick={createHook}><Plus className="mr-2 h-4 w-4" />Créer</Button>
+            <div className="flex gap-2"><Button disabled={!tenant || !approvedHookHosts.length || !hookUrl.startsWith("https://") || !countries.length || !events.length} onClick={createHook}><Plus className="mr-2 h-4 w-4" />Créer</Button>
               <Button variant="outline" onClick={dispatch}><Send className="mr-2 h-4 w-4" />Envoyer les événements en attente</Button></div>
           </CardContent></Card>
           <Card><CardContent className="p-0 overflow-x-auto"><Table>

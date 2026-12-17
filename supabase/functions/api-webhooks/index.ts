@@ -2,6 +2,7 @@
 // Header: X-Lumatek-Signature: t=<unix>,v1=<hex hmac of "<t>.<body>">
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { approvedWebhookUrl, postApprovedWebhook } from "./allowlist.ts";
 
 const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -22,24 +23,41 @@ Deno.serve(async (req) => {
   const { data: isAdmin } = await db.rpc("is_platform_admin", { _user_id: u.user.id });
   if (!isAdmin) return json(403, { error: "Accès refusé" });
 
-  const { data: pending } = await db.from("webhook_deliveries").select("*, webhook_endpoints(url,secret,status)")
+  const { data: pending, error: pendingError } = await db.from("webhook_deliveries").select("*, webhook_endpoints(url,secret,status,tenant_id)")
     .eq("status", "pending").lte("next_attempt_at", new Date().toISOString()).order("created_at").limit(50);
+  if (pendingError) return json(500, { error: "Lecture des envois impossible" });
+
+  const { data: allowedRows, error: allowedError } = await db.from("webhook_allowed_hosts").select("tenant_id,host");
+  if (allowedError) return json(500, { error: "Vérification des destinations impossible" });
+  const allowedByTenant = new Map<string, string[]>();
+  for (const row of allowedRows ?? []) {
+    const hosts = allowedByTenant.get(row.tenant_id) ?? [];
+    hosts.push(row.host.toLowerCase());
+    allowedByTenant.set(row.tenant_id, hosts);
+  }
+
   let ok = 0, ko = 0;
   for (const d of pending ?? []) {
-    const ep = d.webhook_endpoints as { url: string; secret: string; status: string } | null;
+    const ep = d.webhook_endpoints as { url: string; secret: string; status: string; tenant_id: string } | null;
     const attempts = d.attempts + 1;
     if (!ep || ep.status !== "active") {
       await db.from("webhook_deliveries").update({ status: "failed", attempts, last_error: "Endpoint désactivé" }).eq("id", d.id); ko++; continue;
+    }
+    const approvedHosts = allowedByTenant.get(ep.tenant_id) ?? [];
+    const destination = approvedWebhookUrl(ep.url, approvedHosts);
+    if (!destination) {
+      await db.from("webhook_deliveries").update({ status: "failed", attempts, last_error: "Destination non autorisée pour ce client" }).eq("id", d.id); ko++; continue;
     }
     const body = JSON.stringify({ id: d.id, ...d.payload });
     const t = Math.floor(Date.now() / 1000);
     let code: number | null = null, err: string | null = null;
     try {
-      const r = await fetch(ep.url, {
+      const r = await postApprovedWebhook(destination, approvedHosts, {
         method: "POST", signal: AbortSignal.timeout(10_000),
         headers: { "Content-Type": "application/json", "X-Lumatek-Event": d.event, "X-Lumatek-Delivery": d.id, "X-Lumatek-Signature": `t=${t},v1=${await hmac(ep.secret, `${t}.${body}`)}` },
         body,
       });
+      if (!r) throw new Error("Destination non autorisée pour ce client");
       code = r.status; await r.body?.cancel();
       if (!r.ok) err = `HTTP ${r.status}`;
     } catch (e) { err = String((e as Error).message).slice(0, 300); }

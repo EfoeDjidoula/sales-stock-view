@@ -1100,6 +1100,27 @@
       "when": 1797500159481,
       "tag": "0156_verify_selected_security_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1797504069020,
+      "tag": "0157_webhook_destination_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1797504150631,
+      "tag": "0158_webhook_allowed_hosts_policy_initplan",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1797504195900,
+      "tag": "0159_webhook_allowed_hosts_write_lockdown",
+      "breakpoints": true
     }
   ]
 }
