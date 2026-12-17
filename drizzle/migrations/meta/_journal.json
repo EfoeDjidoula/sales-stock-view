@@ -1086,6 +1086,20 @@
       "when": 1797332226777,
       "tag": "0154_rls_memo_and_scope_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797500038161,
+      "tag": "0155_closing_prices_and_tank_read_revocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797500159481,
+      "tag": "0156_verify_selected_security_controls",
+      "breakpoints": true
     }
   ]
 }

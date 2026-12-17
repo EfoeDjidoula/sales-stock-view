@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
 import { useBranding } from "@/hooks/useBranding";
 import { useCountry } from "@/hooks/useCountry";
+import { usePermissions } from "@/hooks/usePermissions";
+import { usePlatformAdmin } from "@/hooks/usePlatformAdmin";
 import { useDayPrices } from "@/hooks/useIndexDailyContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +65,9 @@ export default function AccountClosing() {
   const { tenantId, countryId, scopeQuery } = useScope();
   const brand = useBranding();
   const { country } = useCountry();
+  const { can } = usePermissions();
+  const { isPlatformAdmin } = usePlatformAdmin();
+  const canEditPrices = isPlatformAdmin || can("price_structures", "edit");
   const tz = country?.timezone || "Africa/Porto-Novo";
   const qc = useQueryClient();
 
@@ -275,8 +280,8 @@ export default function AccountClosing() {
               <Input id="ac-ctrl" type="date" value={control} min={prevControl} max={yesterday} onChange={(e) => setControl(e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5"><Label htmlFor="ac-pus">PU Super</Label><Input id="ac-pus" inputMode="decimal" value={puS} onChange={(e) => setPuS(e.target.value.replace(/[^0-9.,]/g, ""))} /></div>
-              <div className="space-y-1.5"><Label htmlFor="ac-pug">PU Gasoil</Label><Input id="ac-pug" inputMode="decimal" value={puG} onChange={(e) => setPuG(e.target.value.replace(/[^0-9.,]/g, ""))} /></div>
+              <div className="space-y-1.5"><Label htmlFor="ac-pus">PU Super</Label><Input id="ac-pus" inputMode="decimal" readOnly={!canEditPrices} value={puS} onChange={(e) => setPuS(e.target.value.replace(/[^0-9.,]/g, ""))} /></div>
+              <div className="space-y-1.5"><Label htmlFor="ac-pug">PU Gasoil</Label><Input id="ac-pug" inputMode="decimal" readOnly={!canEditPrices} value={puG} onChange={(e) => setPuG(e.target.value.replace(/[^0-9.,]/g, ""))} /></div>
             </div>
           </div>
           {mode === "station" && (
@@ -296,7 +301,7 @@ export default function AccountClosing() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
             <label className="flex items-center gap-2 cursor-pointer"><Switch checked={includePending} onCheckedChange={setIncludePending} />Inclure les saisies en attente de validation N+1</label>
             {rangeOk && <span>Période contrôlée : du {dateFr(from)} au {dateFr(to)}</span>}
-            {dayPrices && <span>PU proposés : {dayPrices.source}</span>}
+            {dayPrices && <span>PU {canEditPrices ? "proposés" : "officiels"} : {dayPrices.source}</span>}
             {prevLocked && <span>Départ repris du dernier arrêté validé ({lastValid!.reference}).</span>}
             {isFetching && <Loader2 className="w-4 h-4 animate-spin" />}
           </div>

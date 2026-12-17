@@ -10372,6 +10372,16 @@ export type Database = {
         }
         Returns: Json
       }
+      account_closing_prices: {
+        Args: {
+          _country: string
+          _date: string
+          _gasoil: number
+          _super: number
+          _tenant: string
+        }
+        Returns: Json
+      }
       api_key_create: {
         Args: {
           _countries: string[]
