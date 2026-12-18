@@ -9,6 +9,8 @@ export interface DbStation {
   id: string;
   name: string;
   location: string;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
   created_at: string;
 }
 

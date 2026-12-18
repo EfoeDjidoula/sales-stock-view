@@ -34,6 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Plus, Trash2, Pencil, Users, Loader2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { GpsFields } from "@/components/stations/GpsFields";
+import { gpsFieldText, parseGps } from "@/lib/gpsCoords";
 
 const emptyForm = (): ClientInsert => ({
   name: "",
@@ -59,12 +61,14 @@ export const ClientsModule = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<ClientInsert>(emptyForm());
   const [errors, setErrors] = useState<string[]>([]);
+  const [gps, setGps] = useState({ lat: "", lng: "" });
   const [deleting, setDeleting] = useState<Client | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const openCreate = () => {
     setEditingId(null);
     setFormData(emptyForm());
+    setGps({ lat: "", lng: "" });
     setErrors([]);
     setIsOpen(true);
   };
@@ -81,22 +85,26 @@ export const ClientsModule = () => {
       notes: c.notes || "",
       is_active: c.is_active,
     });
+    setGps({ lat: gpsFieldText(c.gps_lat), lng: gpsFieldText(c.gps_lng) });
     setErrors([]);
     setIsOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const coords = parseGps(gps.lat, gps.lng);
     const v = validateClient(formData);
+    if (!coords.ok && coords.error) v.push(coords.error);
     setErrors(v);
     if (v.length > 0) {
       toast.error("Veuillez corriger les erreurs du formulaire");
       return;
     }
     setSubmitting(true);
+    const payload = { ...formData, gps_lat: coords.lat, gps_lng: coords.lng };
     const ok = editingId
-      ? await updateClient(editingId, formData)
-      : await createClient(formData);
+      ? await updateClient(editingId, payload)
+      : await createClient(payload);
     setSubmitting(false);
     if (ok) {
       setIsOpen(false);
@@ -213,6 +221,14 @@ export const ClientsModule = () => {
                   />
                 </div>
               </div>
+
+              <GpsFields
+                idPrefix="client"
+                title="Coordonnées GPS du site de livraison"
+                lat={gps.lat}
+                lng={gps.lng}
+                onChange={(lat, lng) => setGps({ lat, lng })}
+              />
 
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes (optionnel)</Label>

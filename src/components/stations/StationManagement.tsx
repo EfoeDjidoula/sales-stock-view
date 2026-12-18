@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StationConfigModule } from "@/components/stations/StationConfigModule";
+import { GpsFields } from "@/components/stations/GpsFields";
+import { gpsFieldText, parseGps } from "@/lib/gpsCoords";
 import { ReferentialsModule } from "@/components/stations/ReferentialsModule";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatCurrency } from "@/data/stationsData";
@@ -41,7 +43,19 @@ import {
 interface StationFormData {
   name: string;
   location: string;
+  gpsLat: string;
+  gpsLng: string;
 }
+
+interface EditableStation {
+  id: string;
+  name: string;
+  location: string;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
+}
+
+const EMPTY_FORM: StationFormData = { name: "", location: "", gpsLat: "", gpsLng: "" };
 
 interface StationManagementProps {
   isAdmin: boolean;
@@ -62,13 +76,13 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [assignStation, setAssignStation] = useState<{ id: string; name: string } | null>(null);
-  const [editingStation, setEditingStation] = useState<{ id: string; name: string; location: string } | null>(null);
+  const [editingStation, setEditingStation] = useState<EditableStation | null>(null);
   const [deletingStation, setDeletingStation] = useState<{ id: string; name: string } | null>(null);
-  const [formData, setFormData] = useState<StationFormData>({ name: "", location: "" });
+  const [formData, setFormData] = useState<StationFormData>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
 
   const resetForm = () => {
-    setFormData({ name: "", location: "" });
+    setFormData(EMPTY_FORM);
     setEditingStation(null);
   };
 
@@ -77,9 +91,9 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
     setDialogOpen(true);
   };
 
-  const openEditDialog = (station: { id: string; name: string; location: string }) => {
+  const openEditDialog = (station: EditableStation) => {
     setEditingStation(station);
-    setFormData({ name: station.name, location: station.location });
+    setFormData({ name: station.name, location: station.location, gpsLat: gpsFieldText(station.gps_lat), gpsLng: gpsFieldText(station.gps_lng) });
     setDialogOpen(true);
   };
 
@@ -100,13 +114,19 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
       toast.error("Nom (max 100) ou localisation (max 200) trop long.");
       return;
     }
+    const gps = parseGps(formData.gpsLat, formData.gpsLng);
+    if (!gps.ok) {
+      toast.error(gps.error);
+      return;
+    }
+    const coords = { gps_lat: gps.lat, gps_lng: gps.lng };
 
     setSubmitting(true);
     try {
       if (editingStation) {
         const { error } = await supabase
           .from("stations")
-          .update({ name, location })
+          .update({ name, location, ...coords })
           .eq("id", editingStation.id);
         if (error) throw error;
         toast.success("Station modifiée avec succès");
@@ -116,6 +136,7 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
           .insert({
             name,
             location,
+            ...coords,
             ...(tenantId ? { tenant_id: tenantId } : {}),
             ...(countryId ? { country_id: countryId } : {}),
           });
@@ -281,6 +302,18 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
                 </div>
               </div>
 
+              <div className="mb-2">
+                {station.gps_lat != null && station.gps_lng != null ? (
+                  <Badge variant="outline" className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+                    <MapPin className="w-3 h-3" /> GPS {station.gps_lat}, {station.gps_lng}
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400">
+                    <MapPin className="w-3 h-3" /> GPS manquant
+                  </Badge>
+                )}
+              </div>
+
               <p className="text-xs text-muted-foreground mb-1">
                 Créée le {new Date(station.created_at).toLocaleDateString("fr-FR")}
               </p>
@@ -387,6 +420,13 @@ export const StationManagement = ({ isAdmin }: StationManagementProps) => {
                 maxLength={200}
               />
             </div>
+            <GpsFields
+              idPrefix="station"
+              title="Coordonnées GPS de la station"
+              lat={formData.gpsLat}
+              lng={formData.gpsLng}
+              onChange={(gpsLat, gpsLng) => setFormData((prev) => ({ ...prev, gpsLat, gpsLng }))}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting}>

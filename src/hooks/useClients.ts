@@ -15,6 +15,8 @@ export interface Client {
   address: string | null;
   tax_id: string | null;
   notes: string | null;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -28,6 +30,8 @@ export interface ClientInsert {
   address?: string | null;
   tax_id?: string | null;
   notes?: string | null;
+  gps_lat?: number | null;
+  gps_lng?: number | null;
   is_active?: boolean;
 }
 
