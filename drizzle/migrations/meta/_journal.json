@@ -1135,6 +1135,13 @@
       "when": 1797770098759,
       "tag": "0161_verify_client_sites_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1797770400893,
+      "tag": "0162_customer_order_guard_site_lock",
+      "breakpoints": true
     }
   ]
 }
