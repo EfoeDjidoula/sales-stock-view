@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { getDriver } from "./drivers.ts";
+import { routesApproved } from "./routes.ts";
 
 const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
@@ -45,7 +46,10 @@ async function runConnectorJobs(db: SupabaseClient, conn: any) {
     const ctx = { config: conn.config ?? {}, credentials, params: job.params ?? {}, approvedHost: conn.approved_host ?? null };
     let r;
     try {
-      const fn = job.job_type === "test" ? driver.test : job.job_type === "pull" ? driver.pull : driver.push;
+      // Paths are re-checked at run time: a route changed after approval is never called.
+      if (!routesApproved(conn.config ?? {}, conn.approved_routes)) throw Object.assign(new Error("Chemins non approuvés par LUMATEK"), { retryable: false });
+      // Free-form pushes are disabled: jobs never carry a caller-supplied body.
+      const fn = job.job_type === "test" ? driver.test : job.job_type === "pull" ? driver.pull : undefined;
       r = fn ? await fn(ctx, mappings ?? []) : { ok: false, error: "Opération non supportée par ce pilote", retryable: false };
     } catch (e) {
       r = { ok: false, error: (e as Error).message, retryable: (e as any).retryable !== false };

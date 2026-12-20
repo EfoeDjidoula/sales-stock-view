@@ -3,7 +3,7 @@ import { assertPublicHttpsUrl } from "./netguard.ts";
 export type Ctx = { config: Record<string, unknown>; credentials: Record<string, string>; params: Record<string, unknown>; approvedHost?: string | null };
 export type Mapping = { entity: string; external_value: string; internal_value: string };
 export type DriverResult = { ok: boolean; records?: number; detail?: unknown; error?: string; retryable?: boolean };
-export type Driver = { test: (c: Ctx) => Promise<DriverResult>; pull?: (c: Ctx, m: Mapping[]) => Promise<DriverResult>; push?: (c: Ctx, m: Mapping[]) => Promise<DriverResult> };
+export type Driver = { test: (c: Ctx) => Promise<DriverResult>; pull?: (c: Ctx, m: Mapping[]) => Promise<DriverResult> };
 
 function headers(c: Ctx): Record<string, string> {
   const h: Record<string, string> = { Accept: "application/json" };
@@ -67,10 +67,6 @@ export const genericRest: Driver = {
     const rows = Array.isArray(data) ? data : Array.isArray((data as any)?.data) ? (data as any).data : [];
     const mapped = rows.slice(0, 5000).map((r: Record<string, unknown>) => applyMappings(r, m));
     return { ok: true, records: mapped.length, detail: { sample: mapped.slice(0, 3) } };
-  },
-  async push(c) {
-    const { res } = await call(c, c.config.push_path ?? "/", "POST", c.params.payload ?? {});
-    return res.ok ? { ok: true, records: 1 } : fail(res);
   },
 };
 

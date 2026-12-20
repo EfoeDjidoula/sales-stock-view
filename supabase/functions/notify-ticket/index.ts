@@ -25,8 +25,9 @@ Deno.serve(async (req) => {
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const { data: ticket } = await admin.from('support_tickets').select('id, ticket_number, subject, tenant_id, created_by').eq('id', ticketId).maybeSingle()
     if (!ticket) return json({ error: 'Ticket introuvable' }, 404)
-    const { data: allowed } = await admin.rpc('can_access_tenant', { _user_id: user.id, _tenant_id: ticket.tenant_id })
-    if (!allowed) return json({ error: 'Accès refusé' }, 403)
+    // Client e-mails only follow a LUMATEK support action: only support staff may release them.
+    const { data: staff } = await admin.from('platform_admins').select('user_id').eq('user_id', user.id).maybeSingle()
+    if (!staff) return json({ error: 'Accès refusé' }, 403)
 
     const { data: pending } = await admin.from('support_notifications').select('id, event, payload')
       .eq('ticket_id', ticketId).eq('audience', 'client').eq('status', 'pending').order('created_at').limit(20)

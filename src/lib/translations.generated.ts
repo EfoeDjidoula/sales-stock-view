@@ -766,6 +766,7 @@ const generated: Record<string, string> = {
   "Client créé": "Customer created",
   "Client de passage": "Walk-in customer",
   "Client enregistré avec succès": "Customer saved successfully",
+  "Client enregistré inactif : un responsable doit l'activer": "Customer saved as inactive: a manager must activate it",
   "Client et nom requis": "Customer and name required",
   "Client mis à jour": "Customer updated",
   "Client modifié avec succès": "Customer updated successfully",

@@ -68,7 +68,8 @@ export const useClients = () => {
         .select()
         .single();
       if (error) throw error;
-      toast.success("Client enregistré avec succès");
+      if (client.is_active !== false && (data as any)?.is_active === false) toast.info("Client enregistré inactif : un responsable doit l'activer");
+      else toast.success("Client enregistré avec succès");
       await fetchClients();
       return data;
     } catch (error: any) {

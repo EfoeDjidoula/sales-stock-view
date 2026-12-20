@@ -29,6 +29,12 @@ const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString("fr-FR") : "�
 const INTERVAL_LABELS: Record<number, string> = { 60: "Toutes les heures", 120: "Toutes les 2 h", 240: "Toutes les 4 h", 360: "Toutes les 6 h", 720: "Toutes les 12 h", 1440: "Une fois par jour" };
 const errMsg = (e: any) => e?.message ?? String(e);
 /** Host of the connector's HTTPS base_url, as checked by the server. */
+// Routes covered by the LUMATEK approval; must match public.integration_routes.
+const routesOf = (config: any) => ({ test_path: String(config?.test_path ?? "/"), pull_path: String(config?.pull_path ?? "/") });
+const sameRoutes = (approved: any, config: any) => {
+  const r = routesOf(config);
+  return !!approved && approved.test_path === r.test_path && approved.pull_path === r.pull_path;
+};
 const baseHost = (config: any) => String(config?.base_url ?? "").match(/^https:\/\/([^/:?#@]+)/i)?.[1]?.toLowerCase() ?? null;
 
 function useData() {
@@ -112,11 +118,12 @@ export function LumatekIntegrations() {
                 <TableCell>{tenantName(c.tenant_id)}<div className="text-xs text-muted-foreground">{countryName(c.tenant_id, c.country_id)}</div></TableCell>
                 <TableCell className="text-xs" onClick={(e) => e.stopPropagation()}>
                   <div className="font-mono">{baseHost(c.config) ?? "—"}</div>
-                  {baseHost(c.config) && c.approved_host === baseHost(c.config)
+                  <div className="font-mono text-muted-foreground">{Object.values(routesOf(c.config)).join(" · ")}</div>
+                  {baseHost(c.config) && c.approved_host === baseHost(c.config) && sameRoutes(c.approved_routes, c.config)
                     ? <span className="text-emerald-300">Approuvée</span>
                     : baseHost(c.config) && <Button size="sm" variant="outline" className="mt-1 h-7" onClick={async () => {
-                        if (!window.confirm(`Autoriser les envois de ce connecteur vers ${baseHost(c.config)} ?`)) return;
-                        if (await act("approve_destination", c.id, { host: baseHost(c.config) })) toast.success("Destination approuvée");
+                        if (!window.confirm(`Autoriser ce connecteur à appeler ${baseHost(c.config)} sur les chemins ${Object.values(routesOf(c.config)).join(" et ")} ?`)) return;
+                        if (await act("approve_destination", c.id, { host: baseHost(c.config), routes: routesOf(c.config) })) toast.success("Destination approuvée");
                       }}><ShieldCheck className="mr-1 h-3 w-3" />Approuver</Button>}
                 </TableCell>
                 <TableCell><Badge className={STATUS_VARIANT[c.status]}>{c.status}</Badge></TableCell>

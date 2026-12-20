@@ -4599,6 +4599,7 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           approved_host: string | null
+          approved_routes: Json | null
           category: string
           config: NonNullable<Json>
           consecutive_failures: number
@@ -4627,6 +4628,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           approved_host?: string | null
+          approved_routes?: Json | null
           category: string
           config?: NonNullable<Json>
           consecutive_failures?: number
@@ -4654,6 +4656,7 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           approved_host?: string | null
+          approved_routes?: Json | null
           category?: string
           config?: NonNullable<Json>
           consecutive_failures?: number
@@ -10749,6 +10752,7 @@ export type Database = {
         Args: { _country: string; _tenant: string }
         Returns: boolean
       }
+      integration_routes: { Args: { _config: Json }; Returns: Json }
       is_module_enabled: {
         Args: { _country_id: string; _module_key: string; _tenant_id: string }
         Returns: boolean
