@@ -27,7 +27,7 @@
 - Dépotages: only validated logistics receptions, booked at BL loaded qty (gauge volume = truck variance); receive/reverse refresh pending index tank readings, reversal refused on N+1-validated days; legacy depotages read-only; why: one record, truck vs station variances visible.
 - Tenant logo/favicon: local files signature-checked and redrawn as PNG data URLs (src/lib/brandImage.ts); why: no public bucket, strips SVG scripts.
 - B2B portal: b2b_portal_users rows make get_user_tenant NULL; clients use only b2b_portal_overview/b2b_portal_action RPCs; why: client logins never reach tenant data.
-- Offline: PWA via src/lib/pwa.ts, writes replay via offlineQueue.ts, IndexedDB cache without JSON (offlineCache.ts); why: server authoritative, Set/Map survive reloads.
+- Offline: PWA via src/lib/pwa.ts, writes replay via offlineQueue.ts, IndexedDB cache (offlineCache.ts); why: server authoritative.
 - Report e-mails go only to the caller's own address (send-report-email); why: one-recipient, user-triggered.
 - PDF letterhead: src/lib/pdf.ts + pdfLetterhead.ts; why: no per-report code.
 - Price structures: unique per tenant+country+effective_date; why: per-country pricing.
@@ -37,5 +37,5 @@
 
 - Perequation: pure calculations feed UI/exports; unknown rates block export.
 
-- Security: exact-permission restrictive write policies; closure_aa_price_guard pins non-editor prices; tenant_license_readable closes optional modules after contract end; why: no RBAC shortcut.
-- RBAC: no self role/permission changes or granting unheld permissions; names via tenant_member_names; manual closures need another validator + index continuity; why: no self-authority.
+- Security: exact-permission restrictive write policies; closure_aa_price_guard pins prices; tenant_license_readable closes modules after contract end; why: no RBAC shortcut.
+- RBAC: no self role/permission changes or granting unheld permissions; names via tenant_member_names; manual closures need another validator; why: no self-authority.
