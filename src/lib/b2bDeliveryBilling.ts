@@ -4,6 +4,8 @@ export interface B2BDelivery {
   client_name: string; product_name: string; consumption_id: string | null;
   unit_price: number | null; amount: number | null; billed: boolean;
   official_unit_price?: number | null; discount_per_litre?: number;
+  /** client_id is the billed main account; site_* is where the truck delivered. */
+  site_id?: string; site_name?: string;
 }
 
 export function siteDeliveryAmount(litres: number, officialPrice: number, discountPerLitre: number) {

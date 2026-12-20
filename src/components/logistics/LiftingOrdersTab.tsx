@@ -1,6 +1,7 @@
 import { LiftingCorrectionDialog } from "./LiftingCorrectionDialog";
 import { correctionAllowed } from "@/lib/liftingCorrection";
 import { customerPlanFits, eligibleCustomerOrders, type CustomerOrderLine } from "@/lib/customerOrders";
+import { clientDestinations } from "@/lib/clientSites";
 import { isTowed } from "@/lib/fleet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
       q("logistics_drivers", "id,full_name,phone,license_number").order("full_name"),
       q("petroleum_products", "id,name").order("name"),
       q("stations", "id,name").order("name"),
-      scopeQuery(db.from("clients").select("id,name")).eq("is_active", true).order("name"),
+      scopeQuery(db.from("clients").select("id,name,parent_client_id")).eq("is_active", true).order("name"),
       q("depots", "id,name").order("name"),
       q("logistics_trip_loads"),
       q("logistics_trips", "id,reference,status"),
@@ -396,8 +397,8 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
                   <div><Label className="text-xs">{L("Site", "Site")}</Label>
                     {l.destination_type === "station"
                       ? <Select value={l.station_id} onValueChange={(v) => upd(i, { station_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{(d.stations ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
-                      : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{(d.clients ?? []).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>}</div>
-                  {l.destination_type === "client" && <div><Label className="text-xs" htmlFor={`lifting-bc-${i}`}>{L("Bon de commande client", "Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={(v) => upd(i, { customer_order_line_id: v })}><SelectTrigger id={`lifting-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC", "Select customer PO")} /></SelectTrigger><SelectContent>{eligibleCustomerOrders(customerOrders, l.client_id, mode === "mono" ? monoProduct : l.product_id).map((o) => <SelectItem key={o.id} value={o.id}>{o.reference} · {fmt(o.available_litres)} L {L("libres", "available")}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">{L("Le BC doit correspondre au client et au produit. Le volume est réservé dès l’établissement du BE.", "The PO must match the client and product. Drafting reserves the volume.")}</p></div>}
+                      : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{clientDestinations((d.clients ?? []) as { id: string; name: string }[]).map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent></Select>}</div>
+                  {l.destination_type === "client" && <div><Label className="text-xs" htmlFor={`lifting-bc-${i}`}>{L("Bon de commande client", "Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={(v) => upd(i, { customer_order_line_id: v })}><SelectTrigger id={`lifting-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC", "Select customer PO")} /></SelectTrigger><SelectContent>{eligibleCustomerOrders(customerOrders, l.client_id, mode === "mono" ? monoProduct : l.product_id).map((o) => <SelectItem key={o.id} value={o.id}>{o.reference}{o.is_global ? L(" (global)", " (global)") : ""} · {fmt(o.available_litres)} L {L("libres", "available")}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">{L("Le BC doit correspondre au produit et au site livré, ou être un BC global du client. Le volume est réservé dès l’établissement du BE.", "The PO must match the product and the delivery site, or be a global PO of the customer. Drafting reserves the volume.")}</p></div>}
                   <div><Label className="text-xs">{L("Ordre d'arrêt", "Stop #")}</Label><Input type="number" min={1} value={l.stop_order} onChange={(e) => upd(i, { stop_order: e.target.value })} /></div>
                 </div>
               ))}

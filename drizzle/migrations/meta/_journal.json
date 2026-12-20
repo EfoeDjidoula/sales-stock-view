@@ -1121,6 +1121,20 @@
       "when": 1797504195900,
       "tag": "0159_webhook_allowed_hosts_write_lockdown",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1797769936458,
+      "tag": "0160_client_sites_and_global_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1797770098759,
+      "tag": "0161_verify_client_sites_controls",
+      "breakpoints": true
     }
   ]
 }

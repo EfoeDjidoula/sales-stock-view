@@ -26,19 +26,20 @@ export function B2BValidatedDeliveries({ clientId, t }: { clientId: string; t: (
     </div>
     {query.isLoading ? <p className="text-muted-foreground">{t("Chargement…", "Loading…")}</p> : query.error ? <p role="alert" className="text-destructive">{query.error.message}</p> :
       <Table><TableHeader><TableRow>
-        {[t("Date", "Date"), "BL", t("Transport", "Trip"), t("Produit", "Product"), t("Livré (L)", "Delivered (L)"), t("Prix officiel (FCFA/L)", "Official price (FCFA/L)"), t("Remise (FCFA/L)", "Discount (FCFA/L)"), t("Montant", "Amount"), t("Facturation", "Billing")].map(label => <TableHead key={label}>{label}</TableHead>)}
+        {[t("Date", "Date"), "BL", t("Transport", "Trip"), t("Site livré", "Delivery site"), t("Produit", "Product"), t("Livré (L)", "Delivered (L)"), t("Prix officiel (FCFA/L)", "Official price (FCFA/L)"), t("Remise (FCFA/L)", "Discount (FCFA/L)"), t("Montant", "Amount"), t("Facturation", "Billing")].map(label => <TableHead key={label}>{label}</TableHead>)}
       </TableRow></TableHeader><TableBody>
         {deliveries.map(d => <TableRow key={d.id}>
           <TableCell>{new Date(d.delivered_at).toLocaleDateString("fr-FR")}</TableCell>
           <TableCell className="font-mono text-xs">{d.bl_number ?? "—"}</TableCell>
           <TableCell className="font-mono text-xs">{d.trip_reference}</TableCell>
+          <TableCell>{d.site_name ?? d.client_name}</TableCell>
           <TableCell>{d.product_name}</TableCell><TableCell className="tabular-nums">{number(d.litres)}</TableCell>
           <TableCell className="tabular-nums">{d.official_unit_price == null ? "—" : number(d.official_unit_price)}</TableCell>
           <TableCell className="tabular-nums">{number(d.discount_per_litre ?? 0)}</TableCell>
           <TableCell className="tabular-nums">{d.amount === null ? "—" : `${number(d.amount)} FCFA`}</TableCell>
           <TableCell><Badge variant="secondary">{deliveryBillingStatus(d) === "billed" ? t("Facturée", "Billed") : deliveryBillingStatus(d) === "unbilled" ? t("À facturer", "Unbilled") : t("Conditions de crédit / prix à vérifier", "Check credit terms / price")}</Badge></TableCell>
         </TableRow>)}
-        {!deliveries.length && <TableRow><TableCell colSpan={9} className="text-muted-foreground text-center">{t("Aucune livraison sur site validée.", "No validated site delivery.")}</TableCell></TableRow>}
+        {!deliveries.length && <TableRow><TableCell colSpan={10} className="text-muted-foreground text-center">{t("Aucune livraison sur site validée.", "No validated site delivery.")}</TableCell></TableRow>}
       </TableBody></Table>}
   </section>;
 }

@@ -32,7 +32,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Plus, Trash2, Pencil, Users, Loader2, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Pencil, Users, Loader2, AlertTriangle, MapPin, CornerDownRight } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { accountClients, clientsBySite } from "@/lib/clientSites";
 import { toast } from "sonner";
 import { GpsFields } from "@/components/stations/GpsFields";
 import { gpsFieldText, parseGps } from "@/lib/gpsCoords";
@@ -45,6 +47,7 @@ const emptyForm = (): ClientInsert => ({
   address: "",
   tax_id: "",
   notes: "",
+  parent_client_id: null,
   is_active: true,
 });
 
@@ -73,6 +76,11 @@ export const ClientsModule = () => {
     setIsOpen(true);
   };
 
+  const openCreateSite = (account: Client) => {
+    openCreate();
+    setFormData({ ...emptyForm(), parent_client_id: account.id });
+  };
+
   const openEdit = (c: Client) => {
     setEditingId(c.id);
     setFormData({
@@ -83,6 +91,7 @@ export const ClientsModule = () => {
       address: c.address || "",
       tax_id: c.tax_id || "",
       notes: c.notes || "",
+      parent_client_id: c.parent_client_id ?? null,
       is_active: c.is_active,
     });
     setGps({ lat: gpsFieldText(c.gps_lat), lng: gpsFieldText(c.gps_lng) });
@@ -113,6 +122,10 @@ export const ClientsModule = () => {
     }
   };
 
+  const rows = clientsBySite(clients);
+  const hasSites = !!editingId && clients.some((c) => c.parent_client_id === editingId);
+  const accounts = accountClients(clients).filter((c) => c.id !== editingId);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -141,7 +154,7 @@ export const ClientsModule = () => {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Users className="w-5 h-5" />
-                {editingId ? "Modifier le client" : "Enregistrer un client"}
+                {editingId ? "Modifier le client" : formData.parent_client_id ? "Ajouter un site de livraison" : "Enregistrer un client"}
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
@@ -159,14 +172,36 @@ export const ClientsModule = () => {
                 </Alert>
               )}
 
+              <div className="space-y-2">
+                <Label htmlFor="parent_client">Rattachement</Label>
+                <Select
+                  value={formData.parent_client_id ?? "none"}
+                  disabled={hasSites}
+                  onValueChange={(v) => setFormData({ ...formData, parent_client_id: v === "none" ? null : v })}
+                >
+                  <SelectTrigger id="parent_client"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Compte client principal</SelectItem>
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>Site de : {a.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {hasSites
+                    ? "Ce client possède des sites : il reste un compte principal."
+                    : "Un site est un lieu de livraison d'un client principal. Les bons de commande globaux, le crédit et les factures restent sur le compte principal."}
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Nom / Raison sociale</Label>
+                  <Label htmlFor="name">{formData.parent_client_id ? "Nom du site" : "Nom / Raison sociale"}</Label>
                   <Input
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Ex: Société ABC"
+                    placeholder={formData.parent_client_id ? "Ex: Chantier Adounko" : "Ex: Société ABC"}
                     required
                   />
                 </div>
@@ -248,7 +283,7 @@ export const ClientsModule = () => {
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   className="h-4 w-4"
                 />
-                <Label htmlFor="is_active">Client actif</Label>
+                <Label htmlFor="is_active">{formData.parent_client_id ? "Site actif" : "Client actif"}</Label>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -267,7 +302,7 @@ export const ClientsModule = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Liste des clients ({clients.length})</CardTitle>
+          <CardTitle className="text-base">Clients ({accountClients(clients).length}) et sites de livraison ({clients.length - accountClients(clients).length})</CardTitle>
         </CardHeader>
         <CardContent>
           {clients.length === 0 ? (
@@ -287,13 +322,20 @@ export const ClientsModule = () => {
                     <TableHead>Email</TableHead>
                     <TableHead>IFU</TableHead>
                     <TableHead>Statut</TableHead>
-                    <TableHead className="w-[90px]"></TableHead>
+                    <TableHead className="w-[130px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {clients.map((c) => (
+                  {rows.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell className="font-medium">{c.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className={c.isSite ? "flex items-center gap-2 pl-4 font-normal" : "flex flex-wrap items-center gap-2"}>
+                          {c.isSite && <CornerDownRight className="w-4 h-4 text-muted-foreground" />}
+                          {c.name}
+                          {c.isSite && <Badge variant="outline">Site</Badge>}
+                          {c.siteCount > 0 && <Badge variant="secondary">{c.siteCount} site{c.siteCount > 1 ? "s" : ""}</Badge>}
+                        </span>
+                      </TableCell>
                       <TableCell>{c.contact_name || "—"}</TableCell>
                       <TableCell>{c.phone || "—"}</TableCell>
                       <TableCell>{c.email || "—"}</TableCell>
@@ -305,13 +347,19 @@ export const ClientsModule = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(c)}>
+                          {!c.isSite && (
+                            <Button variant="ghost" size="icon" aria-label={`Ajouter un site à ${c.name}`} title="Ajouter un site de livraison" onClick={() => openCreateSite(c)}>
+                              <MapPin className="w-4 h-4" />
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="icon" aria-label={`Modifier ${c.name}`} onClick={() => openEdit(c)}>
                             <Pencil className="w-4 h-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="text-destructive hover:text-destructive"
+                            aria-label={`Supprimer ${c.name}`}
                             onClick={() => setDeleting(c)}
                           >
                             <Trash2 className="w-4 h-4" />

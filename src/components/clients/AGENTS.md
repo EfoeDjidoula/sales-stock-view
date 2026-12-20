@@ -2,3 +2,5 @@
 - The CRM reads scoped validated site receptions through b2b_site_deliveries, including those awaiting credit terms or an official price; why: operational deliveries remain visible before commercial invoicing.
 
 - ClientsHub keeps directory and B2B content independently gated by clients.view and b2b.view. Why: one menu must not broaden commercial access.
+
+- Client sites: a delivery site is a clients row with parent_client_id (one level, guarded by clients_site_guard); logistics keeps addressing client_id = the delivered row, while b2b_customer_orders.is_global lets an account-held order serve all its sites (customer_order_load_guard) and site deliveries are valued/invoiced on the account (b2b_sync_site_deliveries, terms account-only); src/lib/clientSites.ts (tested) builds pickers. Why: BL, check-in and GPS stay per site without a second destination key, credit stays shared.

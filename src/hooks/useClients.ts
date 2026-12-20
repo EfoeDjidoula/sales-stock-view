@@ -17,6 +17,7 @@ export interface Client {
   notes: string | null;
   gps_lat?: number | null;
   gps_lng?: number | null;
+  parent_client_id?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -32,6 +33,7 @@ export interface ClientInsert {
   notes?: string | null;
   gps_lat?: number | null;
   gps_lng?: number | null;
+  parent_client_id?: string | null;
   is_active?: boolean;
 }
 

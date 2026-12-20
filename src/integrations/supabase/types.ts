@@ -637,6 +637,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_global: boolean
           notes: string | null
           order_date: string
           reference: string
@@ -650,6 +651,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_global?: boolean
           notes?: string | null
           order_date: string
           reference: string
@@ -662,6 +664,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_global?: boolean
           notes?: string | null
           order_date?: string
           reference?: string
@@ -1262,6 +1265,7 @@ export type Database = {
           is_active: boolean
           name: string
           notes: string | null
+          parent_client_id: string | null
           perequation_locality: string | null
           phone: string | null
           tax_id: string | null
@@ -1283,6 +1287,7 @@ export type Database = {
           is_active?: boolean
           name: string
           notes?: string | null
+          parent_client_id?: string | null
           perequation_locality?: string | null
           phone?: string | null
           tax_id?: string | null
@@ -1303,6 +1308,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           notes?: string | null
+          parent_client_id?: string | null
           perequation_locality?: string | null
           phone?: string | null
           tax_id?: string | null
@@ -1317,6 +1323,13 @@ export type Database = {
             columns: ["country_id"]
             isOneToOne: false
             referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_parent_client_id_fkey"
+            columns: ["parent_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
           {
@@ -10527,6 +10540,7 @@ export type Database = {
           is_active: boolean
           name: string
           notes: string | null
+          parent_client_id: string | null
           perequation_locality: string | null
           phone: string | null
           tax_id: string | null

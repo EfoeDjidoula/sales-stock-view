@@ -70,7 +70,8 @@ export function B2BModule() {
       scopeQuery(supabase.from("petroleum_products").select("id,name")).limit(1000),
     ]);
     for (const r of [clients, terms, exceptions, consumptions, invoices, lines, payments, alerts, accounts, cards, vehicles, fuelInvoices, fuelTransactions, stations, products]) if (r.error) throw r.error;
-    return { clients: clients.data || [], terms: terms.data || [], exceptions: exceptions.data || [], consumptions: consumptions.data || [], invoices: invoices.data || [], lines: lines.data || [], payments: payments.data || [], alerts: alerts.data || [], accounts: accounts.data || [], cards: cards.data || [], vehicles: vehicles.data || [], fuelInvoices: fuelInvoices.data || [], fuelTransactions: fuelTransactions.data || [], stations: stations.data || [], products: products.data || [] };
+    // Credit, terms and invoices live on the main account; its delivery sites are managed in the client directory.
+    return { clients: (clients.data || []).filter(c => !c.parent_client_id), terms: terms.data || [], exceptions: exceptions.data || [], consumptions: consumptions.data || [], invoices: invoices.data || [], lines: lines.data || [], payments: payments.data || [], alerts: alerts.data || [], accounts: accounts.data || [], cards: cards.data || [], vehicles: vehicles.data || [], fuelInvoices: fuelInvoices.data || [], fuelTransactions: fuelTransactions.data || [], stations: stations.data || [], products: products.data || [] };
   } });
   const data = query.data;
   const selected = data?.clients.find(c => c.id === clientId) || data?.clients.find(c => c.name.toLowerCase().includes(search.toLowerCase()));

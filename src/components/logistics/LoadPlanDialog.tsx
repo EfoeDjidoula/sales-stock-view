@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { customerPlanFits, eligibleCustomerOrders, type CustomerOrderLine } from "@/lib/customerOrders";
+import { clientDestinations } from "@/lib/clientSites";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -139,9 +140,9 @@ export const LoadPlanDialog = ({ trip, onClose, onSaved, vehicles, compartments,
                 <div className="grid gap-1"><Label className="text-xs">{l.destination_type === "station" ? L("Station", "Station") : L("Client", "Customer")}</Label>
                   {l.destination_type === "station"
                     ? <Select value={l.station_id} onValueChange={(v) => upd(i, { station_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
-                    : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{clients.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>}
+                    : <Select value={l.client_id} onValueChange={(v) => upd(i, { client_id: v })}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{clientDestinations(clients as { id: string; name: string }[]).map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent></Select>}
                 </div>
-                {l.destination_type === "client" && <div><Label htmlFor={`load-customer-bc-${i}`}>{L("Bon de commande client","Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={v=>upd(i,{customer_order_line_id:v})}><SelectTrigger id={`load-customer-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC","Select customer PO")}/></SelectTrigger><SelectContent>{eligibleCustomerOrders(orders,l.client_id,mode==="mono"?monoProduct:l.product_id).map(o=><SelectItem key={o.id} value={o.id}>{o.reference} · {o.available_litres} L</SelectItem>)}</SelectContent></Select>{orderQuery.error && <p className="text-xs text-destructive">{orderQuery.error.message}</p>}</div>}
+                {l.destination_type === "client" && <div><Label htmlFor={`load-customer-bc-${i}`}>{L("Bon de commande client","Customer purchase order")}</Label><Select value={l.customer_order_line_id || undefined} onValueChange={v=>upd(i,{customer_order_line_id:v})}><SelectTrigger id={`load-customer-bc-${i}`}><SelectValue placeholder={L("Sélectionner le BC","Select customer PO")}/></SelectTrigger><SelectContent>{eligibleCustomerOrders(orders,l.client_id,mode==="mono"?monoProduct:l.product_id).map(o=><SelectItem key={o.id} value={o.id}>{o.reference}{o.is_global ? " (global)" : ""} · {o.available_litres} L</SelectItem>)}</SelectContent></Select>{orderQuery.error && <p className="text-xs text-destructive">{orderQuery.error.message}</p>}</div>}
                 <div className="flex gap-1 items-end">
                   <div className="grid gap-1 flex-1"><Label className="text-xs">{L("Ordre d'arrêt", "Stop #")}</Label><Input type="number" min={1} value={l.stop_order} onChange={(e) => upd(i, { stop_order: e.target.value })} /></div>
                   {!l.compartment_id && lines.length > 1 && <Button size="icon" variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}

@@ -119,7 +119,7 @@ export const LogisticsModule = ({ dischargesOnly = false }: { dischargesOnly?: b
       readAllScopedRows<Row>(() => q("logistics_trip_loads").order("id")).then(data => ({ data })),
       q("petroleum_products", "id,name,code"),
       q("stations", "id,name").order("name"),
-      q("clients", "id,name").order("name"),
+      q("clients", "id,name,parent_client_id").order("name"),
       readAllScopedRows<Row>(() => q("logistics_load_deliveries").order("id")).then(data => ({ data })),
       q("logistics_trip_events").in("action", ["rectify_delivery", "justify_variance"]).order("created_at", { ascending: false }).limit(200),
       q("depot_lifting_orders", "trip_id,number,status,depot_id,planned_date,vehicle_id,tanker_id"),
