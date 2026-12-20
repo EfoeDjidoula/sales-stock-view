@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { LiftingCorrectionDialog } from "./LiftingCorrectionDialog";
 import { correctionAllowed } from "@/lib/liftingCorrection";
 import { customerPlanFits, eligibleCustomerOrders, type CustomerOrderLine } from "@/lib/customerOrders";
@@ -30,9 +31,9 @@ import { TankerTruckVisualizer } from "./TankerTruckVisualizer";
 const db = supabase as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
-const fmt = (v: number) => Math.round(Number(v || 0)).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
-const fmtD = (d?: string) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
-const fmtDt = (d?: string) => (d ? new Date(d).toLocaleString("fr-FR") : "—");
+const fmt = (v: number) => Math.round(Number(v || 0)).toLocaleString(documentLocale()).replace(/[\u202f\u00a0]/g, " ");
+const fmtD = (d?: string) => (d ? new Date(d).toLocaleDateString(documentLocale()) : "—");
+const fmtDt = (d?: string) => (d ? new Date(d).toLocaleString(documentLocale()) : "—");
 const STATUS: Record<LiftingStatus, [string, string, "default" | "secondary" | "destructive" | "outline"]> = {
   established: ["Établi — à signer", "Drafted — to sign", "secondary"],
   signed: ["Signé", "Signed", "default"],
@@ -172,20 +173,20 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
     const originalLoads: Row[] = corrections[0]?.data?.before ?? beLoads(b);
     const o = (d.orders ?? []).find((x) => x.id === b.order_id); const pf = o?.depot_proformas;
     const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 18;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(`BON D'ENLÈVEMENT N° ${b.number}`, W / 2, y, { align: "center" }); y += 6;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(documentTemplate`BON D'ENLÈVEMENT N° ${b.number}`, W / 2, y, { align: "center" }); y += 6;
     doc.setFontSize(9); doc.setFont("helvetica", "normal");
-    doc.text(b.status === "cancelled" ? `ANNULÉ — ${b.cancel_reason ?? ""}` : b.status === "signed" ? "Document signé — non modifiable" : "Établi — en attente de signature", W / 2, y, { align: "center" }); y += 8;
+    doc.text(b.status === "cancelled" ? documentTemplate`ANNULÉ — ${b.cancel_reason ?? ""}` : b.status === "signed" ? documentLabel("Document signé — non modifiable") : documentLabel("Établi — en attente de signature"), W / 2, y, { align: "center" }); y += 8;
     doc.setFontSize(9.5);
     const info: [string, string][] = [
-      ["Émetteur", brand.legalName || brand.companyName], ["Date prévue", fmtD(b.planned_date)],
-      ["Bon de commande", `${o?.number ?? "—"} (${o?.beneficiary_name ?? "—"})`], ["Fournisseur", pf?.suppliers?.name ?? "—"],
-      ["Dépôt de chargement", name("depots", b.depot_id)], ["Camion", `${name("vehicles", b.vehicle_id, "registration")}${b.tanker_id ? ` + citerne ${name("vehicles", b.tanker_id, "registration")}` : ""}`],
-      ["Chauffeur", `${name("drivers", b.driver_id, "full_name")}${(d.drivers ?? []).find((x) => x.id === b.driver_id)?.license_number ? ` — permis ${(d.drivers ?? []).find((x) => x.id === b.driver_id)?.license_number}` : ""}`],
-      ["Type de chargement", b.load_mode === "mixed" ? "Produits mixtes" : "Mono-produit"],
+      [documentLabel("Émetteur"), brand.legalName || brand.companyName], [documentLabel("Date prévue"), fmtD(b.planned_date)],
+      [documentLabel("Bon de commande"), `${o?.number ?? "—"} (${o?.beneficiary_name ?? "—"})`], [documentLabel("Fournisseur"), pf?.suppliers?.name ?? "—"],
+      [documentLabel("Dépôt de chargement"), name("depots", b.depot_id)], [documentLabel("Camion"), `${name("vehicles", b.vehicle_id, "registration")}${b.tanker_id ? documentTemplate` + citerne ${name("vehicles", b.tanker_id, "registration")}` : ""}`],
+      [documentLabel("Chauffeur"), `${name("drivers", b.driver_id, "full_name")}${(d.drivers ?? []).find((x) => x.id === b.driver_id)?.license_number ? documentTemplate` — permis ${(d.drivers ?? []).find((x) => x.id === b.driver_id)?.license_number}` : ""}`],
+      [documentLabel("Type de chargement"), b.load_mode === "mixed" ? documentLabel("Produits mixtes") : documentLabel("Mono-produit")],
     ];
     info.forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(String(v), 58, y); y += 6; });
     y += 3;
-    const cols = [14, 34, 80, 110, 140]; const head = ["Comp.", "Produit", "Capacité (L)", "Qté prévue (L)", "Site de destination"];
+    const cols = [14, 34, 80, 110, 140]; const head = ["Comp.", documentLabel("Produit"), documentLabel("Capacité (L)"), documentLabel("Qté prévue (L)"), documentLabel("Site de destination")];
     doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F"); doc.setFont("helvetica", "bold");
     head.forEach((h, i) => doc.text(h, cols[i], y)); y += 7; doc.setFont("helvetica", "normal");
     originalLoads.forEach((l, i) => {
@@ -194,10 +195,10 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
       doc.line(12, y + 2, W - 12, y + 2); y += 7;
     });
     y += 2; doc.setFont("helvetica", "bold");
-    Object.entries(planByProduct(originalLoads as { product_id: string; qty_litres: number }[])).forEach(([pid, q]) => { doc.text(`Total ${name("products", pid)}`, 110, y); doc.text(`${fmt(q)} L`, W - 14, y, { align: "right" }); y += 6; });
-    doc.text("Total chargé", 110, y); doc.text(`${fmt(b.total_litres)} L`, W - 14, y, { align: "right" }); y += 12;
+    Object.entries(planByProduct(originalLoads as { product_id: string; qty_litres: number }[])).forEach(([pid, q]) => { doc.text(documentTemplate`Total ${name("products", pid)}`, 110, y); doc.text(`${fmt(q)} L`, W - 14, y, { align: "right" }); y += 6; });
+    doc.text(documentLabel("Total chargé"), 110, y); doc.text(`${fmt(b.total_litres)} L`, W - 14, y, { align: "right" }); y += 12;
     doc.setFont("helvetica", "normal");
-    doc.text("Le Responsable Logistique", 20, y); doc.text("Le Directeur d'Exploitation", W - 80, y); y += 3;
+    doc.text(documentLabel("Le Responsable Logistique"), 20, y); doc.text(documentLabel("Le Directeur d'Exploitation"), W - 80, y); y += 3;
     if (b.signature_png) {
       try { doc.addImage(b.signature_png, "PNG", 16, y, 50, 16); } catch { /* signature illisible */ }
       doc.setFontSize(8); doc.text(`${b.signed_by_name ?? ""} — ${fmtDt(b.signed_at)}`, 16, y + 20); doc.setFontSize(9.5);
@@ -208,17 +209,17 @@ export const LiftingOrdersTab = ({ canWrite, canValidate }: { canWrite: boolean;
     }
     if (corrections.length) {
       doc.addPage(); y = 20;
-      doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text(`ANNEXE RECTIFICATIVE — ${b.number}`, 14, y); y += 9;
+      doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text(documentTemplate`ANNEXE RECTIFICATIVE — ${b.number}`, 14, y); y += 9;
       doc.setFontSize(9); doc.setFont("helvetica", "normal");
       for (const correction of corrections) {
-        const text = `${fmtDt(correction.created_at)} · ${correction.author_name ?? ""} · BL manuel ${correction.data?.manual_bl ?? ""} · ${correction.reason ?? ""}`;
+        const text = documentTemplate`${fmtDt(correction.created_at)} · ${correction.author_name ?? ""} · BL manuel ${correction.data?.manual_bl ?? ""} · ${correction.reason ?? ""}`;
         const wrapped = doc.splitTextToSize(text, W - 28);
         if (y + wrapped.length * 5 > 260) { doc.addPage(); y = 20; }
         doc.text(wrapped, 14, y); y += wrapped.length * 5 + 4;
       }
-      doc.text("Plan de réception corrigé — les visas ci-dessus concernent le BE original.", 14, y); y += 9;
+      doc.text(documentLabel("Plan de réception corrigé — les visas ci-dessus concernent le BE original."), 14, y); y += 9;
       for (const l of beLoads(b)) {
-        const text = `Compartiment ${compPos(l.compartment_id) ?? "—"} · ${name("products", l.product_id)} · ${fmt(l.qty_litres)} L · ${dest(l)}`;
+        const text = documentTemplate`Compartiment ${compPos(l.compartment_id) ?? "—"} · ${name("products", l.product_id)} · ${fmt(l.qty_litres)} L · ${dest(l)}`;
         const wrapped = doc.splitTextToSize(text, W - 28);
         if (y + wrapped.length * 5 > 260) { doc.addPage(); y = 20; }
         doc.text(wrapped, 14, y); y += wrapped.length * 5 + 4;

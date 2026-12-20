@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { jsPDF } from "@/lib/pdf";
 import { getActiveBrand, hslToRgb, currencyLabel } from "@/lib/branding";
 import type { PriceStructure, PriceElement } from "@/hooks/usePriceStructures";
@@ -94,6 +95,16 @@ export const computeTotals = (lines: ProformaLine[]): ProformaTotals =>
     { baseTaxable: 0, baseExoneree: 0, tva: 0, ttc: 0 }
   );
 
+/** Official country rates frozen with the lines; never apply today's rate to an archived offer. */
+export function proformaVatLabel(lines: ProformaLine[]): string {
+  const rates = [...new Set(lines.filter(line => line.quantity > 0 && line.breakdown.baseTaxable > 0)
+    .map(line => line.breakdown.tvaRate)
+    .filter(rate => Number.isFinite(rate) && rate >= 0)
+    .map(rate => Math.round(rate * 10000) / 100))].sort((a, b) => a - b);
+  return rates.length ? documentTemplate`TVA (${rates.map(rate => rate.toLocaleString(documentLocale())).join(" / ")} %)`
+    : documentLabel("TVA");
+}
+
 // ---------- PDF ----------
 
 const textColor: [number, number, number] = [31, 41, 55];
@@ -102,7 +113,7 @@ const headerBg: [number, number, number] = [31, 41, 55];
 const totalBg: [number, number, number] = [254, 215, 170];
 
 const fmt = (n: number) =>
-  n.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  n.toLocaleString(documentLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export interface ProformaClientInfo {
   name: string;
@@ -119,6 +130,8 @@ export interface ProformaMeta {
   /** Pays de la structure de prix (pays de travail). */
   countryName?: string | null;
   validUntil?: string | null;
+  /** Read-only presentation copy; never replaces the archived original. */
+  presentationCopy?: boolean;
 }
 
 export const exportProformaPdf = (
@@ -140,7 +153,7 @@ export const exportProformaPdf = (
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(20);
   doc.setFont("helvetica", "bold");
-  doc.text("FACTURE PROFORMA", pageWidth / 2, 15, { align: "center" });
+  doc.text(documentLabel("FACTURE PROFORMA"), pageWidth / 2, 15, { align: "center" });
   doc.setFontSize(11);
   doc.setFont("helvetica", "normal");
   doc.text(company, pageWidth / 2, 25, { align: "center" });
@@ -149,20 +162,20 @@ export const exportProformaPdf = (
   doc.setTextColor(...textColor);
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
-  doc.text(`Proforma N° : ${meta.number}`, 20, y);
+  doc.text(documentTemplate`Proforma N° : ${meta.number}`, 20, y);
   doc.text(
-    `Date : ${new Date(meta.date + "T00:00:00").toLocaleDateString("fr-FR")}`,
+    documentTemplate`Date : ${new Date(meta.date + "T00:00:00").toLocaleDateString(documentLocale())}`,
     pageWidth - 20,
     y,
     { align: "right" }
   );
   y += 8;
 
-  if (meta.validUntil) { doc.text(`Valable jusqu’au : ${meta.validUntil}`, 20, y); y += 8; }
+  if (meta.validUntil) { doc.text(documentTemplate`Valable jusqu’au : ${meta.validUntil}`, 20, y); y += 8; }
 
   // Client block
   doc.setFont("helvetica", "bold");
-  doc.text("Client :", 20, y);
+  doc.text(documentLabel("Client :"), 20, y);
   doc.setFont("helvetica", "normal");
   if (meta.client) {
     doc.text(meta.client.name, 40, y);
@@ -174,25 +187,25 @@ export const exportProformaPdf = (
     }
     if (meta.client.phone) {
       doc.setTextColor(...mutedColor);
-      doc.text(`Tél : ${meta.client.phone}`, 40, y);
+      doc.text(documentTemplate`Tél : ${meta.client.phone}`, 40, y);
       y += 6;
     }
     if (meta.client.taxId) {
       doc.setTextColor(...mutedColor);
-      doc.text(`IFU : ${meta.client.taxId}`, 40, y);
+      doc.text(documentTemplate`IFU : ${meta.client.taxId}`, 40, y);
       y += 6;
     }
     doc.setTextColor(...textColor);
   } else {
     doc.setTextColor(...mutedColor);
-    doc.text("Client de passage", 40, y);
+    doc.text(documentLabel("Client de passage"), 40, y);
     doc.setTextColor(...textColor);
     y += 6;
   }
   if (meta.structureLabel) {
     doc.setTextColor(...mutedColor);
     doc.setFontSize(9);
-    doc.text(`Structure de prix : ${meta.structureLabel}`, 20, y);
+    doc.text(documentTemplate`Structure de prix : ${meta.structureLabel}`, 20, y);
     doc.setFontSize(11);
     doc.setTextColor(...textColor);
     y += 8;
@@ -203,12 +216,12 @@ export const exportProformaPdf = (
   // Table header
   const marginX = 20;
   const cols = [
-    { key: "produit", label: "Produit", x: marginX + 2, align: "left" as const },
-    { key: "qte", label: "Qté (L)", x: 78, align: "right" as const },
-    { key: "puttc", label: "PU TTC", x: 108, align: "right" as const },
-    { key: "taxable", label: "Base taxable", x: 145, align: "right" as const },
-    { key: "exo", label: "Base exo.", x: 172, align: "right" as const },
-    { key: "tva", label: "TVA", x: pageWidth - marginX - 2, align: "right" as const },
+    { key: "produit", label: documentLabel("Produit"), x: marginX + 2, align: "left" as const },
+    { key: "qte", label: documentLabel("Qté (L)"), x: 78, align: "right" as const },
+    { key: "puttc", label: documentLabel("PU TTC"), x: 108, align: "right" as const },
+    { key: "taxable", label: documentLabel("Base taxable"), x: 145, align: "right" as const },
+    { key: "exo", label: documentLabel("Base exo."), x: 172, align: "right" as const },
+    { key: "tva", label: documentLabel("TVA"), x: pageWidth - marginX - 2, align: "right" as const },
   ];
   const tableW = pageWidth - marginX * 2;
   const rowH = 9;
@@ -248,10 +261,10 @@ export const exportProformaPdf = (
   const boxX = pageWidth - marginX - 90;
   const boxW = 90;
   const rows: [string, number, boolean][] = [
-    ["Base taxable HT", totals.baseTaxable, false],
-    ["Base exonérée", totals.baseExoneree, false],
-    ["TVA (18%)", totals.tva, false],
-    ["TOTAL TTC", totals.ttc, true],
+    [documentLabel("Base taxable HT"), totals.baseTaxable, false],
+    [documentLabel("Base exonérée"), totals.baseExoneree, false],
+    [proformaVatLabel(lines), totals.tva, false],
+    [documentLabel("TOTAL TTC"), totals.ttc, true],
   ];
   doc.setFontSize(9.5);
   rows.forEach(([label, value, isTotal]) => {
@@ -273,12 +286,13 @@ export const exportProformaPdf = (
   doc.setFontSize(8);
   doc.setTextColor(...mutedColor);
   doc.text(
-    `Facture proforma sans valeur comptable - Prix basés sur la structure officielle en vigueur${meta.countryName ? ` (${meta.countryName})` : ""}.`,
+    documentTemplate`Facture proforma sans valeur comptable - Prix basés sur la structure officielle en vigueur${meta.countryName ? ` (${meta.countryName})` : ""}.`,
     marginX,
     y
   );
 
-  const safe = `proforma_${meta.number}`.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+  if (meta.presentationCopy) { doc.text(documentLabel("Copie de présentation — original conservé"), marginX, y + 5); }
+  const safe = `proforma_${meta.number}${meta.presentationCopy ? "_copy" : ""}`.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
   if (returnBlob) return doc.output("blob");
   doc.save(`${safe}.pdf`);
 };

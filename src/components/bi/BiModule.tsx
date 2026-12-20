@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel } from "@/lib/documentLanguage";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { reportingRange, type ReportingPeriod } from "@/lib/reportingPeriod";
@@ -26,7 +27,7 @@ import { SupplyPlanAI } from "./SupplyPlanAI";
 import { LumatekAssistant } from "./LumatekAssistant";
 import { ForecastTab } from "./ForecastTab";
 
-const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString("fr-FR", { maximumFractionDigits: d }));
+const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString(documentLocale(), { maximumFractionDigits: d }));
 const PRESETS = ["7d", "30d", "90d"] as const;
 
 export function BiModule() {
@@ -90,19 +91,19 @@ export function BiModule() {
     k.addRow([t("Période"), `${start} → ${e}`]);
     Object.entries(view.k).forEach(([key, v]) => k.addRow([key, v ?? ""]));
     const s = wb.addWorksheet(t("Stations"));
-    s.addRow(["Station", "Pays", "Volume (L)", "CA", "Marge", "Stock (L)", "Rotation", "Ruptures", "Écart valeur", "Disponibilité %", "Conformité", "Performance"]);
+    s.addRow([documentLabel("Station"), documentLabel("Pays"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Rotation"), documentLabel("Ruptures"), documentLabel("Écart valeur"), documentLabel("Disponibilité %"), documentLabel("Conformité"), "Performance"]);
     view.rows.forEach(({ s: st, k: x, perf }) => s.addRow([st.name, cname(st.country_id), x.volume, x.amount, x.margin ?? "", x.stock, x.rotation ?? "", x.ruptures, x.varianceValue, x.availability, x.compliance ?? "", perf]));
     const c = wb.addWorksheet(t("Pays"));
-    c.addRow(["Pays", "Stations", "Volume (L)", "CA", "Marge", "Stock (L)", "Créances"]);
+    c.addRow([documentLabel("Pays"), documentLabel("Stations"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Créances")]);
     view.countryRows.forEach(({ cid, k: x }) => c.addRow([cname(cid), x.stations, x.volume, x.amount, x.margin ?? "", x.stock, x.receivables]));
     const tr = wb.addWorksheet(t("Tendance"));
-    tr.addRow(["Date", "Volume (L)", "CA"]);
+    tr.addRow(["Date", "Volume (L)", documentLabel("CA")]);
     view.trend.forEach((r) => tr.addRow([r.key, r.volume, r.amount]));
     const ch = wb.addWorksheet(t("Canaux"));
-    ch.addRow(["Canal", "Montant"]);
-    view.channels.forEach((r) => ch.addRow([CHANNEL_LABELS[r.channel], r.amount]));
+    ch.addRow([documentLabel("Canal"), documentLabel("Montant")]);
+    view.channels.forEach((r) => ch.addRow([documentLabel(CHANNEL_LABELS[r.channel]), r.amount]));
     const b = wb.addWorksheet("B2B");
-    b.addRow(["Client", "Litres", "Créance", "En retard"]);
+    b.addRow([documentLabel("Client"), "Litres", documentLabel("Créance"), documentLabel("En retard")]);
     view.clients.forEach((r) => b.addRow([r.c.name, r.vol, r.k.receivables, r.k.overdue]));
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a");

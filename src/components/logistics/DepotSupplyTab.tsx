@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { FileDown, Plus, Trash2, FileText, Pencil, FileSpreadsheet } from "lucide-react";
@@ -24,7 +25,7 @@ import { jsPDF } from "@/lib/pdf";
 const db = supabase as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
-const fmt = (v: number, d = 0) => Number(v || 0).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d }).replace(/[\u202f\u00a0]/g, " ");
+const fmt = (v: number, d = 0) => Number(v || 0).toLocaleString(documentLocale(), { maximumFractionDigits: d, minimumFractionDigits: d }).replace(/[\u202f\u00a0]/g, " ");
 const STATUS: Record<PaymentStatus, { fr: string; en: string; variant: "destructive" | "default" | "secondary" }> = {
   pret_credit: { fr: "PRÊT / CRÉDIT", en: "LOAN / CREDIT", variant: "default" },
   paiement_direct: { fr: "PAIEMENT DIRECT", en: "DIRECT PAYMENT", variant: "secondary" },
@@ -122,11 +123,11 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const rowsForExport = () => proformas.flatMap((p) => (p.depot_proforma_lines ?? []).map((l: Row) => ({
     bc: p.order?.number ?? "", date: p.order?.issue_date ?? p.proforma_date, pf: p.number, fournisseur: p.suppliers?.name ?? "", depot: p.depots?.name ?? "",
     beneficiaire: p.order?.beneficiary_name ?? "", produit: l.petroleum_products?.name ?? "", qte: Number(l.qty_litres), enleve: Number(l.qty_lifted || 0),
-    pu: Number(l.unit_price), base: brk(l).base, tsupp: brk(l).tsupp, ht: Number(l.amount_ht), rcs: brk(l).rcs, sts: brk(l).sts, tva: brk(l).vat, taxes: Number(l.tax_amount), ttc: Number(l.amount_ttc), reste: Math.max(0, Number(l.qty_litres) - Number(l.qty_lifted || 0)), statut: p.order ? STATUS[p.order.payment_status as PaymentStatus].fr : "Pro-forma",
+    pu: Number(l.unit_price), base: brk(l).base, tsupp: brk(l).tsupp, ht: Number(l.amount_ht), rcs: brk(l).rcs, sts: brk(l).sts, tva: brk(l).vat, taxes: Number(l.tax_amount), ttc: Number(l.amount_ttc), reste: Math.max(0, Number(l.qty_litres) - Number(l.qty_lifted || 0)), statut: p.order ? L(STATUS[p.order.payment_status as PaymentStatus].fr, STATUS[p.order.payment_status as PaymentStatus].en) : "Pro-forma",
   })));
   const exportExcel = async () => {
-    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Bons de commande");
-    ws.columns = [["N° BC","bc",16],["Date","date",12],["Pro-forma","pf",14],["Fournisseur","fournisseur",20],["Dépôt","depot",18],["Bénéficiaire","beneficiaire",22],["Produit","produit",14],["Quantité (L)","qte",14],["Enlevé (L)","enleve",14],["PU HT","pu",12],["Montant produit HT","base",18],["TSUPP","tsupp",14],["Total HT [B]","ht",16],["RCS","rcs",12],["STS","sts",12],["TVA","tva",14],["Montant TTC","ttc",16],["Reste (L)","reste",12],["Statut","statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
+    const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet(documentLabel("Bons de commande"));
+    ws.columns = [[documentLabel("N° BC"),"bc",16],["Date","date",12],["Pro-forma","pf",14],[documentLabel("Fournisseur"),"fournisseur",20],[documentLabel("Dépôt"),"depot",18],[documentLabel("Bénéficiaire"),"beneficiaire",22],[documentLabel("Produit"),"produit",14],[documentLabel("Quantité (L)"),"qte",14],[documentLabel("Enlevé (L)"),"enleve",14],[documentLabel("PU HT"),"pu",12],[documentLabel("Montant produit HT"),"base",18],["TSUPP","tsupp",14],[documentLabel("Total HT [B]"),"ht",16],["RCS","rcs",12],["STS","sts",12],[documentLabel("TVA"),"tva",14],[documentLabel("Montant TTC"),"ttc",16],[documentLabel("Reste (L)"),"reste",12],[documentLabel("Statut"),"statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
     ws.getRow(1).font = { bold: true };
     rowsForExport().forEach((r) => ws.addRow(r));
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -135,8 +136,8 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const exportPdfList = async () => {
     const { default: autoTable } = await import("jspdf-autotable");
     const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" }); const W = doc.internal.pageSize.getWidth();
-    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("LISTE DES BONS DE COMMANDE", W / 2, 14, { align: "center" });
-    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`${brand.legalName || brand.companyName || ""} · édité le ${new Date().toLocaleDateString("fr-FR")}`, W / 2, 19, { align: "center" });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text(documentLabel("LISTE DES BONS DE COMMANDE"), W / 2, 14, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(documentTemplate`${brand.legalName || brand.companyName || ""} · édité le ${new Date().toLocaleDateString(documentLocale())}`, W / 2, 19, { align: "center" });
     const rows = rowsForExport(); const sum = (k: "qte" | "enleve" | "base" | "tsupp" | "ht" | "rcs" | "sts" | "tva" | "ttc" | "reste") => rows.reduce((t, r) => t + r[k], 0);
     autoTable(doc, {
       startY: 23, theme: "grid", margin: { left: 8, right: 8 },
@@ -144,9 +145,9 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
       headStyles: { fillColor: [0, 87, 184], textColor: 255, fontStyle: "bold", halign: "center" },
       footStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [247, 249, 252] },
-      head: [["N° BC", "Date", "Pro-forma", "Fournisseur / Dépôt", "Bénéficiaire", "Produit", "Qté (L)", "PU HT", "Produit HT", "TSUPP", "HT [B]", "RCS", "STS", "TVA", "Total TTC", "Enlevé (L)", "Reste (L)", "Statut"]],
-      body: rows.map((r) => [r.bc || "—", new Date(r.date).toLocaleDateString("fr-FR"), r.pf, `${r.fournisseur}${r.depot ? " / " + r.depot : ""}`, r.beneficiaire, r.produit, fmt(r.qte), fmt(r.pu, 3), fmt(r.base), fmt(r.tsupp), fmt(r.ht), fmt(r.rcs), fmt(r.sts), fmt(r.tva), fmt(r.ttc), fmt(r.enleve), fmt(r.reste), r.statut]),
-      foot: [["TOTAL", "", "", "", "", "", fmt(sum("qte")), "", fmt(sum("base")), fmt(sum("tsupp")), fmt(sum("ht")), fmt(sum("rcs")), fmt(sum("sts")), fmt(sum("tva")), fmt(sum("ttc")), fmt(sum("enleve")), fmt(sum("reste")), ""]],
+      head: [[documentLabel("N° BC"), "Date", "Pro-forma", documentLabel("Fournisseur / Dépôt"), documentLabel("Bénéficiaire"), documentLabel("Produit"), documentLabel("Qté (L)"), documentLabel("PU HT"), documentLabel("Produit HT"), "TSUPP", documentLabel("HT [B]"), "RCS", "STS", documentLabel("TVA"), documentLabel("Total TTC"), documentLabel("Enlevé (L)"), documentLabel("Reste (L)"), documentLabel("Statut")]],
+      body: rows.map((r) => [r.bc || "—", new Date(r.date).toLocaleDateString(documentLocale()), r.pf, `${r.fournisseur}${r.depot ? " / " + r.depot : ""}`, r.beneficiaire, r.produit, fmt(r.qte), fmt(r.pu, 3), fmt(r.base), fmt(r.tsupp), fmt(r.ht), fmt(r.rcs), fmt(r.sts), fmt(r.tva), fmt(r.ttc), fmt(r.enleve), fmt(r.reste), r.statut]),
+      foot: [[documentLabel("TOTAL"), "", "", "", "", "", fmt(sum("qte")), "", fmt(sum("base")), fmt(sum("tsupp")), fmt(sum("ht")), fmt(sum("rcs")), fmt(sum("sts")), fmt(sum("tva")), fmt(sum("ttc")), fmt(sum("enleve")), fmt(sum("reste")), ""]],
       columnStyles: { 0: { cellWidth: 18, fontStyle: "bold" }, 1: { cellWidth: 14, halign: "center" }, 2: { cellWidth: 15 }, 3: { cellWidth: 26 }, 4: { cellWidth: 20 }, 5: { cellWidth: 12, halign: "center" },
         ...Object.fromEntries([6, 7, 8, 9, 10, 11, 12, 13, 15, 16].map((k) => [k, { halign: "right" as const }])), 14: { halign: "right", fontStyle: "bold" }, 17: { cellWidth: 17, halign: "center" } },
     });
@@ -155,7 +156,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
       startY: y, theme: "grid", margin: { left: 8 }, tableWidth: 150,
       styles: { fontSize: 7.5, cellPadding: 1.4, lineColor: [180, 180, 180], lineWidth: 0.15 },
       headStyles: { fillColor: [106, 184, 21], textColor: 255, fontStyle: "bold", halign: "center" },
-      head: [["Produit", "Commandé (L)", "Autorisé (L)", "Enlevé (L)", "Disponible (L)"]],
+      head: [[documentLabel("Produit"), documentLabel("Commandé (L)"), documentLabel("Autorisé (L)"), documentLabel("Enlevé (L)"), documentLabel("Disponible (L)")]],
       body: byProduct.map((c) => [c.product_name, fmt(c.ordered), fmt(c.authorized), fmt(c.lifted), fmt(c.available)]),
       columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right", fontStyle: "bold" } },
     });
@@ -188,13 +189,13 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
   const pdfOrder = async (p: Row) => {
     const o = p.order; const doc = new jsPDF({ unit: "mm", format: "a4" });
     const W = doc.internal.pageSize.getWidth(); let y = 18;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(`BON DE COMMANDE N° ${o.number}`, W / 2, y, { align: "center" }); y += 9;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(documentTemplate`BON DE COMMANDE N° ${o.number}`, W / 2, y, { align: "center" }); y += 9;
     doc.setFontSize(9.5); doc.setFont("helvetica", "normal");
     const info: [string, string][] = [
-      ["Émetteur", brand.legalName || brand.companyName], ["Date d'émission", new Date(o.issue_date).toLocaleDateString("fr-FR")],
-      ["Fournisseur", p.suppliers?.name ?? "—"], ["Dépôt de chargement", p.depots?.name ?? "—"],
-      ["Client bénéficiaire", o.beneficiary_name], ["Réf. pro-forma", `${p.number} du ${new Date(p.proforma_date).toLocaleDateString("fr-FR")}`],
-      ["Statut de règlement", STATUS[o.payment_status as PaymentStatus].fr],
+      [documentLabel("Émetteur"), brand.legalName || brand.companyName], [documentLabel("Date d'émission"), new Date(o.issue_date).toLocaleDateString(documentLocale())],
+      [documentLabel("Fournisseur"), p.suppliers?.name ?? "—"], [documentLabel("Dépôt de chargement"), p.depots?.name ?? "—"],
+      [documentLabel("Client bénéficiaire"), o.beneficiary_name], [documentLabel("Réf. pro-forma"), documentTemplate`${p.number} du ${new Date(p.proforma_date).toLocaleDateString(documentLocale())}`],
+      [documentLabel("Statut de règlement"), L(STATUS[o.payment_status as PaymentStatus].fr, STATUS[o.payment_status as PaymentStatus].en)],
     ];
     info.forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(String(v), 60, y); y += 6; });
     y += 3;
@@ -206,19 +207,19 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
       if (k.tsupp) body.push(["TSUPP", fmt(l.qty_litres), fmt(l.tsupp_per_l, 3), "0", fmt(k.tsupp)]); });
     autoTable(doc, { startY: y, theme: "grid", margin: { left: 14, right: 14 }, styles: { fontSize: 9, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 },
       headStyles: { fillColor: [0, 87, 184], textColor: 255, fontStyle: "bold", halign: "center" },
-      head: [["PRODUIT", "QTE (L)", "PU HT", "REDUCT", "TOTAL HT"]], body,
+      head: [[documentLabel("PRODUIT"), documentLabel("QTE (L)"), documentLabel("PU HT"), documentLabel("REDUCT"), documentLabel("TOTAL HT")]], body,
       columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" } } });
     y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 4;
     const t = pl.reduce((a, l) => { const k = brk(l); return { rcs: a.rcs + k.rcs, sts: a.sts + k.sts, vat: a.vat + k.vat }; }, { rcs: 0, sts: 0, vat: 0 });
     const rate = pl[0]?.tax_rate ?? 18;
-    const foot: [string, number][] = [["TOTAL HT [B]", Number(p.total_ht)], ["RCS [A]", t.rcs], ["STS [A]", t.sts], [`TVA ${fmt(rate, 0)} % [B]`, t.vat]];
+    const foot: [string, number][] = [[documentLabel("TOTAL HT [B]"), Number(p.total_ht)], ["RCS [A]", t.rcs], ["STS [A]", t.sts], [documentTemplate`TVA ${fmt(rate, 0)} % [B]`, t.vat]];
     autoTable(doc, { startY: y, theme: "grid", margin: { left: W - 14 - 95 }, tableWidth: 95, styles: { fontSize: 9, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 },
-      body: [...foot.map(([k, v]) => [k, fmt(v)]), ["TOTAL TTC", `${fmt(Number(p.total_ttc))} FCFA`]],
+      body: [...foot.map(([k, v]) => [k, fmt(v)]), [documentLabel("TOTAL TTC"), documentTemplate`${fmt(Number(p.total_ttc))} FCFA`]],
       columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right" } },
       didParseCell: (h) => { if (h.row.index === foot.length) { h.cell.styles.fillColor = [106, 184, 21]; h.cell.styles.textColor = 255; h.cell.styles.fontStyle = "bold"; } } });
     y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y);
     y += 14; doc.setFont("helvetica", "normal");
-    doc.text("Le Responsable Logistique", 20, y); doc.text("La Direction", W - 60, y);
+    doc.text(documentLabel("Le Responsable Logistique"), 20, y); doc.text(documentLabel("La Direction"), W - 60, y);
     doc.save(`${o.number}.pdf`);
   };
 
@@ -264,7 +265,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
                 const o = p.order; const expired = p.valid_until && p.valid_until < new Date().toISOString().slice(0, 10);
                 return (
                   <TableRow key={p.id}>
-                    <TableCell><div className="font-medium">{p.number}</div><div className="text-xs text-muted-foreground">{new Date(p.proforma_date).toLocaleDateString("fr-FR")}{p.valid_until && <> → {new Date(p.valid_until).toLocaleDateString("fr-FR")}</>} {expired && !o && <Badge variant="outline" className="ml-1">{L("expiré", "expired")}</Badge>}</div></TableCell>
+                    <TableCell><div className="font-medium">{p.number}</div><div className="text-xs text-muted-foreground">{new Date(p.proforma_date).toLocaleDateString(documentLocale())}{p.valid_until && <> → {new Date(p.valid_until).toLocaleDateString(documentLocale())}</>} {expired && !o && <Badge variant="outline" className="ml-1">{L("expiré", "expired")}</Badge>}</div></TableCell>
                     <TableCell><div>{p.suppliers?.name ?? "—"}</div><div className="text-xs text-muted-foreground">{p.depots?.name ?? "—"}</div></TableCell>
                     <TableCell className="text-xs">{(p.depot_proforma_lines ?? []).map((l: Row) => <div key={l.id}>{l.petroleum_products?.name} · {fmt(l.qty_litres)} L</div>)}</TableCell>
                     <TableCell className="text-right">{fmt(p.total_ttc)}</TableCell>
@@ -385,7 +386,7 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
             {events.map((e) => (
               <div key={e.id} className="border-b border-border pb-2">
                 <div className="font-medium">{e.action === "issue" ? L("Émission", "Issued") : e.action === "edit" ? L("Modification", "Edited") : `${e.from_status ? STATUS[e.from_status as PaymentStatus]?.fr : ""} → ${STATUS[e.to_status as PaymentStatus]?.fr}`}</div>
-                <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("fr-FR")} · {e.author_name ?? "—"}{e.reason && ` · ${e.reason}`}</div>
+                <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString(documentLocale())} · {e.author_name ?? "—"}{e.reason && ` · ${e.reason}`}</div>
               </div>
             ))}
           </div>

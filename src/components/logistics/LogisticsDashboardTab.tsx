@@ -1,3 +1,4 @@
+import { documentLocale } from "@/lib/documentLanguage";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
@@ -15,7 +16,7 @@ import { execution, lossBy, rotation, stockSheet, type SheetLine } from "@/lib/l
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
+const fmt = (n: number) => Math.round(n).toLocaleString(documentLocale());
 const h = (n: number | null) => (n === null ? "—" : n >= 48 ? `${(n / 24).toFixed(1)} j` : `${n.toFixed(1)} h`);
 const today = new Date().toISOString().slice(0, 10);
 const first = today.slice(0, 8) + "01";

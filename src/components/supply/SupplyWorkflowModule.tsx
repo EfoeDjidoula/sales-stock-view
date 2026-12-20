@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { format } from "date-fns";
@@ -10,7 +11,7 @@ import { isNetworkError, offlineOps } from "@/lib/offlineQueue";
 import { toast } from "sonner";
 import { Loader2, Plus, Eye, Check, X, Ban, FileDown } from "lucide-react";
 import { jsPDF } from "@/lib/pdf";
-import { fr } from "date-fns/locale";
+import { fr, enGB } from "date-fns/locale";
 import { getActiveBrand, hslToRgb } from "@/lib/branding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,7 @@ const ACTION_LABEL: Record<string, string> = {
   submit: "Soumission de la demande", approve: "Validation", reject: "Rejet", order: "Commande / ordre",
   load: "Chargement dépôt", depart: "Départ transport", deliver: "Livraison", receive: "Réception validée", cancel: "Annulation",
 };
-const fmt = (n: unknown) => (n === null || n === undefined || n === "" ? "—" : Math.round(Number(n)).toLocaleString("fr-FR"));
+const fmt = (n: unknown) => (n === null || n === undefined || n === "" ? "—" : Math.round(Number(n)).toLocaleString(documentLocale()));
 const fmtDt = (d?: string) => (d ? format(new Date(d), "dd/MM/yyyy HH:mm") : "—");
 const errMsg = (e: unknown) => (e as { message?: string })?.message ?? String(e);
 const nowLocal = () => format(new Date(), "yyyy-MM-dd'T'HH:mm");
@@ -129,17 +130,17 @@ export const SupplyWorkflowModule = () => {
     doc.setFont("helvetica", "bold"); doc.setFontSize(15);
     doc.text(brand.legalName, pageWidth / 2, 11, { align: "center" });
     doc.setFont("helvetica", "normal"); doc.setFontSize(11);
-    doc.text("Approvisionnements & réceptions", pageWidth / 2, 19, { align: "center" });
+    doc.text(documentLabel("Approvisionnements & réceptions"), pageWidth / 2, 19, { align: "center" });
 
     doc.setTextColor(...muted); doc.setFontSize(9);
-    const filterLabel = statusFilter === "open" ? "En cours" : statusFilter === "all" ? "Tous" : SUPPLY_STATUS[statusFilter]?.label;
-    doc.text(`Généré le ${format(new Date(), "dd MMMM yyyy à HH:mm", { locale: fr })} — Filtre : ${filterLabel} — ${filtered.length} dossier(s)`, 14, 34);
+    const filterLabel = statusFilter === "open" ? documentLabel("En cours") : statusFilter === "all" ? documentLabel("Tous") : documentLabel(SUPPLY_STATUS[statusFilter]?.label ?? statusFilter);
+    doc.text(documentTemplate`Généré le ${format(new Date(), documentLocale() === "en-GB" ? "dd MMMM yyyy HH:mm" : "dd MMMM yyyy à HH:mm", { locale: documentLocale() === "en-GB" ? enGB : fr })} — Filtre : ${filterLabel} — ${filtered.length} dossier(s)`, 14, 34);
 
     const cols = [14, 44, 74, 104, 134, 162, 190, 218, 246, 268];
     let y = 42;
     doc.setFillColor(249, 250, 251); doc.rect(14, y - 4, pageWidth - 28, 8, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...muted);
-    ["Réf.", "Station", "Produit", "Demandé", "Chargé", "Livré", "Réceptionné", "Écart livr.", "BL", "Statut"].forEach((h, i) => doc.text(h, cols[i], y + 1));
+    [documentLabel("Réf."), documentLabel("Station"), documentLabel("Produit"), documentLabel("Demandé"), documentLabel("Chargé"), documentLabel("Livré"), documentLabel("Réceptionné"), documentLabel("Écart livr."), "BL", documentLabel("Statut")].forEach((h, i) => doc.text(h, cols[i], y + 1));
     y += 8;
 
     doc.setFont("helvetica", "normal");
@@ -147,7 +148,7 @@ export const SupplyWorkflowModule = () => {
       if (y > 190) { doc.addPage(); y = 20; }
       if (i % 2 === 0) { doc.setFillColor(249, 250, 251); doc.rect(14, y - 4, pageWidth - 28, 8, "F"); }
       doc.setFontSize(7.5); doc.setTextColor(...text);
-      const vals = [r.reference, name(stations, r.station_id), name(products, r.product_id), fmt(r.qty_requested), fmt(r.qty_loaded), fmt(r.qty_delivered), fmt(r.qty_received), fmt(r.delivery_variance), r.bl_number ?? "—", SUPPLY_STATUS[r.status]?.label ?? r.status];
+      const vals = [r.reference, name(stations, r.station_id), name(products, r.product_id), fmt(r.qty_requested), fmt(r.qty_loaded), fmt(r.qty_delivered), fmt(r.qty_received), fmt(r.delivery_variance), r.bl_number ?? "—", documentLabel(SUPPLY_STATUS[r.status]?.label ?? r.status)];
       vals.forEach((v, j) => doc.text(String(v).substring(0, 26), cols[j], y + 1));
       y += 8;
     });

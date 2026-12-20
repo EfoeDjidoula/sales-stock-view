@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useMemo, useState } from "react";
 import ExcelJS from "exceljs";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 const db = supabase as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const fmt = (n: number) => Math.round(n).toLocaleString("fr-FR");
+const fmt = (n: number) => Math.round(n).toLocaleString(documentLocale());
 const ALL = "__all";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -49,11 +50,11 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
 
   const printPdf = (it: (typeof items)[number]) => {
     const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 34;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("AVIS DE MISE À DISPOSITION", W / 2, y, { align: "center" }); y += 10;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(documentLabel("AVIS DE MISE À DISPOSITION"), W / 2, y, { align: "center" }); y += 10;
     doc.setFontSize(9.5);
-    ([["N° mise à disposition", it.number], ["Station", name("stations", it.stationId)], ["Transport", it.tripRef], ["Date de livraison", it.date.split("-").reverse().join("/")], ["Base de valorisation", "Volume BL chargé × prix pompe en vigueur à la date"]] as [string, string][])
+    ([[documentLabel("N° mise à disposition"), it.number], [documentLabel("Station"), name("stations", it.stationId)], [documentLabel("Transport"), it.tripRef], [documentLabel("Date de livraison"), it.date.split("-").reverse().join("/")], [documentLabel("Base de valorisation"), documentLabel("Volume BL chargé × prix pompe en vigueur à la date")]] as [string, string][])
       .forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(v, 58, y); y += 6; });
-    y += 4; const cols = [14, 80, 120, 160]; const head = ["Produit", "Litres (BL)", "Prix pompe", "Valeur"];
+    y += 4; const cols = [14, 80, 120, 160]; const head = [documentLabel("Produit"), "Litres (BL)", documentLabel("Prix pompe"), documentLabel("Valeur")];
     doc.setFillColor(230, 230, 230); doc.rect(12, y - 5, W - 24, 7, "F"); doc.setFont("helvetica", "bold");
     head.forEach((h, i) => doc.text(h, cols[i], y)); y += 7; doc.setFont("helvetica", "normal");
     summarize(it.lines).forEach((s) => {
@@ -62,8 +63,8 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
       doc.line(12, y + 2, W - 12, y + 2); y += 7;
     });
     doc.setFont("helvetica", "bold");
-    doc.text("Total", cols[0], y); doc.text(fmt(it.lines.reduce((a, l) => a + l.litres, 0)), cols[1], y); doc.text(`${fmt(it.lines.reduce((a, l) => a + l.amount, 0))} FCFA`, cols[3], y); y += 20;
-    doc.setFont("helvetica", "normal"); doc.text("Le Responsable Logistique", 20, y); doc.text("Le Gérant de la station", W - 70, y);
+    doc.text(documentLabel("Total"), cols[0], y); doc.text(fmt(it.lines.reduce((a, l) => a + l.litres, 0)), cols[1], y); doc.text(documentTemplate`${fmt(it.lines.reduce((a, l) => a + l.amount, 0))} FCFA`, cols[3], y); y += 20;
+    doc.setFont("helvetica", "normal"); doc.text(documentLabel("Le Responsable Logistique"), 20, y); doc.text(documentLabel("Le Gérant de la station"), W - 70, y);
     doc.save(`mise-a-disposition_${it.number}_${name("stations", it.stationId)}.pdf`);
   };
 
@@ -80,8 +81,8 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     ]);
     const reg = (id?: string) => (vehs.data ?? []).find((v: Row) => v.id === id)?.registration;
     const dmy = (x?: string | null) => (x ? String(x).slice(0, 10).split("-").reverse().join("/") : "");
-    const ws = new ExcelJS.Workbook(); const sh = ws.addWorksheet("Mise à disposition");
-    const head = ["DATE BL", "DATE DEPOTAGE", "N°BE", "NUM BL", "Num CC", "SITES LIVRES", "VILLE", "ZONE", "SUPER 1", "SUPER 2", "GASOIL 1", "GASOIL 2", "Ref MAD"];
+    const ws = new ExcelJS.Workbook(); const sh = ws.addWorksheet(documentLabel("Mise à disposition"));
+    const head = [documentLabel("DATE BL"), documentLabel("DATE DEPOTAGE"), documentLabel("N°BE"), documentLabel("NUM BL"), documentLabel("Num CC"), documentLabel("SITES LIVRES"), documentLabel("VILLE"), documentLabel("ZONE"), documentLabel("SUPER 1"), documentLabel("SUPER 2"), documentLabel("GASOIL 1"), documentLabel("GASOIL 2"), documentLabel("Ref MAD")];
     const hr = sh.addRow(head);
     hr.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3A3A2A" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; });
     const border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } } as const;
@@ -106,7 +107,7 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
       sh.addRow([dmy(trip?.loaded_at ?? it.date), dmy(depDate), be?.number ?? "", bl?.number ?? "", [reg(be?.vehicle_id ?? trip?.vehicle_id), reg(be?.tanker_id ?? trip?.tanker_id)].filter(Boolean).join("/"),
         st.name ?? name("stations", it.stationId), st.location ?? "", st.perequation_locality ?? "", ...vols.map((v) => v || null), it.number]);
     });
-    const tr = sh.addRow(["", "", "", "", "", "TOTAL", "", "", ...tot, ""]); tr.font = { bold: true };
+    const tr = sh.addRow(["", "", "", "", "", documentLabel("TOTAL"), "", "", ...tot, ""]); tr.font = { bold: true };
     sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (c, col) => { c.border = border; if (col >= 9 && col <= 12) c.numFmt = "# ##0"; }));
     [12, 14, 12, 12, 20, 28, 14, 16, 11, 11, 11, 11, 16].forEach((w, i) => (sh.getColumn(i + 1).width = w));
     sh.views = [{ state: "frozen", ySplit: 1 }];

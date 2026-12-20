@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 /** Exports des récaps ECAP et des fiches d'inventaire (Excel calqué sur les modèles + PDF sur papier à en-tête). */
 import ExcelJS from "exceljs";
 import type { GsDay } from "@/lib/globalStockSheet";
@@ -16,11 +17,11 @@ export interface InventorySheet {
   pumps: PumpRecap; tanks: InventoryTankLine[]; cash: InventoryCash; venteSaisie: number; missing: string[];
 }
 
-const n0 = (v: number) => (Number(v) || 0).toLocaleString("fr-FR", { maximumFractionDigits: 0 });
-const n2 = (v: number) => (Number(v) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n0 = (v: number) => (Number(v) || 0).toLocaleString(documentLocale(), { maximumFractionDigits: 0 });
+const n2 = (v: number) => (Number(v) || 0).toLocaleString(documentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const safe = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "_");
-const fuelName = (f: string) => (f === "super" ? "SUPER" : f === "gasoil" ? "GASOIL" : "AUTRE");
-const pending = (b: boolean) => (b ? "Saisies validées N+1 + en attente" : "Saisies validées N+1 uniquement");
+const fuelName = (f: string) => (f === "super" ? documentLabel("SUPER") : f === "gasoil" ? documentLabel("GASOIL") : documentLabel("AUTRE"));
+const pending = (b: boolean) => (b ? documentLabel("Saisies validées N+1 + en attente") : documentLabel("Saisies validées N+1 uniquement"));
 
 export const ECAP_TITLES = { hebdo: "RÉCAPITULATIF HEBDOMADAIRE DES VENTES DES STATIONS", mensuel: "RÉCAPITULATIF MENSUEL DES VENTES DES STATIONS" } as const;
 export const SALES_HEADERS = ["Vente", "Bons société", "Bons clients", "Tickets valeur", "Cartes", "MoMo Pay", "À verser", "Vers. banque", "Écart"];
@@ -40,23 +41,23 @@ function pumpRows(p: PumpRecap) {
     if (!ls.length) return;
     ls.forEach((l) => out.push({ cells: [l.name, l.indexArrivee, l.indexDepart, l.sortie, l.retour, l.net, "", l.montant] }));
     const r = p.fuels[f];
-    out.push({ cells: [`CUMUL ${fuelName(f)}`, "", "", "", "", r.cumul, r.puVariable ? `${n0(r.pu)} (moy.)` : r.pu, r.montant], bold: true });
+    out.push({ cells: [documentTemplate`CUMUL ${fuelName(f)}`, "", "", "", "", r.cumul, r.puVariable ? documentTemplate`${n0(r.pu)} (moy.)` : r.pu, r.montant], bold: true });
   });
-  out.push({ cells: ["TOTAL", "", "", "", "", "", "", p.totalMontant], bold: true });
+  out.push({ cells: [documentLabel("TOTAL"), "", "", "", "", "", "", p.totalMontant], bold: true });
   return out;
 }
 const PUMP_HEADERS = ["Pompes", "Index arrivée", "Index départ", "Sortie", "Ret. cuve", "Sortie réelle", "PU", "Montant"];
 const fmtPump = (c: (string | number)[]) => c.map((v, i) => (typeof v === "string" ? v : i === 6 || i === 7 ? n0(v) : n2(v)));
 
 export function ecapHeader(s: EcapSheet): string[] {
-  return [ECAP_TITLES[s.kind], `SITE : ${s.stationName.toUpperCase()}`, `PÉRIODE DU ${dateFr(s.from)} AU ${dateFr(s.to)}   ·   ${pending(s.includePending)}`, `Gérant : ${s.gerant || "…………………………"}`];
+  return [documentLabel(ECAP_TITLES[s.kind]), documentTemplate`SITE : ${s.stationName.toUpperCase()}`, documentTemplate`PÉRIODE DU ${dateFr(s.from)} AU ${dateFr(s.to)}   ·   ${pending(s.includePending)}`, documentTemplate`Gérant : ${s.gerant || "…………………………"}`];
 }
 export function inventoryHeader(s: InventorySheet): string[] {
-  const date = s.from === s.to ? `DATE DE RELEVÉ DES DONNÉES : ${dateFr(s.to)}` : `RELEVÉ DES DONNÉES DU ${dateFr(s.from)} AU ${dateFr(s.to)}`;
+  const date = s.from === s.to ? documentTemplate`DATE DE RELEVÉ DES DONNÉES : ${dateFr(s.to)}` : documentTemplate`RELEVÉ DES DONNÉES DU ${dateFr(s.from)} AU ${dateFr(s.to)}`;
   return [
-    "FICHE DES DONNÉES D'INVENTAIRE PÉRIODIQUE DES STATIONS", `SITE : ${s.stationName.toUpperCase()}`,
-    `${date}   ·   HEURE DE RELEVÉ : DE ${s.heureDe || "…H…"} À ${s.heureA || "…H…"}`,
-    `Gérant : ${s.gerant || "…………………………"}   ·   ${pending(s.includePending)}`,
+    documentLabel("FICHE DES DONNÉES D'INVENTAIRE PÉRIODIQUE DES STATIONS"), documentTemplate`SITE : ${s.stationName.toUpperCase()}`,
+    documentTemplate`${date}   ·   HEURE DE RELEVÉ : DE ${s.heureDe || "…H…"} À ${s.heureA || "…H…"}`,
+    documentTemplate`Gérant : ${s.gerant || "…………………………"}   ·   ${pending(s.includePending)}`,
   ];
 }
 
@@ -101,29 +102,29 @@ async function download(wb: ExcelJS.Workbook, name: string) {
   a.click();
 }
 const sheetName = (wb: ExcelJS.Workbook, base: string) => {
-  let n = base.replace(/[\\/?*[\]:]/g, " ").slice(0, 28) || "Station", i = 2;
+  let n = base.replace(/[\\/?*[\]:]/g, " ").slice(0, 28) || documentLabel("Station"), i = 2;
   while (wb.getWorksheet(n)) n = `${n.slice(0, 25)} ${i++}`;
   return n;
 };
 
 function ecapWorksheet(wb: ExcelJS.Workbook, s: EcapSheet, company: string) {
-  const ws = wb.addWorksheet(sheetName(wb, `${s.stationName} ${s.kind === "hebdo" ? "HEBDO" : "MENSUEL"}`));
+  const ws = wb.addWorksheet(sheetName(wb, `${s.stationName} ${s.kind === "hebdo" ? documentLabel("HEBDO") : documentLabel("MENSUEL")}`));
   title(ws, [company, ...ecapHeader(s)], 10);
-  grid(ws, PUMP_HEADERS, pumpRows(s.pumps));
-  const first = s.kind === "hebdo" ? "Dates" : "Périodes";
-  grid(ws, [first, ...SALES_HEADERS], [...s.rows.map((l) => ({ cells: [l.label, ...salesCells(l)] })), { cells: ["TOTAL", ...salesCells(s.total)], bold: true }],
-    s.kind === "hebdo" ? "DÉTAIL DES VENTES JOURNALIÈRES" : "DÉTAIL DES VENTES HEBDOMADAIRES DE LA STATION");
+  grid(ws, documentLabels(PUMP_HEADERS), pumpRows(s.pumps));
+  const first = s.kind === "hebdo" ? "Dates" : documentLabel("Périodes");
+  grid(ws, [first, ...documentLabels(SALES_HEADERS)], [...s.rows.map((l) => ({ cells: [l.label, ...salesCells(l)] })), { cells: [documentLabel("TOTAL"), ...salesCells(s.total)], bold: true }],
+    s.kind === "hebdo" ? documentLabel("DÉTAIL DES VENTES JOURNALIÈRES") : documentLabel("DÉTAIL DES VENTES HEBDOMADAIRES DE LA STATION"));
   if (s.kind === "hebdo") {
-    grid(ws, ["Libellés", "Montants"], [
-      ...s.vouchers.lines.map((l) => ({ cells: [l.label, l.montant] })),
-      { cells: ["TOTAL DES BONS + TICKETS VALEUR + CARTES + MOMO PAY", s.vouchers.totalDeductions], bold: true },
-      { cells: ["VERSEMENT BANQUE", s.vouchers.versementBanque] },
-      { cells: ["TOTAL", s.vouchers.total], bold: true },
-      { cells: ["VENTE DE LA PÉRIODE", s.vouchers.vente] },
-      { cells: ["ÉCART (TOTAL − VENTE)", s.vouchers.ecart], bold: true },
-    ], "RÉCAPITULATIF DES BONS, TICKETS VALEUR, CARTES ET MOMO PAY");
+    grid(ws, [documentLabel("Libellés"), documentLabel("Montants")], [
+      ...s.vouchers.lines.map((l) => ({ cells: [documentLabel(l.label), l.montant] })),
+      { cells: [documentLabel("TOTAL DES BONS + TICKETS VALEUR + CARTES + MOMO PAY"), s.vouchers.totalDeductions], bold: true },
+      { cells: [documentLabel("VERSEMENT BANQUE"), s.vouchers.versementBanque] },
+      { cells: [documentLabel("TOTAL"), s.vouchers.total], bold: true },
+      { cells: [documentLabel("VENTE DE LA PÉRIODE"), s.vouchers.vente] },
+      { cells: [documentLabel("ÉCART (TOTAL − VENTE)"), s.vouchers.ecart], bold: true },
+    ], documentLabel("RÉCAPITULATIF DES BONS, TICKETS VALEUR, CARTES ET MOMO PAY"));
   }
-  signRow(ws, ECAP_SIGNATURES);
+  signRow(ws, documentLabels(ECAP_SIGNATURES));
   ws.columns.forEach((c, i) => { c.width = i === 0 ? 34 : 15; });
 }
 
@@ -140,16 +141,16 @@ export async function exportInventoryXlsx(s: InventorySheet, company: string) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(sheetName(wb, s.stationName));
   title(ws, [company, ...inventoryHeader(s)], 13);
-  grid(ws, PUMP_HEADERS.slice(0, 6), pumpRows(s.pumps).filter((r) => r.cells[0] !== "TOTAL").map((r) => ({ ...r, cells: r.cells.slice(0, 6) })), "PARTIE 1 — RELEVÉ DES DONNÉES SUR POMPES");
-  grid(ws, ["Cuves", ...TANK_INV_HEADERS], s.tanks.map((t) => ({ cells: [t.name, ...tankInvCells(t)] })), "PARTIE 2 — RELEVÉ DES DONNÉES SUR CUVES");
-  grid(ws, ["Pompes", "Sorties réelles", "PU", "Montant"], [
+  grid(ws, documentLabels(PUMP_HEADERS).slice(0, 6), pumpRows(s.pumps).filter((r) => r.cells[0] !== "TOTAL").map((r) => ({ ...r, cells: r.cells.slice(0, 6) })), documentLabel("PARTIE 1 — RELEVÉ DES DONNÉES SUR POMPES"));
+  grid(ws, [documentLabel("Cuves"), ...documentLabels(TANK_INV_HEADERS)], s.tanks.map((t) => ({ cells: [t.name, ...tankInvCells(t)] })), documentLabel("PARTIE 2 — RELEVÉ DES DONNÉES SUR CUVES"));
+  grid(ws, [documentLabel("Pompes"), documentLabel("Sorties réelles"), documentLabel("PU"), documentLabel("Montant")], [
     ...interleaveFuels(s.pumps.lines).map((l) => ({ cells: [l.name, l.net, l.net ? Math.round(l.montant / l.net) : 0, l.montant] })),
-    { cells: ["CUMUL MONTANT", "", "", s.pumps.totalMontant], bold: true },
-  ], "PARTIE 3 — VENTES, BONS ET MONÉTIQUE");
-  grid(ws, CASH_HEADERS, [{ cells: cashCells(s.cash), bold: true }]);
-  signRow(ws, INVENTORY_SIGNATURES);
+    { cells: [documentLabel("CUMUL MONTANT"), "", "", s.pumps.totalMontant], bold: true },
+  ], documentLabel("PARTIE 3 — VENTES, BONS ET MONÉTIQUE"));
+  grid(ws, documentLabels(CASH_HEADERS), [{ cells: cashCells(s.cash), bold: true }]);
+  signRow(ws, documentLabels(INVENTORY_SIGNATURES));
   ws.addRow([]);
-  ws.addRow(["OBSERVATION", s.observation]).font = { bold: true };
+  ws.addRow([documentLabel("OBSERVATION"), s.observation]).font = { bold: true };
   ws.columns.forEach((c, i) => { c.width = i === 0 ? 30 : 15; });
   await download(wb, `Fiche_inventaire_${safe(s.stationName)}_${s.from}_au_${s.to}.xlsx`);
 }
@@ -163,30 +164,30 @@ function headerBlock(doc: Doc, lines: string[], warn?: string): number {
   if (warn) { doc.setTextColor(180, 83, 9); doc.setFontSize(8); doc.text(warn, 10, y + 4); y += 5; doc.setTextColor(31, 41, 55); }
   return y + 2;
 }
-const missingNote = (m: string[]) => (m.length ? `${m.length} jour(s) sans saisie retenue sur la période.` : undefined);
+const missingNote = (m: string[]) => (m.length ? documentTemplate`${m.length} jour(s) sans saisie retenue sur la période.` : undefined);
 
 function drawEcap(doc: Doc, s: EcapSheet) {
   let y = headerBlock(doc, ecapHeader(s), missingNote(s.missing));
-  const pc: Col[] = [{ label: "Pompes", w: 30 }, ...[22, 22, 20, 18, 22].map((w, i) => ({ label: PUMP_HEADERS[i + 1], w, right: true })), { label: "PU", w: 22, right: true }, { label: "Montant", w: 34, right: true }];
+  const pc: Col[] = [{ label: documentLabel("Pompes"), w: 30 }, ...[22, 22, 20, 18, 22].map((w, i) => ({ label: documentLabel(PUMP_HEADERS[i + 1]), w, right: true })), { label: documentLabel("PU"), w: 22, right: true }, { label: documentLabel("Montant"), w: 34, right: true }];
   y = table(doc, y, pc, pumpRows(s.pumps).map((r) => ({ cells: fmtPump(r.cells), bold: r.bold })));
-  y = section(doc, y, s.kind === "hebdo" ? "DÉTAIL DES VENTES JOURNALIÈRES (FCFA)" : "DÉTAIL DES VENTES HEBDOMADAIRES DE LA STATION (FCFA)");
-  const sc: Col[] = [{ label: s.kind === "hebdo" ? "Dates" : "Périodes", w: 22 }, ...SALES_HEADERS.map((label) => ({ label, w: 18.66, right: true }))];
+  y = section(doc, y, s.kind === "hebdo" ? documentLabel("DÉTAIL DES VENTES JOURNALIÈRES (FCFA)") : documentLabel("DÉTAIL DES VENTES HEBDOMADAIRES DE LA STATION (FCFA)"));
+  const sc: Col[] = [{ label: s.kind === "hebdo" ? "Dates" : documentLabel("Périodes"), w: 22 }, ...documentLabels(SALES_HEADERS).map((label) => ({ label, w: 18.66, right: true }))];
   y = table(doc, y, sc, [
-    ...s.rows.map((l) => ({ cells: [l.label, ...(l.jours ? salesCells(l).map(n0) : SALES_HEADERS.map(() => "—"))] })),
-    { cells: ["TOTAL", ...salesCells(s.total).map(n0)], bold: true },
+    ...s.rows.map((l) => ({ cells: [l.label, ...(l.jours ? salesCells(l).map(n0) : documentLabels(SALES_HEADERS).map(() => "—"))] })),
+    { cells: [documentLabel("TOTAL"), ...salesCells(s.total).map(n0)], bold: true },
   ]);
   if (s.kind === "hebdo") {
-    y = section(doc, y, "RÉCAPITULATIF DES BONS, TICKETS VALEUR, CARTES ET MOMO PAY (FCFA)", 44);
-    y = table(doc, y, [{ label: "Libellés", w: 110 }, { label: "Montants", w: 40, right: true }], [
-      ...s.vouchers.lines.map((l) => ({ cells: [l.label, n0(l.montant)] })),
-      { cells: ["TOTAL BONS + TICKETS VALEUR + CARTES + MOMO PAY", n0(s.vouchers.totalDeductions)], bold: true },
-      { cells: ["VERSEMENT BANQUE", n0(s.vouchers.versementBanque)] },
-      { cells: ["TOTAL", n0(s.vouchers.total)], bold: true },
-      { cells: ["VENTE DE LA PÉRIODE", n0(s.vouchers.vente)] },
-      { cells: ["ÉCART (TOTAL − VENTE)", n0(s.vouchers.ecart)], bold: true },
+    y = section(doc, y, documentLabel("RÉCAPITULATIF DES BONS, TICKETS VALEUR, CARTES ET MOMO PAY (FCFA)"), 44);
+    y = table(doc, y, [{ label: documentLabel("Libellés"), w: 110 }, { label: documentLabel("Montants"), w: 40, right: true }], [
+      ...s.vouchers.lines.map((l) => ({ cells: [documentLabel(l.label), n0(l.montant)] })),
+      { cells: [documentLabel("TOTAL BONS + TICKETS VALEUR + CARTES + MOMO PAY"), n0(s.vouchers.totalDeductions)], bold: true },
+      { cells: [documentLabel("VERSEMENT BANQUE"), n0(s.vouchers.versementBanque)] },
+      { cells: [documentLabel("TOTAL"), n0(s.vouchers.total)], bold: true },
+      { cells: [documentLabel("VENTE DE LA PÉRIODE"), n0(s.vouchers.vente)] },
+      { cells: [documentLabel("ÉCART (TOTAL − VENTE)"), n0(s.vouchers.ecart)], bold: true },
     ]);
   }
-  signatures(doc, y + 2, ECAP_SIGNATURES);
+  signatures(doc, y + 2, documentLabels(ECAP_SIGNATURES));
 }
 
 export function exportEcapPdf(sheets: EcapSheet[]) {
@@ -200,24 +201,24 @@ export function exportEcapPdf(sheets: EcapSheet[]) {
 export function exportInventoryPdf(s: InventorySheet) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   let y = headerBlock(doc, inventoryHeader(s), missingNote(s.missing));
-  y = section(doc, y, "PARTIE 1 — RELEVÉ DES DONNÉES SUR POMPES");
-  y = table(doc, y, [{ label: "Pompes", w: 40 }, ...PUMP_HEADERS.slice(1, 6).map((label) => ({ label, w: 32, right: true }))],
+  y = section(doc, y, documentLabel("PARTIE 1 — RELEVÉ DES DONNÉES SUR POMPES"));
+  y = table(doc, y, [{ label: documentLabel("Pompes"), w: 40 }, ...documentLabels(PUMP_HEADERS).slice(1, 6).map((label) => ({ label, w: 32, right: true }))],
     pumpRows(s.pumps).filter((r) => r.cells[0] !== "TOTAL").map((r) => ({ cells: fmtPump(r.cells.slice(0, 6)), bold: r.bold })));
-  y = section(doc, y, "PARTIE 2 — RELEVÉ DES DONNÉES SUR CUVES (litres)");
-  y = table(doc, y, [{ label: "Cuves", w: 48 }, ...TANK_INV_HEADERS.map((label) => ({ label, w: 32, right: true }))],
+  y = section(doc, y, documentLabel("PARTIE 2 — RELEVÉ DES DONNÉES SUR CUVES (litres)"));
+  y = table(doc, y, [{ label: documentLabel("Cuves"), w: 48 }, ...documentLabels(TANK_INV_HEADERS).map((label) => ({ label, w: 32, right: true }))],
     s.tanks.map((t) => ({ cells: [t.name, ...tankInvCells(t).map(n2)] })));
-  y = section(doc, y, "PARTIE 3 — VENTES, BONS ET MONÉTIQUE (FCFA)", 40);
-  y = table(doc, y, [{ label: "Pompes", w: 40 }, { label: "Sorties réelles", w: 32, right: true }, { label: "PU", w: 22, right: true }, { label: "Montant", w: 36, right: true }], [
+  y = section(doc, y, documentLabel("PARTIE 3 — VENTES, BONS ET MONÉTIQUE (FCFA)"), 40);
+  y = table(doc, y, [{ label: documentLabel("Pompes"), w: 40 }, { label: documentLabel("Sorties réelles"), w: 32, right: true }, { label: documentLabel("PU"), w: 22, right: true }, { label: documentLabel("Montant"), w: 36, right: true }], [
     ...interleaveFuels(s.pumps.lines).map((l) => ({ cells: [l.name, n2(l.net), n0(l.net ? l.montant / l.net : 0), n0(l.montant)] })),
-    { cells: ["CUMUL MONTANT", "", "", n0(s.pumps.totalMontant)], bold: true },
+    { cells: [documentLabel("CUMUL MONTANT"), "", "", n0(s.pumps.totalMontant)], bold: true },
   ]);
-  y = section(doc, y, "CAISSE — LIQUIDITÉ VENDUE ET ESPÈCES COMPTÉES (FCFA)", 62);
-  y = table(doc, y, CASH_HEADERS.map((label) => ({ label, w: 30, right: true })), [{ cells: cashCells(s.cash).map(n0), bold: true }]);
-  if (s.controleurs.some(Boolean)) { doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.text(`Contrôleurs : ${s.controleurs.filter(Boolean).join(" · ")}`, 10, y + 3); y += 6; }
-  signatures(doc, y, INVENTORY_SIGNATURES);
+  y = section(doc, y, documentLabel("CAISSE — LIQUIDITÉ VENDUE ET ESPÈCES COMPTÉES (FCFA)"), 62);
+  y = table(doc, y, documentLabels(CASH_HEADERS).map((label) => ({ label, w: 30, right: true })), [{ cells: cashCells(s.cash).map(n0), bold: true }]);
+  if (s.controleurs.some(Boolean)) { doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.text(documentTemplate`Contrôleurs : ${s.controleurs.filter(Boolean).join(" · ")}`, 10, y + 3); y += 6; }
+  signatures(doc, y, documentLabels(INVENTORY_SIGNATURES));
   y += 26;
   if (y + 14 > doc.internal.pageSize.getHeight() - 8) { doc.addPage(); y = 12; }
-  doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.text("OBSERVATION :", 10, y + 4);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.text(documentLabel("OBSERVATION :"), 10, y + 4);
   doc.setFont("helvetica", "normal");
   doc.text(doc.splitTextToSize(s.observation || "", 240), 36, y + 4);
   doc.save(`Fiche_inventaire_${safe(s.stationName)}_${s.from}_au_${s.to}.pdf`);
@@ -227,15 +228,15 @@ export function exportInventoryPdf(s: InventorySheet) {
 import { NETWORK_HEADERS, networkCells, type NetworkRow } from "@/lib/networkSales";
 
 const networkTitle = (from: string, to: string, inc: boolean) => [
-  from === to ? `BILAN DES VENTES ET ENCAISSEMENTS DU ${dateFr(from)}` : `BILAN DES VENTES ET ENCAISSEMENTS DU ${dateFr(from)} AU ${dateFr(to)}`,
-  `RÉSEAU DES STATIONS   ·   ${pending(inc)}`,
+  from === to ? documentTemplate`BILAN DES VENTES ET ENCAISSEMENTS DU ${dateFr(from)}` : documentTemplate`BILAN DES VENTES ET ENCAISSEMENTS DU ${dateFr(from)} AU ${dateFr(to)}`,
+  documentTemplate`RÉSEAU DES STATIONS   ·   ${pending(inc)}`,
 ];
 
 export async function exportNetworkXlsx(rows: NetworkRow[], total: NetworkRow, from: string, to: string, inc: boolean, company: string) {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Bilan réseau");
+  const ws = wb.addWorksheet(documentLabel("Bilan réseau"));
   title(ws, [company, ...networkTitle(from, to, inc)], NETWORK_HEADERS.length);
-  grid(ws, NETWORK_HEADERS, [...rows.map((x) => ({ cells: networkCells(x) })), { cells: networkCells(total), bold: true }]);
+  grid(ws, documentLabels(NETWORK_HEADERS), [...rows.map((x) => ({ cells: networkCells(x) })), { cells: networkCells({ ...total, station: documentLabel(total.station) }), bold: true }]);
   ws.columns.forEach((c, i) => { c.width = i === 0 ? 24 : i === 11 ? 20 : 15; });
   await download(wb, `Bilan_ventes_reseau_${from}_au_${to}.xlsx`);
 }
@@ -243,10 +244,10 @@ export async function exportNetworkXlsx(rows: NetworkRow[], total: NetworkRow, f
 export function exportNetworkPdf(rows: NetworkRow[], total: NetworkRow, from: string, to: string, inc: boolean) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const y = headerBlock(doc, networkTitle(from, to, inc));
-  const cols: Col[] = NETWORK_HEADERS.map((label, i) => ({ label, w: i === 0 ? 30 : i === 11 ? 27 : 22, right: i > 0 && i < 11 }));
+  const cols: Col[] = documentLabels(NETWORK_HEADERS).map((label, i) => ({ label, w: i === 0 ? 30 : i === 11 ? 27 : 22, right: i > 0 && i < 11 }));
   const fmt = (x: NetworkRow) => networkCells(x).map((v) => (typeof v === "number" ? n0(v) : v));
-  const end = table(doc, y, cols, [...rows.map((x) => ({ cells: fmt(x) })), { cells: fmt(total), bold: true }]);
-  signatures(doc, end + 2, ["LE CONTRÔLEUR", "LE DIRECTEUR EXPLOITATION"]);
+  const end = table(doc, y, cols, [...rows.map((x) => ({ cells: fmt(x) })), { cells: fmt({ ...total, station: documentLabel(total.station) }), bold: true }]);
+  signatures(doc, end + 2, [documentLabel("LE CONTRÔLEUR"), documentLabel("LE DIRECTEUR EXPLOITATION")]);
   doc.save(`Bilan_ventes_reseau_${from}_au_${to}.pdf`);
 }
 
@@ -255,31 +256,31 @@ export const GLOBAL_HEADERS = ["Date", "Mouvement", "Référence", "Détail", "E
 export function globalSheetRows(days: GsDay[]) {
   const out: { cells: (string | number)[]; bold?: boolean }[] = [];
   for (const d of days) {
-    out.push({ cells: [dateFr(d.date), "Stock début de journée", "", "", "", "", d.opening], bold: true });
-    d.purchases.forEach((p) => out.push({ cells: ["", "Achat (BC)", p.number, [p.proforma && `Pro-forma ${p.proforma}`, p.depot].filter(Boolean).join(" · "), p.qty, "", ""] }));
+    out.push({ cells: [dateFr(d.date), documentLabel("Stock début de journée"), "", "", "", "", d.opening], bold: true });
+    d.purchases.forEach((p) => out.push({ cells: ["", documentLabel("Achat (BC)"), p.number, [p.proforma && documentTemplate`Pro-forma ${p.proforma}`, p.depot].filter(Boolean).join(" · "), p.qty, "", ""] }));
     d.liftings.forEach((l) => {
-      out.push({ cells: ["", "Enlèvement (BE)", l.number, [l.truck, l.driver].filter(Boolean).join(" · "), "", l.qty, ""] });
+      out.push({ cells: ["", documentLabel("Enlèvement (BE)"), l.number, [l.truck, l.driver].filter(Boolean).join(" · "), "", l.qty, ""] });
       l.stations.forEach((s) => out.push({ cells: ["", "  → Destination", "", s.name, "", s.qty, ""] }));
     });
-    out.push({ cells: ["", "Stock fin de journée", "", "", d.inQty, d.outQty, d.closing], bold: true });
+    out.push({ cells: ["", documentLabel("Stock fin de journée"), "", "", d.inQty, d.outQty, d.closing], bold: true });
   }
   return out;
 }
-const globalTitle = (product: string, from: string, to: string) => [`FICHE GLOBALE DE MOUVEMENT & DISTRIBUTION — ${product.toUpperCase()}`, `PÉRIODE DU ${dateFr(from)} AU ${dateFr(to)}`];
+const globalTitle = (product: string, from: string, to: string) => [documentTemplate`FICHE GLOBALE DE MOUVEMENT & DISTRIBUTION — ${product.toUpperCase()}`, documentTemplate`PÉRIODE DU ${dateFr(from)} AU ${dateFr(to)}`];
 export async function exportGlobalXlsx(days: GsDay[], product: string, from: string, to: string, company: string) {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Fiche globale");
-  title(ws, [company, ...globalTitle(product, from, to)], GLOBAL_HEADERS.length);
-  grid(ws, GLOBAL_HEADERS, globalSheetRows(days));
+  const ws = wb.addWorksheet(documentLabel("Fiche globale"));
+  title(ws, [company, ...globalTitle(product, from, to)], documentLabels(GLOBAL_HEADERS).length);
+  grid(ws, documentLabels(GLOBAL_HEADERS), globalSheetRows(days));
   ws.columns.forEach((c, i) => { c.width = [12, 24, 18, 36, 14, 14, 14][i]; });
   await download(wb, `Fiche_globale_${safe(product)}_${from}_au_${to}.xlsx`);
 }
 export function exportGlobalPdf(days: GsDay[], product: string, from: string, to: string) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const y = headerBlock(doc, globalTitle(product, from, to));
-  const cols: Col[] = GLOBAL_HEADERS.map((label, i) => ({ label, w: [24, 42, 34, 82, 30, 30, 30][i], right: i >= 4 }));
+  const cols: Col[] = documentLabels(GLOBAL_HEADERS).map((label, i) => ({ label, w: [24, 42, 34, 82, 30, 30, 30][i], right: i >= 4 }));
   const rows = globalSheetRows(days).map((r) => ({ ...r, cells: r.cells.map((v) => (typeof v === "number" ? n0(v) : v)) }));
   const end = table(doc, y, cols, rows);
-  signatures(doc, end + 2, ["LE RESPONSABLE DÉPÔT", "LE DIRECTEUR EXPLOITATION"]);
+  signatures(doc, end + 2, [documentLabel("LE RESPONSABLE DÉPÔT"), documentLabel("LE DIRECTEUR EXPLOITATION")]);
   doc.save(`Fiche_globale_${safe(product)}_${from}_au_${to}.pdf`);
 }

@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { fetchDischargeReceptions } from "@/lib/depotageReceptions";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,9 +27,9 @@ import {
 const db = supabase as any;
 const TOL_KEY = "lumatek.managerAccount.tolerance";
 const yesterday = addDays(new Date().toISOString().slice(0, 10), -1);
-const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : (Number(v) || 0).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : (Number(v) || 0).toLocaleString(documentLocale(), { minimumFractionDigits: d, maximumFractionDigits: d }));
 const fmtL = (v: number | null | undefined) => fmt(v, 2);
-const dateFr = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("fr-FR");
+const dateFr = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(documentLocale());
 const FUEL_LABEL: Record<Fuel, string> = { super: "Super", gasoil: "Gasoil" };
 const VERDICT: Record<Verdict, { label: string; cls: string }> = {
   ok: { label: "Dans la tolérance", cls: "bg-success/15 text-success border-success/30" },
@@ -153,28 +154,28 @@ export default function ManagerAccount() {
   const exportXlsx = async () => {
     if (!result || !data) return;
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Compte des gérants");
-    const title = ws.addRow([`COMPTE DES GÉRANTS — ${station?.name ?? ""}`]); title.font = { bold: true, size: 14 };
-    ws.addRow([brand.legalName, `Du ${dateFr(from)} au ${dateFr(to)}`, includePending ? "Saisies validées + en attente" : "Saisies validées N+1", `Tolérance ±${fmt(tol, 2)} %`]);
+    const ws = wb.addWorksheet(documentLabel("Compte des gérants"));
+    const title = ws.addRow([documentTemplate`COMPTE DES GÉRANTS — ${station?.name ?? ""}`]); title.font = { bold: true, size: 14 };
+    ws.addRow([brand.legalName, documentTemplate`Du ${dateFr(from)} au ${dateFr(to)}`, includePending ? documentLabel("Saisies validées + en attente") : documentLabel("Saisies validées N+1"), documentTemplate`Tolérance ±${fmt(tol, 2)} %`]);
     ws.addRow([]);
-    ws.addRow(["A. BILAN MATIÈRES (litres)", "Super", "Gasoil"]).font = { bold: true };
-    BALANCE_ROWS.forEach((r) => ws.addRow([r.label, result.balances.super[r.key] as number, result.balances.gasoil[r.key] as number]));
-    ws.addRow(["Écart % des ventes", result.balances.super.ecartPct, result.balances.gasoil.ecartPct]);
-    ws.addRow(["Qualification", VERDICT[result.balances.super.verdict].label, VERDICT[result.balances.gasoil.verdict].label]);
-    ws.addRow(["Valorisation de l'écart (FCFA)", result.balances.super.ecart * price("super"), result.balances.gasoil.ecart * price("gasoil")]);
+    ws.addRow([documentLabel("A. BILAN MATIÈRES (litres)"), "Super", documentLabel("Gasoil")]).font = { bold: true };
+    BALANCE_ROWS.forEach((r) => ws.addRow([documentLabel(r.label), result.balances.super[r.key] as number, result.balances.gasoil[r.key] as number]));
+    ws.addRow([documentLabel("Écart % des ventes"), result.balances.super.ecartPct, result.balances.gasoil.ecartPct]);
+    ws.addRow([documentLabel("Qualification"), documentLabel(VERDICT[result.balances.super.verdict].label), documentLabel(VERDICT[result.balances.gasoil.verdict].label)]);
+    ws.addRow([documentLabel("Valorisation de l'écart (FCFA)"), result.balances.super.ecart * price("super"), result.balances.gasoil.ecart * price("gasoil")]);
     ws.addRow([]);
-    ws.addRow(["B. LIVRAISONS", "Date", "Produit", "Réf.", "BL", "Commandé", "Enlevé (facturé)", "Réceptionné", "Écart transport"]).font = { bold: true };
-    data.receptions.forEach((r) => ws.addRow(["", dateFr(r.date), r.fuel === "other" ? "Autre" : FUEL_LABEL[r.fuel], r.reference ?? "", r.bl_number ?? "", r.qty_approved, r.qty_loaded, r.qty_received, (Number(r.qty_received) || 0) - (Number(r.qty_loaded) || 0)]));
+    ws.addRow([documentLabel("B. LIVRAISONS"), "Date", documentLabel("Produit"), documentLabel("Réf."), "BL", documentLabel("Commandé"), documentLabel("Enlevé (facturé)"), documentLabel("Réceptionné"), documentLabel("Écart transport")]).font = { bold: true };
+    data.receptions.forEach((r) => ws.addRow(["", dateFr(r.date), r.fuel === "other" ? documentLabel("Autre") : documentLabel(FUEL_LABEL[r.fuel]), r.reference ?? "", r.bl_number ?? "", r.qty_approved, r.qty_loaded, r.qty_received, (Number(r.qty_received) || 0) - (Number(r.qty_loaded) || 0)]));
     ws.addRow([]);
-    ws.addRow(["C. INDEX COMPTEURS", "Produit", "Index début", "Index fin", "Brut", "Retour cuve", "Sortie nette"]).font = { bold: true };
-    result.pumps.forEach((p) => ws.addRow([pumpName(p.pump_id), p.fuel === "other" ? "Autre" : FUEL_LABEL[p.fuel], p.indexDebut, p.indexFin, p.brut, p.retour, p.net]));
+    ws.addRow([documentLabel("C. INDEX COMPTEURS"), documentLabel("Produit"), documentLabel("Index début"), documentLabel("Index fin"), documentLabel("Brut"), documentLabel("Retour cuve"), documentLabel("Sortie nette")]).font = { bold: true };
+    result.pumps.forEach((p) => ws.addRow([pumpName(p.pump_id), p.fuel === "other" ? documentLabel("Autre") : documentLabel(FUEL_LABEL[p.fuel]), p.indexDebut, p.indexFin, p.brut, p.retour, p.net]));
     ws.addRow([]);
-    ws.addRow(["D. BILAN FINANCIER (FCFA)", "Montant"]).font = { bold: true };
+    ws.addRow([documentLabel("D. BILAN FINANCIER (FCFA)"), documentLabel("Montant")]).font = { bold: true };
     const f = result.finance;
-    ([["Vente globale", f.venteGlobale], ["Autoconsommation", f.autoconso], ["Bons clients", f.bonsClients], ["Tickets valeur", f.tickets], ["Cartes", f.cartes], ["Mobile Money", f.momo], ["Montant à verser", f.montantAVerser], ["Versement banque", f.versementBanque], ["Écart de versement", f.ecartVersement]] as [string, number][]).forEach((r) => ws.addRow(r));
+    ([[documentLabel("Vente globale"), f.venteGlobale], [documentLabel("Autoconsommation"), f.autoconso], [documentLabel("Bons clients"), f.bonsClients], [documentLabel("Tickets valeur"), f.tickets], [documentLabel("Cartes"), f.cartes], ["Mobile Money", f.momo], [documentLabel("Montant à verser"), f.montantAVerser], [documentLabel("Versement banque"), f.versementBanque], [documentLabel("Écart de versement"), f.ecartVersement]] as [string, number][]).forEach((r) => ws.addRow(r));
     ws.addRow([]);
-    ws.addRow(["E. DÉTAIL JOURNALIER", "Statut", "Ventes Super", "Ventes Gasoil", "Dépotage Super", "Dépotage Gasoil", "Jauge Super", "Jauge Gasoil", "Écart Super", "Écart Gasoil"]).font = { bold: true };
-    result.days.forEach((d) => ws.addRow([dateFr(d.date), d.status === "valide" ? "Validé N+1" : "En attente", d.ventes.super, d.ventes.gasoil, d.depotages.super, d.depotages.gasoil, d.jauge.super, d.jauge.gasoil, d.ecart.super, d.ecart.gasoil]));
+    ws.addRow([documentLabel("E. DÉTAIL JOURNALIER"), documentLabel("Statut"), documentLabel("Ventes Super"), documentLabel("Ventes Gasoil"), documentLabel("Dépotage Super"), documentLabel("Dépotage Gasoil"), documentLabel("Jauge Super"), documentLabel("Jauge Gasoil"), documentLabel("Écart Super"), documentLabel("Écart Gasoil")]).font = { bold: true };
+    result.days.forEach((d) => ws.addRow([dateFr(d.date), d.status === "valide" ? documentLabel("Validé N+1") : documentLabel("En attente"), d.ventes.super, d.ventes.gasoil, d.depotages.super, d.depotages.gasoil, d.jauge.super, d.jauge.gasoil, d.ecart.super, d.ecart.gasoil]));
     ws.columns.forEach((c, i) => { c.width = i === 0 ? 38 : 16; c.numFmt = "#,##0.00"; });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
@@ -312,7 +313,7 @@ export default function ManagerAccount() {
                       const gap = (Number(r.qty_received) || 0) - (Number(r.qty_loaded) || 0);
                       return (
                         <TableRow key={i}>
-                          <TableCell>{dateFr(r.date)}</TableCell><TableCell>{r.fuel === "other" ? "Autre" : FUEL_LABEL[r.fuel]}</TableCell>
+                          <TableCell>{dateFr(r.date)}</TableCell><TableCell>{r.fuel === "other" ? "Autre" : documentLabel(FUEL_LABEL[r.fuel])}</TableCell>
                           <TableCell className="text-xs">{r.reference}</TableCell><TableCell>{r.bl_number}</TableCell>
                           <TableCell className="text-right tabular-nums">{fmt(r.qty_approved)}</TableCell><TableCell className="text-right tabular-nums">{fmt(r.qty_loaded)}</TableCell>
                           <TableCell className="text-right tabular-nums font-medium">{fmt(r.qty_received)}</TableCell>
@@ -341,7 +342,7 @@ export default function ManagerAccount() {
                 <TableBody>
                   {result.pumps.map((p) => (
                     <TableRow key={p.pump_id}>
-                      <TableCell className="font-medium">{pumpName(p.pump_id)}</TableCell><TableCell>{p.fuel === "other" ? "Autre" : FUEL_LABEL[p.fuel]}</TableCell>
+                      <TableCell className="font-medium">{pumpName(p.pump_id)}</TableCell><TableCell>{p.fuel === "other" ? "Autre" : documentLabel(FUEL_LABEL[p.fuel])}</TableCell>
                       <TableCell className="text-right tabular-nums">{fmtL(p.indexDebut)}</TableCell><TableCell className="text-right tabular-nums">{fmtL(p.indexFin)}</TableCell>
                       <TableCell className="text-right tabular-nums">{fmtL(p.brut)}</TableCell><TableCell className="text-right tabular-nums">{fmtL(p.retour)}</TableCell>
                       <TableCell className="text-right tabular-nums font-medium">{fmtL(p.net)}</TableCell>

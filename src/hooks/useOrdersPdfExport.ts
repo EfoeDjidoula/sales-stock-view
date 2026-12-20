@@ -1,7 +1,8 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { getActiveBrand, hslToRgb } from "@/lib/branding";
 import { jsPDF } from "@/lib/pdf";
 import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { fr, enGB } from "date-fns/locale";
 
 interface Order {
   id: string;
@@ -31,7 +32,7 @@ interface Supply {
 }
 
 const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat(documentLocale(), {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(value) + " FCFA";
@@ -62,14 +63,14 @@ export const useOrdersPdfExport = () => {
     
     doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
-    doc.text("Liste des Commandes", pageWidth / 2, 28, { align: "center" });
+    doc.text(documentLabel("Liste des Commandes"), pageWidth / 2, 28, { align: "center" });
     
     y = 55;
 
     // Date
     doc.setTextColor(...mutedColor);
     doc.setFontSize(10);
-    doc.text(`Généré le ${format(new Date(), "dd MMMM yyyy", { locale: fr })}`, 20, y);
+    doc.text(documentTemplate`Généré le ${format(new Date(), "dd MMMM yyyy", { locale: documentLocale() === "en-GB" ? enGB : fr })}`, 20, y);
     
     y += 10;
 
@@ -85,16 +86,16 @@ export const useOrdersPdfExport = () => {
     doc.setFontSize(10);
     doc.setTextColor(...textColor);
     doc.setFont("helvetica", "bold");
-    doc.text("Résumé", 25, y + 8);
+    doc.text(documentLabel("Résumé"), 25, y + 8);
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Total commandes: ${orders.length}`, 25, y + 16);
-    doc.text(`Super: ${superOrders.length} | Gasoil: ${gasoilOrders.length}`, 25, y + 23);
+    doc.text(documentTemplate`Total commandes: ${orders.length}`, 25, y + 16);
+    doc.text(documentTemplate`Super: ${superOrders.length} | Gasoil: ${gasoilOrders.length}`, 25, y + 23);
     
     doc.setFont("helvetica", "bold");
-    doc.text(`Total HT: ${formatCurrency(totalHT)}`, pageWidth - 25, y + 16, { align: "right" });
-    doc.text(`Total TTC: ${formatCurrency(totalTTC)}`, pageWidth - 25, y + 23, { align: "right" });
+    doc.text(documentTemplate`Total HT: ${formatCurrency(totalHT)}`, pageWidth - 25, y + 16, { align: "right" });
+    doc.text(documentTemplate`Total TTC: ${formatCurrency(totalTTC)}`, pageWidth - 25, y + 23, { align: "right" });
 
     y += 40;
 
@@ -106,12 +107,12 @@ export const useOrdersPdfExport = () => {
     doc.setFont("helvetica", "bold");
     
     const cols = [25, 50, 75, 105, 135, 165];
-    doc.text("N° Pro Forma", cols[0], y + 7);
-    doc.text("Produit", cols[1], y + 7);
-    doc.text("Station", cols[2], y + 7);
-    doc.text("Fournisseur", cols[3], y + 7);
-    doc.text("Montant HT", cols[4], y + 7);
-    doc.text("Montant TTC", cols[5], y + 7);
+    doc.text(documentLabel("N° Pro Forma"), cols[0], y + 7);
+    doc.text(documentLabel("Produit"), cols[1], y + 7);
+    doc.text(documentLabel("Station"), cols[2], y + 7);
+    doc.text(documentLabel("Fournisseur"), cols[3], y + 7);
+    doc.text(documentLabel("Montant HT"), cols[4], y + 7);
+    doc.text(documentLabel("Montant TTC"), cols[5], y + 7);
     
     y += 12;
 
@@ -133,7 +134,7 @@ export const useOrdersPdfExport = () => {
       doc.text(order.proforma_number, cols[0], y + 4);
       
       doc.setTextColor(...(order.product_type === "super" ? superColor : gasoilColor));
-      doc.text(order.product_type === "super" ? "Super" : "Gasoil", cols[1], y + 4);
+      doc.text(order.product_type === "super" ? "Super" : documentLabel("Gasoil"), cols[1], y + 4);
       
       doc.setTextColor(...textColor);
       doc.text(order.station?.name || "-", cols[2], y + 4);
@@ -178,14 +179,14 @@ export const useOrdersPdfExport = () => {
     
     doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
-    doc.text("Liste des Approvisionnements", pageWidth / 2, 28, { align: "center" });
+    doc.text(documentLabel("Liste des Approvisionnements"), pageWidth / 2, 28, { align: "center" });
     
     y = 55;
 
     // Date
     doc.setTextColor(...mutedColor);
     doc.setFontSize(10);
-    doc.text(`Généré le ${format(new Date(), "dd MMMM yyyy", { locale: fr })}`, 20, y);
+    doc.text(documentTemplate`Généré le ${format(new Date(), "dd MMMM yyyy", { locale: documentLocale() === "en-GB" ? enGB : fr })}`, 20, y);
     
     y += 10;
 
@@ -206,16 +207,16 @@ export const useOrdersPdfExport = () => {
     doc.setFontSize(10);
     doc.setTextColor(...textColor);
     doc.setFont("helvetica", "bold");
-    doc.text("Résumé", 25, y + 8);
+    doc.text(documentLabel("Résumé"), 25, y + 8);
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Total approvisionnements: ${supplies.length}`, 25, y + 16);
-    doc.text(`Super: ${superSupplies.length} | Gasoil: ${gasoilSupplies.length}`, 25, y + 23);
+    doc.text(documentTemplate`Total approvisionnements: ${supplies.length}`, 25, y + 16);
+    doc.text(documentTemplate`Super: ${superSupplies.length} | Gasoil: ${gasoilSupplies.length}`, 25, y + 23);
     
     doc.setFont("helvetica", "bold");
-    doc.text(`Total Litres: ${totalQuantity.toLocaleString("fr-FR")} L`, pageWidth - 25, y + 16, { align: "right" });
-    doc.text(`Valeur TTC: ${formatCurrency(totalValue)}`, pageWidth - 25, y + 23, { align: "right" });
+    doc.text(documentTemplate`Total Litres: ${totalQuantity.toLocaleString(documentLocale())} L`, pageWidth - 25, y + 16, { align: "right" });
+    doc.text(documentTemplate`Valeur TTC: ${formatCurrency(totalValue)}`, pageWidth - 25, y + 23, { align: "right" });
 
     y += 40;
 
@@ -227,11 +228,11 @@ export const useOrdersPdfExport = () => {
     doc.setFont("helvetica", "bold");
     
     const cols = [25, 50, 75, 105, 130, 155];
-    doc.text("N° Pro Forma", cols[0], y + 7);
-    doc.text("Produit", cols[1], y + 7);
-    doc.text("Station", cols[2], y + 7);
-    doc.text("Qté reçue", cols[3], y + 7);
-    doc.text("Valeur TTC", cols[4], y + 7);
+    doc.text(documentLabel("N° Pro Forma"), cols[0], y + 7);
+    doc.text(documentLabel("Produit"), cols[1], y + 7);
+    doc.text(documentLabel("Station"), cols[2], y + 7);
+    doc.text(documentLabel("Qté reçue"), cols[3], y + 7);
+    doc.text(documentLabel("Valeur TTC"), cols[4], y + 7);
     doc.text("Date", cols[5], y + 7);
     
     y += 12;
@@ -258,11 +259,11 @@ export const useOrdersPdfExport = () => {
       doc.text(supply.order?.proforma_number || "-", cols[0], y + 4);
       
       doc.setTextColor(...(supply.product_type === "super" ? superColor : gasoilColor));
-      doc.text(supply.product_type === "super" ? "Super" : "Gasoil", cols[1], y + 4);
+      doc.text(supply.product_type === "super" ? "Super" : documentLabel("Gasoil"), cols[1], y + 4);
       
       doc.setTextColor(...textColor);
       doc.text(supply.station?.name || "-", cols[2], y + 4);
-      doc.text(`${supply.quantity_received.toLocaleString("fr-FR")} L`, cols[3], y + 4);
+      doc.text(`${supply.quantity_received.toLocaleString(documentLocale())} L`, cols[3], y + 4);
       doc.setFont("helvetica", "bold");
       doc.text(formatCurrency(valueTTC), cols[4], y + 4);
       doc.setFont("helvetica", "normal");

@@ -1,3 +1,4 @@
+import { documentLabel } from "@/lib/documentLanguage";
 import { jsPDF } from "@/lib/pdf";
 import { hslToRgb } from "@/lib/branding";
 
@@ -76,31 +77,31 @@ export const buildBrandingPreviewPdf = async (brand: PreviewBrand) => {
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text(brand.companyName || "Nom de la société", textX, 22);
+  doc.text(brand.companyName || documentLabel("Nom de la société"), textX, 22);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
-  doc.text("Rapport d'exemple — aperçu de l'identité visuelle", textX, 31);
+  doc.text(documentLabel("Rapport d'exemple — aperçu de l'identité visuelle"), textX, 31);
 
   let y = 58;
   doc.setTextColor(...text);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("COORDONNÉES", 20, y);
+  doc.text(documentLabel("COORDONNÉES"), 20, y);
   y += 8;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   const coords: [string, string | null][] = [
-    ["Adresse", brand.address],
-    ["Téléphone", brand.phone],
+    [documentLabel("Adresse"), brand.address],
+    [documentLabel("Téléphone"), brand.phone],
     ["Email", brand.email],
-    ["Site web", brand.website],
-    ["N° fiscal", brand.taxId],
+    [documentLabel("Site web"), brand.website],
+    [documentLabel("N° fiscal"), brand.taxId],
   ];
   for (const [label, value] of coords) {
     doc.setTextColor(...muted);
     doc.text(label, 20, y);
     doc.setTextColor(...(value ? text : muted));
-    doc.text(value || "Non renseigné", 60, y);
+    doc.text(value || documentLabel("Non renseigné"), 60, y);
     y += 7;
   }
 
@@ -108,17 +109,17 @@ export const buildBrandingPreviewPdf = async (brand: PreviewBrand) => {
   doc.setTextColor(...text);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text("EXEMPLE DE TABLEAU", 20, y);
+  doc.text(documentLabel("EXEMPLE DE TABLEAU"), 20, y);
   y += 6;
   doc.setFillColor(...primary);
   doc.rect(20, y, w - 40, 10, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(10);
-  doc.text("Produit", 24, y + 7);
+  doc.text(documentLabel("Produit"), 24, y + 7);
   doc.text("Litres", w / 2, y + 7, { align: "center" });
-  doc.text("Montant", w - 24, y + 7, { align: "right" });
+  doc.text(documentLabel("Montant"), w - 24, y + 7, { align: "right" });
   y += 10;
-  const sample = [["Super", "1 250", "868 750 FCFA"], ["Gasoil", "980", "705 600 FCFA"]];
+  const sample = [["Super", "1 250", "868 750 FCFA"], [documentLabel("Gasoil"), "980", "705 600 FCFA"]];
   doc.setFont("helvetica", "normal");
   sample.forEach((r, i) => {
     if (i % 2 === 0) { doc.setFillColor(249, 250, 251); doc.rect(20, y, w - 40, 10, "F"); }
@@ -132,14 +133,14 @@ export const buildBrandingPreviewPdf = async (brand: PreviewBrand) => {
   doc.rect(20, y, w - 40, 10, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
-  doc.text("Total", 24, y + 7);
+  doc.text(documentLabel("Total"), 24, y + 7);
   doc.text("1 574 350 FCFA", w - 24, y + 7, { align: "right" });
 
   if (logoWarning) {
     doc.setTextColor(239, 68, 68);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text("Logo introuvable ou inaccessible à cette adresse.", 20, y + 22);
+    doc.text(documentLabel("Logo introuvable ou inaccessible à cette adresse."), 20, y + 22);
   }
 
   const h = doc.internal.pageSize.getHeight();

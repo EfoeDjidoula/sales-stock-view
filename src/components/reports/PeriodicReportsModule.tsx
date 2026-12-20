@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ExcelJS from "exceljs";
 import jsPDF from "@/lib/pdf";
@@ -20,7 +21,7 @@ type Row = Record<string, any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 const today = new Date().toISOString().slice(0, 10);
-const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : (Number(v) || 0).toLocaleString("fr-FR", { maximumFractionDigits: d }));
+const fmt = (v: number | null | undefined, d = 0) => (v == null ? "—" : (Number(v) || 0).toLocaleString(documentLocale(), { maximumFractionDigits: d }));
 const pct = (v: number | null) => (v == null ? "—" : `${v >= 0 ? "+" : ""}${fmt(v, 1)} %`);
 
 type Report = { title: string; headers: string[]; rows: (string | number)[][]; note?: string };
@@ -73,7 +74,7 @@ function toPdf(r: Report, sub: string) {
   };
   line(r.headers, true);
   r.rows.forEach((x) => line(x));
-  doc.setFontSize(7); doc.text(`Édité le ${new Date().toLocaleString("fr-FR")}`, 14, 205);
+  doc.setFontSize(7); doc.text(documentTemplate`Édité le ${new Date().toLocaleString(documentLocale())}`, 14, 205);
   doc.save(`${r.title.replace(/\s+/g, "_")}.pdf`);
 }
 
@@ -138,9 +139,9 @@ export default function PeriodicReportsModule() {
         const f = dailyFlash(salesByDay(d.closures as never, d.sales as never, pk), to);
         const row = (l: string, x: typeof f.cur) => [l, fmt(x.super), fmt(x.gasoil), fmt(x.amount)];
         return {
-          title: REPORTS.flash, headers: ["Jour", "Super (L)", "Gasoil (L)", "CA (FCFA)"],
-          rows: [row(`Jour ${to}`, f.cur), row("J-1", f.d1), row("J-7", f.d7), ["Variation CA", "", "", `${pct(f.vsD1)} vs J-1 / ${pct(f.vsD7)} vs J-7`]],
-          note: "Clôtures non rejetées uniquement.",
+          title: documentLabels(REPORTS).flash, headers: [documentLabel("Jour"), "Super (L)", documentLabel("Gasoil (L)"), documentLabel("CA (FCFA)")],
+          rows: [row(documentTemplate`Jour ${to}`, f.cur), row(documentLabel("J-1"), f.d1), row(documentLabel("J-7"), f.d7), [documentLabel("Variation CA"), "", "", documentTemplate`${pct(f.vsD1)} vs J-1 / ${pct(f.vsD7)} vs J-7`]],
+          note: documentLabel("Clôtures non rejetées uniquement."),
         };
       }
       case "monthly": {
@@ -154,26 +155,26 @@ export default function PeriodicReportsModule() {
         }).sort((a, b) => b.c.amount - a.c.amount);
         const tot = rows.reduce((t, r) => ({ v: t.v + r.c.volume, a: t.a + r.c.amount, pa: t.pa + r.p.amount }), { v: 0, a: 0, pa: 0 });
         return {
-          title: REPORTS.monthly, headers: ["Station", "Volume (L)", "CA (FCFA)", "CA période préc.", "Variation"],
+          title: documentLabels(REPORTS).monthly, headers: [documentLabel("Station"), "Volume (L)", documentLabel("CA (FCFA)"), documentLabel("CA période préc."), documentLabel("Variation")],
           rows: [...rows.map((r) => [r.name, fmt(r.c.volume), fmt(r.c.amount), fmt(r.p.amount), pct(pctChange(r.c.amount, r.p.amount))]),
-            ["TOTAL", fmt(tot.v), fmt(tot.a), fmt(tot.pa), pct(pctChange(tot.a, tot.pa))]],
-          note: `Comparé à la période précédente de même durée (${prevFrom} → ${prevTo}).`,
+            [documentLabel("TOTAL"), fmt(tot.v), fmt(tot.a), fmt(tot.pa), pct(pctChange(tot.a, tot.pa))]],
+          note: documentTemplate`Comparé à la période précédente de même durée (${prevFrom} → ${prevTo}).`,
         };
       }
       case "stock": {
         const lv = d.levels.filter((l) => l.tank_id).sort((a, b) => (a.alert_level === "ok" ? 1 : 0) - (b.alert_level === "ok" ? 1 : 0));
         return {
-          title: REPORTS.stock, headers: ["Station", "Produit", "Stock théorique (L)", "Capacité (L)", "Remplissage", "Alerte"],
+          title: documentLabels(REPORTS).stock, headers: [documentLabel("Station"), documentLabel("Produit"), documentLabel("Stock théorique (L)"), documentLabel("Capacité (L)"), documentLabel("Remplissage"), documentLabel("Alerte")],
           rows: lv.map((l) => [st(l.station_id), pName(l.product_id), fmt(l.theoretical), fmt(l.capacity), l.capacity ? `${fmt((l.theoretical / l.capacity) * 100, 1)} %` : "—", l.alert_level ?? "—"]),
-          note: "Situation actuelle du registre de stock.",
+          note: documentLabel("Situation actuelle du registre de stock."),
         };
       }
       case "losses": {
         const lv = d.levels.filter((l) => l.physical != null);
         return {
-          title: REPORTS.losses, headers: ["Station", "Produit", "Théorique (L)", "Physique (L)", "Écart (L)", "Écart %"],
+          title: documentLabels(REPORTS).losses, headers: [documentLabel("Station"), documentLabel("Produit"), documentLabel("Théorique (L)"), documentLabel("Physique (L)"), documentLabel("Écart (L)"), documentLabel("Écart %")],
           rows: lv.map((l) => [st(l.station_id), pName(l.product_id), fmt(l.theoretical), fmt(l.physical), fmt(l.variance), l.theoretical ? `${fmt((l.variance / l.theoretical) * 100, 2)} %` : "—"]),
-          note: "Dernier jaugeage comparé au stock théorique. Tolérance de référence ±0,5 %.",
+          note: documentLabel("Dernier jaugeage comparé au stock théorique. Tolérance de référence ±0,5 %."),
         };
       }
       case "control": {
@@ -182,7 +183,7 @@ export default function PeriodicReportsModule() {
         d.recons.forEach((r) => { const x = g(r.station_id); x.recon++; if (r.result !== "conforme" && r.result !== "compliant") x.anomalies++; x.value += Number(r.value_variance) || 0; by.set(r.station_id, x); });
         d.fraud.forEach((f) => { const id = f.station_id ?? "—"; const x = g(id); x.fraud++; if (f.severity === "critical") x.critical++; by.set(id, x); });
         return {
-          title: REPORTS.control, headers: ["Station", "Réconciliations", "Non conformes", "Écart valeur (FCFA)", "Alertes fraude", "Dont critiques"],
+          title: documentLabels(REPORTS).control, headers: [documentLabel("Station"), documentLabel("Réconciliations"), documentLabel("Non conformes"), documentLabel("Écart valeur (FCFA)"), documentLabel("Alertes fraude"), documentLabel("Dont critiques")],
           rows: [...by.entries()].map(([id, x]) => [st(id), x.recon, x.anomalies, fmt(x.value), x.fraud, x.critical]),
         };
       }
@@ -191,17 +192,17 @@ export default function PeriodicReportsModule() {
         const cl = (id: string) => d.clients.find((c) => c.id === id)?.name ?? "—";
         const rows = [...b.entries()].sort((a, c) => c[1].total - a[1].total);
         return {
-          title: REPORTS.aged, headers: ["Client", "Non échu", "1-30 j", "31-60 j", "> 60 j", "Total dû"],
+          title: documentLabels(REPORTS).aged, headers: [documentLabel("Client"), documentLabel("Non échu"), documentLabel("1-30 j"), documentLabel("31-60 j"), documentLabel("> 60 j"), documentLabel("Total dû")],
           rows: rows.map(([id, x]) => [cl(id), fmt(x.notDue), fmt(x.d0_30), fmt(x.d31_60), fmt(x.d60p), fmt(x.total)]),
-          note: `Retards calculés au ${to}. Montants en FCFA.`,
+          note: documentTemplate`Retards calculés au ${to}. Montants en FCFA.`,
         };
       }
       case "logistics": {
         const s = logisticsSummary(d.trips as never);
         return {
-          title: REPORTS.logistics, headers: ["Indicateur", "Valeur"],
-          rows: [["Transports créés", s.total], ["Livrés", s.delivered], ["Incidents", s.incidents], ["Taux de livraison", s.rate == null ? "—" : `${fmt(s.rate, 1)} %`],
-            ["Durée moyenne départ → livraison", s.avgHours == null ? "—" : `${fmt(s.avgHours, 1)} h`], ["Écart livré − chargé (L)", fmt(s.gap)], ["Écart %", s.gapPct == null ? "—" : `${fmt(s.gapPct, 2)} %`]],
+          title: documentLabels(REPORTS).logistics, headers: [documentLabel("Indicateur"), documentLabel("Valeur")],
+          rows: [[documentLabel("Transports créés"), s.total], [documentLabel("Livrés"), s.delivered], ["Incidents", s.incidents], [documentLabel("Taux de livraison"), s.rate == null ? "—" : `${fmt(s.rate, 1)} %`],
+            [documentLabel("Durée moyenne départ → livraison"), s.avgHours == null ? "—" : `${fmt(s.avgHours, 1)} h`], [documentLabel("Écart livré − chargé (L)"), fmt(s.gap)], [documentLabel("Écart %"), s.gapPct == null ? "—" : `${fmt(s.gapPct, 2)} %`]],
         };
       }
     }
@@ -219,9 +220,9 @@ export default function PeriodicReportsModule() {
     let msg = error?.message;
     const ctx = (error as { context?: Response } | null)?.context;
     if (ctx && typeof ctx.json === "function") { try { msg = (await ctx.json())?.error ?? msg; } catch { /* ignore */ } }
-    if (error) return toast.error("E-mail non envoyé", { description: msg });
-    if (!data?.sent) return toast.error("E-mail non envoyé", { description: data?.reason });
-    toast.success("Rapport envoyé", { description: `Vérifiez la boîte ${data.to}.` });
+    if (error) return toast.error(documentLabel("E-mail non envoyé"), { description: msg });
+    if (!data?.sent) return toast.error(documentLabel("E-mail non envoyé"), { description: data?.reason });
+    toast.success(documentLabel("Rapport envoyé"), { description: documentTemplate`Vérifiez la boîte ${data.to}.` });
   };
 
   return (

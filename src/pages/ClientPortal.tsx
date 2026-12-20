@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { PageMeta } from "@/components/seo/PageMeta";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,8 +52,8 @@ interface Overview {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-const fmtDate = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString("fr-FR") : "—");
-const num = (n: number | null | undefined, digits = 0) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: digits }).format(Number(n ?? 0));
+const fmtDate = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString(documentLocale()) : "—");
+const num = (n: number | null | undefined, digits = 0) => new Intl.NumberFormat(documentLocale(), { maximumFractionDigits: digits }).format(Number(n ?? 0));
 
 const download = (name: string, content: BlobPart, type: string) => {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -134,12 +135,12 @@ const ClientPortal = () => {
     if (!o) return;
     const doc = new jsPDF();
     const pdfMoney = (n: number) => `${num(n)} ${cur}`;
-    doc.setFontSize(15); doc.text(`Relevé de compte — ${o.client.name}`, 14, 18);
+    doc.setFontSize(15); doc.text(documentTemplate`Relevé de compte — ${o.client.name}`, 14, 18);
     doc.setFontSize(9);
-    doc.text(`${o.tenant?.name ?? ""} · édité le ${fmtDate(t0)}`, 14, 25);
-    if (o.terms) doc.text(`Plafond de crédit : ${pdfMoney(o.terms.credit_limit)} · Encours : ${pdfMoney(o.exposure)} · Disponible : ${pdfMoney(credit.available ?? 0)}`, 14, 31);
+    doc.text(documentTemplate`${o.tenant?.name ?? ""} · édité le ${fmtDate(t0)}`, 14, 25);
+    if (o.terms) doc.text(documentTemplate`Plafond de crédit : ${pdfMoney(o.terms.credit_limit)} · Encours : ${pdfMoney(o.exposure)} · Disponible : ${pdfMoney(credit.available ?? 0)}`, 14, 31);
     const cols = [14, 50, 98, 124, 152, 178];
-    const head = ["Facture", "Période", "Échéance", "Montant", "Réglé", "Solde"];
+    const head = [documentLabel("Facture"), documentLabel("Période"), documentLabel("Échéance"), documentLabel("Montant"), documentLabel("Réglé"), documentLabel("Solde")];
     let y = 42;
     doc.setFont("helvetica", "bold"); head.forEach((h, i) => doc.text(h, cols[i], y)); doc.setFont("helvetica", "normal");
     y += 6;
@@ -149,7 +150,7 @@ const ClientPortal = () => {
       row.forEach((c, k) => doc.text(String(c), cols[k], y));
       y += 6;
     }
-    y += 4; doc.setFont("helvetica", "bold"); doc.text(`Total restant dû : ${pdfMoney(unpaid)}`, 14, y);
+    y += 4; doc.setFont("helvetica", "bold"); doc.text(documentTemplate`Total restant dû : ${pdfMoney(unpaid)}`, 14, y);
     doc.save(`releve_${o.client.name}_${t0}.pdf`);
   };
 

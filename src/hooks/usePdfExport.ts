@@ -1,6 +1,7 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { getActiveBrand, hslToRgb } from "@/lib/branding";
 import { jsPDF } from "@/lib/pdf";
-import { formatNumber } from "@/data/stationsData";
+const formatNumber = (n: number) => n.toLocaleString(documentLocale(), { maximumFractionDigits: 3 });
 
 export interface DailyRecapTank {
   name: string;
@@ -85,10 +86,10 @@ export const usePdfExport = () => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
     // La raison sociale du pays figure déjà sur le papier à en-tête : le bandeau porte le titre du rapport.
-    doc.text("Récapitulatif journalier des index et des ventes", W / 2, 10, { align: "center" });
+    doc.text(documentLabel("Récapitulatif journalier des index et des ventes"), W / 2, 10, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
-    if (brand.countryName) doc.text(`Pays : ${brand.countryName}`, W / 2, 17, { align: "center" });
+    if (brand.countryName) doc.text(documentTemplate`Pays : ${brand.countryName}`, W / 2, 17, { align: "center" });
 
     let y = 29;
     doc.setTextColor(...text);
@@ -98,15 +99,15 @@ export const usePdfExport = () => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(...primary);
-    doc.text(new Date(data.date).toLocaleDateString("fr-FR", { weekday: "long", year: "numeric", month: "long", day: "numeric" }), W - M, y, { align: "right" });
+    doc.text(new Date(data.date).toLocaleDateString(documentLocale(), { weekday: "long", year: "numeric", month: "long", day: "numeric" }), W - M, y, { align: "right" });
     y += 6;
 
     const v = data.validation;
     const st = v?.status ?? "brouillon";
-    const label = st === "valide" ? `VALIDÉ N+1${v?.by ? ` par ${v.by}` : ""}${v?.at ? ` le ${new Date(v.at).toLocaleString("fr-FR")}` : ""}`
-      : st === "rejete" ? `REJETÉ N+1${v?.by ? ` par ${v.by}` : ""}${v?.reason ? ` · Motif : ${v.reason}` : ""}`
-      : st === "pre_enregistre" ? "PRÉ-ENREGISTRÉ · en attente de validation N+1 (chiffres provisoires)"
-      : "BROUILLON · saisie non enregistrée (chiffres provisoires)";
+    const label = st === "valide" ? documentTemplate`VALIDÉ N+1${v?.by ? documentTemplate` par ${v.by}` : ""}${v?.at ? documentTemplate` le ${new Date(v.at).toLocaleString(documentLocale())}` : ""}`
+      : st === "rejete" ? documentTemplate`REJETÉ N+1${v?.by ? documentTemplate` par ${v.by}` : ""}${v?.reason ? documentTemplate` · Motif : ${v.reason}` : ""}`
+      : st === "pre_enregistre" ? documentLabel("PRÉ-ENREGISTRÉ · en attente de validation N+1 (chiffres provisoires)")
+      : documentLabel("BROUILLON · saisie non enregistrée (chiffres provisoires)");
     const tone: RGB = st === "valide" ? ok : st === "rejete" ? bad : [217, 119, 6];
     doc.setFillColor(...tone);
     doc.roundedRect(M, y, TW, 6.5, 1.2, 1.2, "F");
@@ -159,48 +160,48 @@ export const usePdfExport = () => {
     let n = 0;
     // 1. Index par pistolet
     if (nz.length) {
-      section(`${++n}. RÉSUMÉ DES INDEX PAR PISTOLET`);
+      section(documentTemplate`${++n}. RÉSUMÉ DES INDEX PAR PISTOLET`);
       const rows: Row[] = nz.map((r) => {
         const brut = Math.max(r.arrivee - r.depart, 0);
-        return { cells: [r.name, r.product === "super" ? "Super" : "Gasoil", fmt(r.depart), fmt(r.arrivee), fmt(brut), fmt(r.retour), fmt(Math.max(brut - r.retour, 0))] };
+        return { cells: [r.name, r.product === "super" ? "Super" : documentLabel("Gasoil"), fmt(r.depart), fmt(r.arrivee), fmt(brut), fmt(r.retour), fmt(Math.max(brut - r.retour, 0))] };
       });
       const tb = nz.reduce((s, r) => s + Math.max(r.arrivee - r.depart, 0), 0);
       const tr = nz.reduce((s, r) => s + r.retour, 0);
-      rows.push({ total: true, cells: ["TOTAL", "", "", "", fmt(tb), fmt(tr), fmt(Math.max(tb - tr, 0))] });
-      table(["Pistolet", "Produit", "Index départ", "Index arrivée", "Brut (L)", "Retour cuve (L)", "Net (L)"], rows, [20, 14, 22, 22, 17, 18, 17], ["l", "l"]);
+      rows.push({ total: true, cells: [documentLabel("TOTAL"), "", "", "", fmt(tb), fmt(tr), fmt(Math.max(tb - tr, 0))] });
+      table([documentLabel("Pistolet"), documentLabel("Produit"), documentLabel("Index départ"), documentLabel("Index arrivée"), documentLabel("Brut (L)"), documentLabel("Retour cuve (L)"), "Net (L)"], rows, [20, 14, 22, 22, 17, 18, 17], ["l", "l"]);
     }
 
     // 2. Sorties par produit
-    section(`${++n}. SORTIES ET VENTES PAR PRODUIT`);
+    section(documentTemplate`${++n}. SORTIES ET VENTES PAR PRODUIT`);
     const tot = { brut: data.super.brut + data.gasoil.brut, retour: data.super.retour + data.gasoil.retour, liters: data.super.liters + data.gasoil.liters };
     table(
-      ["Produit", "Quantité brute (L)", "Retour cuve (L)", "Sortie réelle (L)", "Prix structure (FCFA/L)", "Montant (FCFA)"],
+      [documentLabel("Produit"), documentLabel("Quantité brute (L)"), documentLabel("Retour cuve (L)"), documentLabel("Sortie réelle (L)"), documentLabel("Prix structure (FCFA/L)"), documentLabel("Montant (FCFA)")],
       [
         { cells: ["Super", fmt(data.super.brut), fmt(data.super.retour), fmt(data.super.liters), fmt(data.prices.super), fmt(data.super.amount)] },
-        { cells: ["Gasoil", fmt(data.gasoil.brut), fmt(data.gasoil.retour), fmt(data.gasoil.liters), fmt(data.prices.gasoil), fmt(data.gasoil.amount)] },
-        { total: true, cells: ["TOTAL", fmt(tot.brut), fmt(tot.retour), fmt(tot.liters), "", fmt(data.venteGlobale)] },
+        { cells: [documentLabel("Gasoil"), fmt(data.gasoil.brut), fmt(data.gasoil.retour), fmt(data.gasoil.liters), fmt(data.prices.gasoil), fmt(data.gasoil.amount)] },
+        { total: true, cells: [documentLabel("TOTAL"), fmt(tot.brut), fmt(tot.retour), fmt(tot.liters), "", fmt(data.venteGlobale)] },
       ],
       [16, 20, 18, 20, 22, 22],
     );
 
     // 3. Ventes & versement
-    section(`${++n}. DÉTAIL DES VENTES ET VERSEMENT BANQUE`);
-    const bvInfo = [data.banqueNom, data.bordereau ? `BV ${data.bordereau}` : ""].filter(Boolean).join(" · ");
+    section(documentTemplate`${++n}. DÉTAIL DES VENTES ET VERSEMENT BANQUE`);
+    const bvInfo = [data.banqueNom, data.bordereau ? documentTemplate`BV ${data.bordereau}` : ""].filter(Boolean).join(" · ");
     const ecColor = data.ecartVersement < 0 ? bad : ok;
     table(
-      ["Rubrique", "Référence", "Montant (FCFA)"],
+      [documentLabel("Rubrique"), documentLabel("Référence"), documentLabel("Montant (FCFA)")],
       [
-        { fill: [255, 251, 235], cells: [{ t: "Vente globale", bold: true }, "", { t: fmt(data.venteGlobale), bold: true, color: primary }] },
-        { cells: ["- Autoconsommation", "", fmt(data.autoconso)] },
-        { cells: ["- Bons clients", "", fmt(data.bonsClients)] },
-        { cells: ["- Tickets valeur", "", fmt(data.ticketsValeur)] },
-        { cells: ["- Ventes par carte", "", fmt(data.cartes)] },
+        { fill: [255, 251, 235], cells: [{ t: documentLabel("Vente globale"), bold: true }, "", { t: fmt(data.venteGlobale), bold: true, color: primary }] },
+        { cells: [documentLabel("- Autoconsommation"), "", fmt(data.autoconso)] },
+        { cells: [documentLabel("- Bons clients"), "", fmt(data.bonsClients)] },
+        { cells: [documentLabel("- Tickets valeur"), "", fmt(data.ticketsValeur)] },
+        { cells: [documentLabel("- Ventes par carte"), "", fmt(data.cartes)] },
         { cells: ["- Mobile Money", data.momoRef ?? "", fmt(data.momo)] },
-        { total: true, cells: ["= Montant à verser en banque", "", fmt(data.montantAVerser)] },
-        { cells: ["Versement banque déclaré", bvInfo, fmt(data.versementBanque)] },
+        { total: true, cells: [documentLabel("= Montant à verser en banque"), "", fmt(data.montantAVerser)] },
+        { cells: [documentLabel("Versement banque déclaré"), bvInfo, fmt(data.versementBanque)] },
         {
           fill: data.ecartVersement < 0 ? [254, 242, 242] : [240, 253, 244],
-          cells: [{ t: data.ecartVersement < 0 ? "Écart sur versement (manquant)" : "Écart sur versement", bold: true }, "", { t: signed(data.ecartVersement), bold: true, color: ecColor }],
+          cells: [{ t: data.ecartVersement < 0 ? documentLabel("Écart sur versement (manquant)") : documentLabel("Écart sur versement"), bold: true }, "", { t: signed(data.ecartVersement), bold: true, color: ecColor }],
         },
       ],
       [50, 30, 25],
@@ -209,12 +210,12 @@ export const usePdfExport = () => {
 
     // 4. Suivi stock
     if (data.tanks.length) {
-      section(`${++n}. SUIVI STOCK PAR CUVE (L)`);
+      section(documentTemplate`${++n}. SUIVI STOCK PAR CUVE (L)`);
       table(
-        ["Cuve", "Ouverture", "Dépotage", "Sortie", "Clôture théo.", "Jauge", "Écart"],
+        [documentLabel("Cuve"), documentLabel("Ouverture"), documentLabel("Dépotage"), documentLabel("Sortie"), documentLabel("Clôture théo."), documentLabel("Jauge"), documentLabel("Écart")],
         data.tanks.map((t) => ({
           cells: [
-            `${t.name} (${t.product === "super" ? "Super" : "Gasoil"})`,
+            `${t.name} (${t.product === "super" ? "Super" : documentLabel("Gasoil")})`,
             fmt(t.ouverture), fmt(t.depotage), fmt(t.sortie), fmt(t.cloture), fmt(t.jauge),
             { t: signed(t.ecart), bold: true, color: t.ecart < 0 ? bad : t.ecart > 0 ? ok : text },
           ],
@@ -229,19 +230,19 @@ export const usePdfExport = () => {
     doc.setFillColor(...primary);
     doc.rect(M, y, TW, rh, "F");
     doc.setFont("helvetica", "bold"); doc.setFontSize(fs); doc.setTextColor(255, 255, 255);
-    doc.text("Visa gérant", M + 1.2, y + rh / 2 + fs * 0.12);
-    doc.text("Visa N+1", M + half + 1.2, y + rh / 2 + fs * 0.12);
+    doc.text(documentLabel("Visa gérant"), M + 1.2, y + rh / 2 + fs * 0.12);
+    doc.text(documentLabel("Visa N+1"), M + half + 1.2, y + rh / 2 + fs * 0.12);
     doc.setDrawColor(...grid);
     doc.rect(M, y, half, rh + 18); doc.rect(M + half, y, half, rh + 18);
     if (st === "valide" && v?.by) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...muted);
-      doc.text(`${v.by}${v.at ? ` · ${new Date(v.at).toLocaleDateString("fr-FR")}` : ""}`, M + half + 1.2, y + rh + 4);
+      doc.text(`${v.by}${v.at ? ` · ${new Date(v.at).toLocaleDateString(documentLocale())}` : ""}`, M + half + 1.2, y + rh + 4);
     }
 
     doc.setFontSize(7);
     doc.setTextColor(...muted);
     doc.setFont("helvetica", "normal");
-    doc.text(`Document généré le ${new Date().toLocaleDateString("fr-FR")} à ${new Date().toLocaleTimeString("fr-FR")}`, W / 2, H - 6, { align: "center" });
+    doc.text(documentTemplate`Document généré le ${new Date().toLocaleDateString(documentLocale())} à ${new Date().toLocaleTimeString(documentLocale())}`, W / 2, H - 6, { align: "center" });
 
     doc.save(`Recap_${data.stationName.replace(/\s+/g, "_")}_${data.date}.pdf`);
   };

@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { csvRow } from "@/lib/csv";
 import ExcelJS from "exceljs";
@@ -25,14 +26,15 @@ import {
 type Row = Record<string, any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
-const fmt = (n: number, d = 0) => (Number(n) || 0).toLocaleString("fr-FR", { maximumFractionDigits: d });
+const fmt = (n: number, d = 0) => (Number(n) || 0).toLocaleString(documentLocale(), { maximumFractionDigits: d });
 const today = new Date().toISOString().slice(0, 10);
 const monthStart = today.slice(0, 8) + "01";
 
 async function exportXlsx(name: string, headers: string[], rows: (string | number)[][]) {
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet(name.slice(0, 30));
-  ws.addRow(headers).font = { bold: true };
+  const language = name === "Etat_perequation" ? "fr" : undefined;
+  const ws = wb.addWorksheet(documentLabel(name, language).slice(0, 30));
+  ws.addRow(documentLabels(headers, language)).font = { bold: true };
   rows.forEach((r) => ws.addRow(r));
   ws.columns.forEach((c) => (c.width = 18));
   const buf = await wb.xlsx.writeBuffer();
@@ -44,7 +46,8 @@ async function exportXlsx(name: string, headers: string[], rows: (string | numbe
 
 function exportPdf(title: string, subtitle: string, headers: string[], rows: (string | number)[][]) {
   const doc = new jsPDF({ orientation: "landscape" });
-  doc.setFontSize(14); doc.text(title, 14, 15);
+  if (title === "Etat_perequation") doc.documentLanguage = "fr";
+  doc.setFontSize(14); doc.text(documentLabel(title, doc.documentLanguage), 14, 15);
   doc.setFontSize(9); doc.text(subtitle, 14, 21);
   const w = (doc.internal.pageSize.getWidth() - 28) / headers.length;
   let y = 30;
@@ -54,7 +57,7 @@ function exportPdf(title: string, subtitle: string, headers: string[], rows: (st
     y += 6;
     if (y > 195) { doc.addPage(); y = 15; }
   };
-  line(headers, true);
+  line(documentLabels(headers, doc.documentLanguage), true);
   rows.forEach((r) => line(r));
   doc.save(`${title.replace(/\s+/g, "_")}.pdf`);
 }
@@ -113,7 +116,8 @@ export default function ProSuiteModule() {
 
   const stName = (id: string) => d.stations?.find((s) => s.id === id)?.name ?? "—";
   const prName = (id: string) => d.products?.find((p) => p.id === id)?.name ?? "—";
-  const sub = `${brand?.legalName ?? ""} — période du ${from} au ${to}`;
+  const subFr = `${brand?.legalName ?? ""} — période du ${from} au ${to}`;
+  const sub = documentTemplate`${brand?.legalName ?? ""} — période du ${from} au ${to}`;
 
   return (
     <div className="space-y-4">
@@ -138,7 +142,7 @@ export default function ProSuiteModule() {
           <TabsTrigger value="offline"><WifiOff className="h-4 w-4 mr-1" />6. Saisie hors-ligne</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="regl"><Regulatory d={d} stName={stName} prName={prName} sub={sub} /></TabsContent>
+        <TabsContent value="regl"><Regulatory d={d} stName={stName} prName={prName} sub={sub} subFr={subFr} /></TabsContent>
         <TabsContent value="compta"><Accounting d={d} stName={stName} sub={sub} /></TabsContent>
         <TabsContent value="ecmr"><Ecmr d={d} reload={load} stName={stName} prName={prName} brandName={brand?.companyName ?? ""} /></TabsContent>
         <TabsContent value="thermo"><Thermal d={d} stName={stName} prName={prName} /></TabsContent>
@@ -150,7 +154,7 @@ export default function ProSuiteModule() {
 }
 
 /* ---------- 1. États réglementaires ---------- */
-function Regulatory({ d, stName, prName, sub }: { d: Record<string, Row[]>; stName: (id: string) => string; prName: (id: string) => string; sub: string }) {
+function Regulatory({ d, stName, prName, sub, subFr }: { d: Record<string, Row[]>; stName: (id: string) => string; prName: (id: string) => string; sub: string; subFr: string }) {
   const stockRows = useMemo(() => {
     const m = new Map<string, { st: string; pr: string; entry: number; out: number; last: number | null }>();
     for (const mv of d.moves ?? []) {
@@ -185,7 +189,7 @@ function Regulatory({ d, stName, prName, sub }: { d: Record<string, Row[]>; stNa
       <Card className="glass-card">
         <CardHeader className="flex-row items-center justify-between"><CardTitle>État de péréquation transport — total {fmt(pereqTotal)} FCFA</CardTitle>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => exportPdf("Etat_perequation", sub, H2, R2)}><Download className="h-4 w-4 mr-1" />PDF</Button>
+            <Button size="sm" variant="outline" onClick={() => exportPdf("Etat_perequation", subFr, H2, R2)}><Download className="h-4 w-4 mr-1" />PDF</Button>
             <Button size="sm" variant="outline" onClick={() => exportXlsx("Etat_perequation", H2, R2)}><Download className="h-4 w-4 mr-1" />Excel</Button>
           </div></CardHeader>
         <CardContent><SimpleTable headers={H2} rows={R2} empty="Aucune livraison soumise à péréquation." /></CardContent>
@@ -250,8 +254,8 @@ function Ecmr({ d, reload, stName, prName, brandName }: { d: Record<string, Row[
     if (sig) {
       try { doc.addImage(sig.signature_png, "PNG", x + 2, y + 7, 54, 17); } catch { /* ignore */ }
       doc.setFontSize(7); doc.text(sig.signer_name.slice(0, 34), x + 2, y + 29);
-      doc.text(new Date(sig.signed_at).toLocaleString("fr-FR"), x + 2, y + 33);
-      if (sig.role === "consignee") doc.text(DECISION_LABEL[sig.decision], x + 2, y + 37);
+      doc.text(new Date(sig.signed_at).toLocaleString(documentLocale()), x + 2, y + 33);
+      if (sig.role === "consignee") doc.text(documentLabel(DECISION_LABEL[sig.decision]), x + 2, y + 37);
     }
   };
   const make = async (t: Row) => {
@@ -260,48 +264,48 @@ function Ecmr({ d, reload, stName, prName, brandName }: { d: Record<string, Row[
     const payload = JSON.stringify({ ref: t.reference, id: t.id, qty: t.qty_loaded, status: t.status, signatures: sigs.length });
     const qr = await QRCode.toDataURL(payload, { margin: 1, width: 220 });
     const doc = new jsPDF();
-    doc.setFontSize(16); doc.text("Lettre de voiture électronique (e-CMR)", 14, 18);
+    doc.setFontSize(16); doc.text(documentLabel("Lettre de voiture électronique (e-CMR)"), 14, 18);
     doc.setFontSize(10);
-    doc.text(`Émetteur : ${brandName}`, 14, 28);
-    doc.text(`Transport : ${t.reference}   Statut : ${t.status}`, 14, 34);
-    doc.text(`Départ prévu : ${t.planned_departure ? new Date(t.planned_departure).toLocaleString("fr-FR") : "—"}`, 14, 40);
-    doc.text(`Quantité chargée : ${fmt(t.qty_loaded)} L   Livrée : ${fmt(t.qty_delivered)} L`, 14, 46);
+    doc.text(documentTemplate`Émetteur : ${brandName}`, 14, 28);
+    doc.text(documentTemplate`Transport : ${t.reference}   Statut : ${t.status}`, 14, 34);
+    doc.text(documentTemplate`Départ prévu : ${t.planned_departure ? new Date(t.planned_departure).toLocaleString(documentLocale()) : "—"}`, 14, 40);
+    doc.text(documentTemplate`Quantité chargée : ${fmt(t.qty_loaded)} L   Livrée : ${fmt(t.qty_delivered)} L`, 14, 46);
     doc.addImage(qr, "PNG", 150, 10, 45, 45);
     let y = 62;
-    doc.setFont("helvetica", "bold"); doc.text("Arrêt   Destination                    Produit           Litres", 14, y); y += 6;
+    doc.setFont("helvetica", "bold"); doc.text(documentLabel("Arrêt   Destination                    Produit           Litres"), 14, y); y += 6;
     doc.setFont("helvetica", "normal");
     loads.forEach((l) => { doc.text(`${l.stop_order ?? "-"}       ${siteLabel(l).slice(0, 28).padEnd(30)} ${prName(l.product_id).slice(0, 16).padEnd(18)} ${fmt(l.qty_litres)}`, 14, y); y += 6; });
     y += 8;
-    signBox(doc, sigs.find((s) => s.role === "shipper"), ROLE_LABEL.shipper, 14, y);
-    signBox(doc, sigs.find((s) => s.role === "carrier"), ROLE_LABEL.carrier, 76, y);
+    signBox(doc, sigs.find((s) => s.role === "shipper"), documentLabel(ROLE_LABEL.shipper), 14, y);
+    signBox(doc, sigs.find((s) => s.role === "carrier"), documentLabel(ROLE_LABEL.carrier), 76, y);
     y += 44;
     const sites = sitesOf(t);
-    doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.text("Destinataires", 14, y); doc.setFont("helvetica", "normal"); y += 4;
+    doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.text(documentLabel("Destinataires"), 14, y); doc.setFont("helvetica", "normal"); y += 4;
     sites.forEach((s, i) => {
       const x = 14 + (i % 3) * 62; if (i > 0 && i % 3 === 0) y += 42; if (y > 245) { doc.addPage(); y = 15; }
       signBox(doc, sigs.find((g) => g.role === "consignee" && g.site_key === s.key), s.label.slice(0, 30), x, y);
     });
     y += 46;
-    doc.setFontSize(8); doc.text("Signatures électroniques horodatées et non modifiables. Le QR code permet de vérifier la référence et les quantités.", 14, Math.min(y, 285));
+    doc.setFontSize(8); doc.text(documentLabel("Signatures électroniques horodatées et non modifiables. Le QR code permet de vérifier la référence et les quantités."), 14, Math.min(y, 285));
     doc.save(`eCMR_${t.reference}.pdf`);
   };
   const receipt = (t: Row, sig: Row) => {
     const loads = (d.loads ?? []).filter((l) => l.trip_id === t.id && siteKey(l) === sig.site_key);
     const doc = new jsPDF();
-    doc.setFontSize(16); doc.text("Accusé de réception de livraison", 14, 18);
+    doc.setFontSize(16); doc.text(documentLabel("Accusé de réception de livraison"), 14, 18);
     doc.setFontSize(10);
     doc.text(`N° ${sig.receipt_number}`, 14, 28);
-    doc.text(`Émetteur : ${brandName}`, 14, 34);
-    doc.text(`Transport : ${t.reference}`, 14, 40);
-    doc.text(`Destinataire : ${loads[0] ? siteLabel(loads[0]) : "—"}`, 14, 46);
-    doc.text(`Décision : ${DECISION_LABEL[sig.decision]}`, 14, 52);
+    doc.text(documentTemplate`Émetteur : ${brandName}`, 14, 34);
+    doc.text(documentTemplate`Transport : ${t.reference}`, 14, 40);
+    doc.text(documentTemplate`Destinataire : ${loads[0] ? siteLabel(loads[0]) : "—"}`, 14, 46);
+    doc.text(documentTemplate`Décision : ${documentLabel(DECISION_LABEL[sig.decision])}`, 14, 52);
     let y = 64;
-    doc.setFont("helvetica", "bold"); doc.text("Produit                 Prévu (L)      Reçu (L)", 14, y); y += 6; doc.setFont("helvetica", "normal");
+    doc.setFont("helvetica", "bold"); doc.text(documentLabel("Produit                 Prévu (L)      Reçu (L)"), 14, y); y += 6; doc.setFont("helvetica", "normal");
     loads.forEach((l) => { const r = (d.deliveries ?? []).find((x) => x.load_id === l.id); doc.text(`${prName(l.product_id).slice(0, 20).padEnd(24)}${fmt(l.qty_litres).padEnd(15)}${fmt(r?.qty_delivered ?? 0)}`, 14, y); y += 6; });
-    if (sig.reserves) { y += 4; doc.setFont("helvetica", "bold"); doc.text("Réserves :", 14, y); doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(sig.reserves, 180), 14, y + 6); y += 18; }
-    y += 6; doc.rect(14, y, 90, 42); doc.text("Signature du destinataire", 16, y + 5);
+    if (sig.reserves) { y += 4; doc.setFont("helvetica", "bold"); doc.text(documentLabel("Réserves :"), 14, y); doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(sig.reserves, 180), 14, y + 6); y += 18; }
+    y += 6; doc.rect(14, y, 90, 42); doc.text(documentLabel("Signature du destinataire"), 16, y + 5);
     try { doc.addImage(sig.signature_png, "PNG", 16, y + 8, 86, 22); } catch { /* ignore */ }
-    doc.setFontSize(8); doc.text(`${sig.signer_name} — ${new Date(sig.signed_at).toLocaleString("fr-FR")}`, 16, y + 38);
+    doc.setFontSize(8); doc.text(`${sig.signer_name} — ${new Date(sig.signed_at).toLocaleString(documentLocale())}`, 16, y + 38);
     doc.save(`AR_${sig.receipt_number}.pdf`);
   };
   const onSaved = (r?: Row) => { reload(); if (r && signTrip) setTimeout(() => toast.info(`Téléchargez l'accusé ${r.receipt_number} depuis la ligne du transport.`), 300); };
@@ -376,15 +380,15 @@ function Statements({ d, sub }: { d: Record<string, Row[]>; sub: string }) {
     );
   }, [d, client]);
   const H = ["Date", "Type", "Pièce", "Débit", "Crédit", "Solde"];
-  const R = rows.map((r) => [r.date, r.kind, r.ref, fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
+  const R = rows.map((r) => [r.date, documentLabel(r.kind), r.ref, fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
   const name = withInv.find((c) => c.id === client)?.name ?? "";
   return (
     <Card className="glass-card"><CardHeader className="flex-row items-center justify-between gap-3 flex-wrap"><CardTitle>Relevé de compte client</CardTitle>
       <div className="flex gap-2">
         <Select value={client} onValueChange={setClient}><SelectTrigger className="w-64"><SelectValue placeholder="Choisir un client B2B" /></SelectTrigger>
           <SelectContent>{withInv.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
-        <Button size="sm" variant="outline" disabled={!client} onClick={() => exportPdf(`Releve_${name}`, sub, H, R)}><Download className="h-4 w-4 mr-1" />PDF</Button>
-        <Button size="sm" variant="outline" disabled={!client} onClick={() => exportXlsx(`Releve_${name}`, H, R)}><Download className="h-4 w-4 mr-1" />Excel</Button>
+        <Button size="sm" variant="outline" disabled={!client} onClick={() => exportPdf(documentTemplate`Releve_${name}`, sub, H, R)}><Download className="h-4 w-4 mr-1" />PDF</Button>
+        <Button size="sm" variant="outline" disabled={!client} onClick={() => exportXlsx(documentTemplate`Releve_${name}`, H, R)}><Download className="h-4 w-4 mr-1" />Excel</Button>
       </div></CardHeader>
       <CardContent><SimpleTable headers={H} rows={R} empty={client ? "Aucune opération." : "Sélectionnez un client."} /></CardContent></Card>
   );
@@ -447,7 +451,7 @@ function Offline({ d, stName, prName, scopeRow }: { d: Record<string, Row[]>; st
           <Button variant="outline" disabled={!queue.length || !online || syncing} onClick={sync}>{syncing && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}Synchroniser ({queue.length})</Button>
         </div>
         <SimpleTable headers={["Saisi le", "Cuve", "Niveau", "État"]} empty="Aucune saisie en attente."
-          rows={queue.map((q) => [new Date(q.createdAt).toLocaleString("fr-FR"), d.tanks?.find((t) => t.id === q.row.tank_id)?.name ?? "—", fmt(Number(q.row.physical_level)), q.error ? `Erreur : ${q.error}` : "En attente"])} />
+          rows={queue.map((q) => [new Date(q.createdAt).toLocaleString(documentLocale()), d.tanks?.find((t) => t.id === q.row.tank_id)?.name ?? "—", fmt(Number(q.row.physical_level)), q.error ? `Erreur : ${q.error}` : "En attente"])} />
       </CardContent></Card>
   );
 }

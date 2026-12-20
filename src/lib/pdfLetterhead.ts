@@ -1,4 +1,5 @@
 import { getActiveBrand, type BrandIdentity } from "@/lib/branding";
+import { getDocumentLanguage, documentTemplateFor, type DocumentLanguage } from "./documentLanguage";
 
 /** Hauteurs réservées (mm) : en-tête et pied de page du papier à en-tête. */
 export const LETTERHEAD_TOP_MM = 24;
@@ -23,9 +24,10 @@ export async function preloadLetterheadLogo(src: string | null | undefined): Pro
 }
 
 /** Lignes centrées du pied de page : IFU, banque, téléphone, adresse, e-mail (seulement si renseignés). */
-export function footerLines(b: BrandIdentity): string[] {
-  const l1 = [b.legalName || b.companyName, b.taxId ? `IFU : ${b.taxId}` : null, b.bankDetails ? `Banque : ${b.bankDetails}` : null].filter(Boolean).join("  ·  ");
-  const l2 = [b.phone ? `Tél. : ${b.phone}` : null, b.address, b.email, b.website].filter(Boolean).join("  ·  ");
+export function footerLines(b: BrandIdentity, language: DocumentLanguage = getDocumentLanguage()): string[] {
+  const t = documentTemplateFor(language);
+  const l1 = [b.legalName || b.companyName, b.taxId ? t`IFU : ${b.taxId}` : null, b.bankDetails ? t`Banque : ${b.bankDetails}` : null].filter(Boolean).join("  ·  ");
+  const l2 = [b.phone ? t`Tél. : ${b.phone}` : null, b.address, b.email, b.website].filter(Boolean).join("  ·  ");
   return [l1, l2].filter(Boolean);
 }
 
@@ -33,12 +35,13 @@ export function footerLines(b: BrandIdentity): string[] {
  * Lignes centrées de l'en-tête : la raison sociale du pays actif en titre (jamais masquée
  * par le nom commercial ni par la description), puis le descriptif, puis nom commercial + pays.
  */
-export function letterheadLines(b: BrandIdentity): { title: string; subtitle: string; detail: string } {
+export function letterheadLines(b: BrandIdentity, language: DocumentLanguage = getDocumentLanguage()): { title: string; subtitle: string; detail: string } {
   const title = (b.legalName || b.companyName || "").trim();
   const subtitle = (b.appDescription || "").trim();
   const trade = b.companyName && b.companyName.trim() !== title ? b.companyName.trim() : null;
   const country = b.countryName?.trim() || null;
-  const detail = [trade, country ? `Pays : ${country}` : null].filter(Boolean).join("  ·  ");
+  const t = documentTemplateFor(language);
+  const detail = [trade, country ? t`Pays : ${country}` : null].filter(Boolean).join("  ·  ");
   return { title, subtitle, detail };
 }
 
@@ -59,7 +62,8 @@ export function drawLetterhead(doc: Doc, page: number, pages: number, brand: Bra
     const r = Math.min(maxW / logoCache.w, maxH / logoCache.h);
     try { doc.addImage(logoCache.data, "PNG", m, mm(4), logoCache.w * r, logoCache.h * r); } catch { /* logo illisible : ignoré */ }
   }
-  const lh = letterheadLines(brand);
+  const language: DocumentLanguage = doc.documentLanguage ?? getDocumentLanguage();
+  const lh = letterheadLines(brand, language);
   doc.setFont("helvetica", "bold"); doc.setFontSize(14);
   doc.text(doc.splitTextToSize(lh.title, W - mm(100))[0], W / 2, mm(9.5), { align: "center" });
   let y = mm(14);
@@ -70,7 +74,7 @@ export function drawLetterhead(doc: Doc, page: number, pages: number, brand: Bra
   doc.line(m, top - mm(2), W - m, top - mm(2));
   doc.line(m, H - bottom + mm(1.5), W - m, H - bottom + mm(1.5));
   doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(90, 90, 90);
-  footerLines(brand).forEach((t, i) => doc.text(doc.splitTextToSize(t, W - mm(90))[0], W / 2, H - bottom + mm(5.5 + i * 3.6), { align: "center" }));
+  footerLines(brand, language).forEach((t, i) => doc.text(doc.splitTextToSize(t, W - mm(90))[0], W / 2, H - bottom + mm(5.5 + i * 3.6), { align: "center" }));
   doc.text(brand.poweredBy || "LUMATEK TECHNOLOGY", W - m, H - bottom + mm(5.5), { align: "right" });
   doc.text(`Page ${page}/${pages}`, W - m, H - bottom + mm(9.1), { align: "right" });
   doc.restoreGraphicsState?.();

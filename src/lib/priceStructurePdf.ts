@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { jsPDF } from "@/lib/pdf";
 import type { PriceStructure } from "@/hooks/usePriceStructures";
 import { getActiveBrand, hslToRgb, currencyLabel } from "@/lib/branding";
@@ -12,13 +13,13 @@ const totalBg: [number, number, number] = [254, 215, 170]; // amber-200
 const fmt = (n: number | null) =>
   n == null
     ? "-"
-    : n.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+    : n.toLocaleString(documentLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 
 const dateFr = (d: string) => {
   // Date d'application = J+1 par rapport à la date effective enregistrée
   const dt = new Date(d + "T00:00:00");
   dt.setDate(dt.getDate() + 1);
-  return dt.toLocaleDateString("fr-FR", {
+  return dt.toLocaleDateString(documentLocale(), {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -50,24 +51,24 @@ export const exportPriceStructurePdf = (s: PriceStructure) => {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  doc.text("Structure de prix", pageWidth / 2, 10, { align: "center" });
+  doc.text(documentLabel("Structure de prix"), pageWidth / 2, 10, { align: "center" });
   doc.setFontSize(10);
   doc.text(brand.legalName, pageWidth / 2, 18, { align: "center" });
   doc.setFontSize(18);
   doc.setFontSize(11);
   doc.setFont("helvetica", "normal");
-  doc.text(s.label || `Structure ${s.country}`, pageWidth / 2, 26, { align: "center" });
+  doc.text(s.label || documentTemplate`Structure ${s.country}`, pageWidth / 2, 26, { align: "center" });
 
   let y = 48;
   doc.setTextColor(...textColor);
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
-  doc.text(`Pays : ${s.country}`, 20, y);
-  doc.text(`Date d'application : ${dateFr(s.effective_date)}`, pageWidth - 20, y, { align: "right" });
+  doc.text(documentTemplate`Pays : ${s.country}`, 20, y);
+  doc.text(documentTemplate`Date d'application : ${dateFr(s.effective_date)}`, pageWidth - 20, y, { align: "right" });
   y += 8;
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...mutedColor);
-  doc.text(`Statut : ${s.is_active ? "Active" : "Inactive"}`, 20, y);
+  doc.text(documentTemplate`Statut : ${s.is_active ? "Active" : "Inactive"}`, 20, y);
   y += 10;
 
   // Selling prices highlight
@@ -77,8 +78,8 @@ export const exportPriceStructurePdf = (s: PriceStructure) => {
   doc.setTextColor(...textColor);
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
-  doc.text(`Prix Super : ${fmt(s.super_price)} ${cur}`, 28, y + 12);
-  doc.text(`Prix Gasoil : ${fmt(s.gasoil_price)} ${cur}`, pageWidth / 2 + 4, y + 12);
+  doc.text(documentTemplate`Prix Super : ${fmt(s.super_price)} ${cur}`, 28, y + 12);
+  doc.text(documentTemplate`Prix Gasoil : ${fmt(s.gasoil_price)} ${cur}`, pageWidth / 2 + 4, y + 12);
   y += 32;
 
   // Table layout — dynamic row height so everything fits on a single page
@@ -102,9 +103,9 @@ export const exportPriceStructurePdf = (s: PriceStructure) => {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(Math.min(10, fontSize + 1));
     doc.setFont("helvetica", "bold");
-    doc.text("Élément", labelX, y + textOffset);
+    doc.text(documentLabel("Élément"), labelX, y + textOffset);
     doc.text("Super", colSuperX, y + textOffset, { align: "right" });
-    doc.text("Gasoil", colGasoilX - 4, y + textOffset, { align: "right" });
+    doc.text(documentLabel("Gasoil"), colGasoilX - 4, y + textOffset, { align: "right" });
     y += rowH;
   };
 

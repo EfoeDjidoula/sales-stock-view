@@ -1,6 +1,7 @@
 import { jsPDF as BaseJsPDF, type jsPDFOptions } from "jspdf";
 import { drawLetterhead, LETTERHEAD_TOP_MM, LETTERHEAD_BOTTOM_MM } from "./pdfLetterhead";
 import type { BrandIdentity } from "./branding";
+import { getDocumentLanguage, type DocumentLanguage } from "./documentLanguage";
 
 /**
  * Les formats fr-FR utilisent des espaces insécables (U+202F, U+00A0) comme
@@ -20,6 +21,7 @@ type AnyFn = (...args: any[]) => any;
 
 export class jsPDF extends BaseJsPDF {
   declare letterheadBrand?: BrandIdentity;
+  declare documentLanguage: DocumentLanguage;
   constructor(options?: jsPDFOptions);
   constructor(
     orientation?: jsPDFOptions["orientation"],
@@ -29,6 +31,7 @@ export class jsPDF extends BaseJsPDF {
   );
   constructor(...args: any[]) {
     super(...(args as [jsPDFOptions]));
+    this.documentLanguage = getDocumentLanguage();
     const self = this as unknown as Record<string, AnyFn>;
     for (const name of ["text", "getTextWidth", "splitTextToSize", "getStringUnitWidth"]) {
       const original = self[name];

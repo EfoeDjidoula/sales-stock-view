@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, subDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,7 +32,7 @@ export const CLOSURE_STATUS: Record<string, { label: string; variant: "default" 
   rejected: { label: "Rejeté", variant: "destructive" },
 };
 const ACTION_LABEL: Record<string, string> = { submit: "Soumission", validate: "Validation", reject: "Rejet", reopen: "Réouverture" };
-const fmt = (n: number) => Math.round(Number(n) || 0).toLocaleString("fr-FR");
+const fmt = (n: number) => Math.round(Number(n) || 0).toLocaleString(documentLocale());
 const isGasoil = (p?: Row) => /gas|ago|diesel/i.test(`${p?.code ?? ""} ${p?.name ?? ""}`);
 const errMsg = (e: unknown) => (e as { message?: string })?.message ?? String(e);
 
@@ -233,12 +234,12 @@ export const SalesClosureModule = () => {
 
   const exportPdf = () => {
     if (!closure) return;
-    const f = (v: number) => Math.round(v).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+    const f = (v: number) => Math.round(v).toLocaleString(documentLocale()).replace(/[\u202f\u00a0]/g, " ");
     const doc = new jsPDF({ unit: "mm", format: "a4" }); const W = doc.internal.pageSize.getWidth(); let y = 34;
     const st = stations.find((x) => x.id === stationId)?.name ?? "—";
-    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("CLÔTURE JOURNALIÈRE", W / 2, y, { align: "center" }); y += 10;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(documentLabel("CLÔTURE JOURNALIÈRE"), W / 2, y, { align: "center" }); y += 10;
     doc.setFontSize(9.5);
-    ([["Station", st], ["Date", String(closure.closure_date).split("-").reverse().join("/")], ["Statut", CLOSURE_STATUS[closure.status]?.label ?? closure.status]] as [string, string][])
+    ([[documentLabel("Station"), st], ["Date", String(closure.closure_date).split("-").reverse().join("/")], [documentLabel("Statut"), documentLabel(CLOSURE_STATUS[closure.status]?.label ?? closure.status)]] as [string, string][])
       .forEach(([k, v]) => { doc.setFont("helvetica", "bold"); doc.text(`${k} :`, 14, y); doc.setFont("helvetica", "normal"); doc.text(String(v), 45, y); y += 6; });
     const table = (title: string, head: string[], rows: string[][], cols: number[]) => {
       y += 4; doc.setFont("helvetica", "bold"); doc.text(title, 14, y); y += 6;
@@ -247,13 +248,13 @@ export const SalesClosureModule = () => {
       rows.forEach((r) => { if (y > 270) { doc.addPage(); y = 34; } r.forEach((v, i) => doc.text(v, cols[i], y)); doc.line(12, y + 2, W - 12, y + 2); y += 7; });
     };
     const prod = Object.entries(byProduct);
-    table("Ventes par produit", ["Produit", "Volume (L)", "Montant (FCFA)"], [...prod.map(([k, v]) => [products[k]?.name ?? "—", f(v.volume), f(v.amount)]),
-      ["Total", f(prod.reduce((a, [, v]) => a + v.volume, 0)), f(prod.reduce((a, [, v]) => a + v.amount, 0))]], [14, 90, 140]);
+    table(documentLabel("Ventes par produit"), [documentLabel("Produit"), "Volume (L)", documentLabel("Montant (FCFA)")], [...prod.map(([k, v]) => [products[k]?.name ?? "—", f(v.volume), f(v.amount)]),
+      [documentLabel("Total"), f(prod.reduce((a, [, v]) => a + v.volume, 0)), f(prod.reduce((a, [, v]) => a + v.amount, 0))]], [14, 90, 140]);
     const pay = methods.filter((m) => Number(payments[m.id]?.amount) > 0);
-    table("Encaissements", ["Moyen", "Montant (FCFA)", "Référence"], [...pay.map((m) => [String(m.label ?? m.name ?? m.code), f(Number(payments[m.id].amount)), String(payments[m.id]?.reference ?? "")]),
-      ["Total", f(pay.reduce((a, m) => a + Number(payments[m.id].amount), 0)), ""]], [14, 90, 140]);
-    if (closure.last_reason) { y += 4; doc.text(`Dernier motif : ${closure.last_reason}`, 14, y); }
-    y += 20; doc.text("Le Gérant", 20, y); doc.text("Le Contrôleur", W - 60, y);
+    table(documentLabel("Encaissements"), [documentLabel("Moyen"), documentLabel("Montant (FCFA)"), documentLabel("Référence")], [...pay.map((m) => [String(m.label ?? m.name ?? m.code), f(Number(payments[m.id].amount)), String(payments[m.id]?.reference ?? "")]),
+      [documentLabel("Total"), f(pay.reduce((a, m) => a + Number(payments[m.id].amount), 0)), ""]], [14, 90, 140]);
+    if (closure.last_reason) { y += 4; doc.text(documentTemplate`Dernier motif : ${closure.last_reason}`, 14, y); }
+    y += 20; doc.text(documentLabel("Le Gérant"), 20, y); doc.text(documentLabel("Le Contrôleur"), W - 60, y);
     doc.save(`cloture_${st}_${closure.closure_date}.pdf`);
   };
 
@@ -446,7 +447,7 @@ export const SalesClosureModule = () => {
                 </div>
                  <Card className="border-border bg-card"><CardHeader><CardTitle className="text-base">{t("Historique de cette clôture")}</CardTitle></CardHeader><CardContent className="space-y-1">
                    {!events.length && <p className="text-sm text-muted-foreground">{t("Aucun changement d'état.")}</p>}
-                   {events.map((e) => <p key={e.id} className="text-sm"><span className="text-muted-foreground">{new Date(e.created_at).toLocaleString(language === "en" ? "en-US" : "fr-FR")}</span> · {t(ACTION_LABEL[e.action] ?? e.action)} {language === "en" ? "by" : "par"} {e.author_name ?? "—"} ({t(CLOSURE_STATUS[e.from_status]?.label ?? "")} → {t(CLOSURE_STATUS[e.to_status]?.label ?? "")}){e.reason ? ` — ${e.reason}` : ""}</p>)}
+                   {events.map((e) => <p key={e.id} className="text-sm"><span className="text-muted-foreground">{new Date(e.created_at).toLocaleString(language === "en" ? "en-US" : documentLocale())}</span> · {t(ACTION_LABEL[e.action] ?? e.action)} {language === "en" ? "by" : "par"} {e.author_name ?? "—"} ({t(CLOSURE_STATUS[e.from_status]?.label ?? "")} → {t(CLOSURE_STATUS[e.to_status]?.label ?? "")}){e.reason ? ` — ${e.reason}` : ""}</p>)}
                 </CardContent></Card>
               </>
             )}

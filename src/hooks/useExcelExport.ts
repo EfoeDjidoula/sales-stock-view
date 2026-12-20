@@ -1,3 +1,4 @@
+import { documentLocale, documentLabel, documentLabels } from "@/lib/documentLanguage";
 import { getActiveBrand } from "@/lib/branding";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +33,7 @@ export const useExcelExport = () => {
 
   const exportToExcel = async (month?: number, year?: number) => {
     if (!user) {
-      toast.error("Utilisateur non authentifié");
+      toast.error(documentLabel("Utilisateur non authentifié"));
       return;
     }
 
@@ -97,7 +98,7 @@ export const useExcelExport = () => {
       const blankRow = () => Array(31).fill("");
       const dash = (v: number) => (v > 0 ? v : "-");
       const cuveLabel = (name: string, cap: number) =>
-        cap > 0 ? `${name} (${cap.toLocaleString("fr-FR")} L)` : name;
+        cap > 0 ? `${name} (${cap.toLocaleString(documentLocale())} L)` : name;
 
       for (const station of stations || []) {
         const stationEntries = (entries || []).filter(
@@ -112,8 +113,8 @@ export const useExcelExport = () => {
         const worksheet = workbook.addWorksheet(sheetName);
 
         // Add header rows
-        worksheet.addRow(HEADERS_ROW_1);
-        worksheet.addRow(HEADERS_ROW_2);
+        worksheet.addRow(documentLabels(HEADERS_ROW_1));
+        worksheet.addRow(documentLabels(HEADERS_ROW_2));
 
         for (const entry of stationEntries) {
           const [y, m, d] = entry.entry_date.split("-");
@@ -168,14 +169,14 @@ export const useExcelExport = () => {
           const useSuper = superTanks.length > 0
             ? superTanks.map((t, i) => ({ name: t.name, cap: Number(t.capacity_liters) || 0, legacy: superLegacy[i] }))
             : [
-                { name: "SUPER 1", cap: 0, legacy: superLegacy[0] },
-                { name: "SUPER 2", cap: 0, legacy: superLegacy[1] },
+                { name: documentLabel("SUPER 1"), cap: 0, legacy: superLegacy[0] },
+                { name: documentLabel("SUPER 2"), cap: 0, legacy: superLegacy[1] },
               ];
           const useGasoil = gasoilTanks.length > 0
             ? gasoilTanks.map((t, i) => ({ name: t.name, cap: Number(t.capacity_liters) || 0, legacy: gasoilLegacy[i] }))
             : [
-                { name: "GASOIL 1", cap: 0, legacy: gasoilLegacy[0] },
-                { name: "GASOIL 2", cap: 0, legacy: gasoilLegacy[1] },
+                { name: documentLabel("GASOIL 1"), cap: 0, legacy: gasoilLegacy[0] },
+                { name: documentLabel("GASOIL 2"), cap: 0, legacy: gasoilLegacy[1] },
               ];
 
           // SUPER rows
@@ -225,7 +226,7 @@ export const useExcelExport = () => {
 
           // TOTAL row
           const totalRow = blankRow();
-          totalRow[1] = "TOTAL";
+          totalRow[1] = documentLabel("TOTAL");
           totalRow[9] = dash(totalAmount);
           salesCols(totalRow);
           productRows.push(totalRow);
@@ -255,10 +256,10 @@ export const useExcelExport = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success("Export réussi", { description: fileName });
+      toast.success(documentLabel("Export réussi"), { description: fileName });
     } catch (error) {
-      toast.error("Erreur d'export", {
-        description: error instanceof Error ? error.message : "Erreur inconnue",
+      toast.error(documentLabel("Erreur d'export"), {
+        description: error instanceof Error ? error.message : documentLabel("Erreur inconnue"),
       });
     } finally {
       setIsExporting(false);

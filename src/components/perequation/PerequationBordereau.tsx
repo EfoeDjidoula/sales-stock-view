@@ -143,6 +143,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
     const positive = reportRgb("report-destructive"), negative = reportRgb("report-success");
     const { default: autoTable } = await import("jspdf-autotable");
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    doc.documentLanguage = "fr";
     const W = doc.internal.pageSize.getWidth();
     doc.setFont("helvetica", "bold"); doc.setFontSize(14);
     doc.text("BORDEREAU DE RÉCLAMATION DE PÉRÉQUATION TRANSPORT", W / 2, 14, { align: "center" });

@@ -42,6 +42,7 @@ type Dossier = Awaited<ReturnType<typeof loadClaimDossier>>;
 export async function exportClaimPdf(claim: Row, x: Dossier, brand: { company?: string }) {
   const { default: autoTable } = await import("jspdf-autotable");
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    doc.documentLanguage = "fr";
   const W = doc.internal.pageSize.getWidth();
   const red: [number, number, number] = [200, 30, 30], green: [number, number, number] = [20, 140, 60];
   const df = Number(claim.differential_amount);

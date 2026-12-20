@@ -42,6 +42,7 @@ export async function exportTogoXlsx(lines: TogoLine[], m: Meta) {
 export async function exportTogoPdf(lines: TogoLine[], m: Meta) {
   const { default: autoTable } = await import("jspdf-autotable");
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    doc.documentLanguage = "fr";
   const W = doc.internal.pageSize.getWidth();
   doc.setFont("helvetica", "bold"); doc.setFontSize(12);
   doc.text("FICHE DE DÉCLARATIONS — PÉRÉQUATION TRANSPORT DES PRODUITS PÉTROLIERS AU TOGO", W / 2, 12, { align: "center" });
