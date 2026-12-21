@@ -1,10 +1,9 @@
-// Sends queued mobile alerts through Expo Push. Woken by the database after each event (shared secret, no user session).
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+// Sends queued mobile alerts through Firebase Cloud Messaging. Woken by the database after each event (shared secret, no user session).
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { buildMessage, isUnregistered, type ExpoMessage, type Lang, type OutboxKind, type OutboxPayload } from "./messages.ts";
+import { buildMessage, classifySend, type FcmMessage, type Lang, type OutboxKind, type OutboxPayload, type SendOutcome } from "./messages.ts";
 
-const EXPO_SEND = "https://exp.host/--/api/v2/push/send";
-const EXPO_RECEIPTS = "https://exp.host/--/api/v2/push/getReceipts";
+const FCM_SEND = "https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send";
 const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 function sameSecret(a: string, b: string): boolean {
@@ -14,31 +13,21 @@ function sameSecret(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function expo(url: string, body: unknown) {
-  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
-  const token = Deno.env.get("EXPO_ACCESS_TOKEN");
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-  const parsed = await res.json().catch(() => null);
-  if (!res.ok || !parsed || parsed.data === undefined) throw new Error(`Expo ${res.status}`);
-  return parsed.data;
-}
-
-async function dropTokens(db: SupabaseClient, tokens: string[]) {
-  if (tokens.length) await db.from("push_devices").delete().in("token", tokens);
-}
-
-/** Receipts of earlier sends: Expo reports uninstalled apps there, after delivery to Apple/Google. */
-async function checkReceipts(db: SupabaseClient): Promise<number> {
-  const before = new Date(Date.now() - 60_000).toISOString();
-  const { data: tickets } = await db.from("push_tickets").select("ticket_id, token").lt("created_at", before).order("created_at").limit(300);
-  if (!tickets?.length) return 0;
-  const receipts = await expo(EXPO_RECEIPTS, { ids: tickets.map((t) => t.ticket_id) }) as Record<string, { status?: string; details?: { error?: string } }>;
-  const done = tickets.filter((t) => receipts[t.ticket_id]);
-  await dropTokens(db, done.filter((t) => isUnregistered(receipts[t.ticket_id])).map((t) => t.token));
-  if (done.length) await db.from("push_tickets").delete().in("ticket_id", done.map((t) => t.ticket_id));
-  await db.from("push_tickets").delete().lt("created_at", new Date(Date.now() - 86_400_000).toISOString());
-  return done.length;
+async function send(message: FcmMessage, headers: Record<string, string>): Promise<{ outcome: SendOutcome; error?: string }> {
+  try {
+    const res = await fetch(FCM_SEND, { method: "POST", headers, body: JSON.stringify({ message }), signal: AbortSignal.timeout(15000) });
+    const text = await res.text();
+    let body: unknown = null;
+    try { body = JSON.parse(text); } catch { /* non-JSON error page */ }
+    const outcome = classifySend(res.status, body);
+    if (outcome === "ok") return { outcome };
+    // Never log the phone token: status and provider error only.
+    const error = `FCM ${res.status}: ${text.replaceAll(message.token, "<token>").slice(0, 300)}`;
+    console.error(error);
+    return { outcome, error };
+  } catch (e) {
+    return { outcome: "retry", error: `FCM unreachable: ${(e as Error).message}` };
+  }
 }
 
 Deno.serve(async (req) => {
@@ -49,44 +38,48 @@ Deno.serve(async (req) => {
   const given = req.headers.get("x-push-secret") ?? "";
   if (!cfg?.secret || !sameSecret(given, cfg.secret)) return json(401, { error: "Non autorisé" });
 
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  const connectionKey = Deno.env.get("FIREBASE_MESSAGING_API_KEY");
+  if (!lovableKey || !connectionKey) return json(500, { error: "Connexion Firebase non configurée" });
+  const headers = { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": connectionKey, "Content-Type": "application/json" };
+
   const { data: events, error } = await db.rpc("push_claim", { _limit: 50 });
   if (error) return json(500, { error: "Lecture des alertes impossible" });
 
-  let sent = 0, skipped = 0, failed = 0;
+  let sent = 0, skipped = 0, failed = 0, retried = 0;
   for (const ev of events ?? []) {
+    const done: string[] = ev.delivered_devices ?? [];
     try {
-      const { data: devices, error: devError } = await db.from("push_devices").select("token, lang").in("user_id", ev.recipients);
+      const { data: all, error: devError } = await db.from("push_devices").select("id, token, lang").in("user_id", ev.recipients);
       if (devError) throw new Error("Lecture des téléphones impossible");
-      if (!devices?.length) {
-        await db.from("push_outbox").update({ status: "skipped", sent_at: new Date().toISOString() }).eq("id", ev.id);
-        skipped++;
-        continue;
-      }
-      const messages: ExpoMessage[] = devices.map((d) =>
-        buildMessage(ev.kind as OutboxKind, ev.payload as OutboxPayload, (d.lang === "en" ? "en" : "fr") as Lang, d.token));
+      // A retried alert never goes twice to a phone that already got it.
+      const devices = (all ?? []).filter((d) => !done.includes(d.id));
       const dead: string[] = [];
-      const tickets: { ticket_id: string; token: string }[] = [];
-      for (let i = 0; i < messages.length; i += 100) {
-        const chunk = messages.slice(i, i + 100);
-        const result = await expo(EXPO_SEND, chunk) as { status?: string; id?: string; details?: { error?: string } }[];
-        result.forEach((t, k) => {
-          if (isUnregistered(t)) dead.push(chunk[k].to);
-          else if (t?.status === "ok" && t.id) tickets.push({ ticket_id: t.id, token: chunk[k].to });
+      let retry = false, lastError: string | null = null, refused = 0;
+      for (let i = 0; i < devices.length; i += 20) {
+        const chunk = devices.slice(i, i + 20);
+        const results = await Promise.all(chunk.map((d) =>
+          send(buildMessage(ev.kind as OutboxKind, ev.payload as OutboxPayload, (d.lang === "en" ? "en" : "fr") as Lang, d.token), headers)));
+        results.forEach((r, k) => {
+          if (r.outcome === "ok") done.push(chunk[k].id);
+          else if (r.outcome === "dead") dead.push(chunk[k].id);
+          else { if (r.outcome === "retry") retry = true; else refused++; lastError = r.error ?? lastError; }
         });
       }
-      await dropTokens(db, dead);
-      if (tickets.length) await db.from("push_tickets").upsert(tickets, { onConflict: "ticket_id" });
-      await db.from("push_outbox").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", ev.id);
-      sent++;
+      if (dead.length) await db.from("push_devices").delete().in("id", dead);
+      const giveUp = retry && ev.attempts >= 5;
+      const status = retry && !giveUp ? "pending" : done.length ? "sent" : (giveUp || refused) ? "failed" : "skipped";
+      await db.from("push_outbox").update({
+        status, delivered_devices: done, last_error: lastError ? String(lastError).slice(0, 300) : null,
+        sent_at: status === "pending" ? null : new Date().toISOString(),
+      }).eq("id", ev.id);
+      if (status === "sent") sent++; else if (status === "skipped") skipped++; else if (status === "pending") retried++; else failed++;
     } catch (e) {
-      // Back to the queue: retried at the next event, at most 5 attempts within 24 h.
+      // Our own failure (database): back to the queue, at most 5 attempts within 24 h.
       const last = ev.attempts >= 5;
-      await db.from("push_outbox").update({ status: last ? "failed" : "pending", last_error: (e as Error).message.slice(0, 200) }).eq("id", ev.id);
-      failed++;
+      await db.from("push_outbox").update({ status: last ? "failed" : "pending", delivered_devices: done, last_error: (e as Error).message.slice(0, 200) }).eq("id", ev.id);
+      if (last) failed++; else retried++;
     }
   }
-
-  let receipts = 0;
-  try { receipts = await checkReceipts(db); } catch (e) { console.error("receipts", (e as Error).message); }
-  return json(200, { sent, skipped, failed, receipts });
+  return json(200, { sent, skipped, failed, retried });
 });

@@ -8040,6 +8040,7 @@ export type Database = {
           attempts: number
           claimed_at: string | null
           created_at: string
+          delivered_devices: string[]
           entity_id: string
           id: string
           kind: string
@@ -8054,6 +8055,7 @@ export type Database = {
           attempts?: number
           claimed_at?: string | null
           created_at?: string
+          delivered_devices?: string[]
           entity_id: string
           id?: string
           kind: string
@@ -8067,6 +8069,7 @@ export type Database = {
           attempts?: number
           claimed_at?: string | null
           created_at?: string
+          delivered_devices?: string[]
           entity_id?: string
           id?: string
           kind?: string
@@ -11031,6 +11034,7 @@ export type Database = {
           attempts: number
           claimed_at: string | null
           created_at: string
+          delivered_devices: string[]
           entity_id: string
           id: string
           kind: string
