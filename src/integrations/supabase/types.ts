@@ -7985,6 +7985,118 @@ export type Database = {
           },
         ]
       }
+      push_devices: {
+        Row: {
+          created_at: string
+          id: string
+          lang: string
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          lang?: string
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lang?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_dispatch_config: {
+        Row: {
+          id: boolean
+          secret: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          secret: string
+          url: string
+        }
+        Update: {
+          id?: boolean
+          secret?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      push_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          entity_id: string
+          id: string
+          kind: string
+          last_error: string | null
+          payload: NonNullable<Json>
+          recipients: string[]
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          entity_id: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          payload: NonNullable<Json>
+          recipients: string[]
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          entity_id?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          payload?: NonNullable<Json>
+          recipients?: string[]
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      push_tickets: {
+        Row: {
+          created_at: string
+          ticket_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ticket_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          ticket_id?: string
+          token?: string
+        }
+        Relationships: []
+      }
       reconciliation_events: {
         Row: {
           action: string
@@ -10913,6 +11025,37 @@ export type Database = {
         Args: { _country: string; _from: string; _tenant: string; _to: string }
         Returns: Json
       }
+      push_claim: {
+        Args: { _limit?: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          entity_id: string
+          id: string
+          kind: string
+          last_error: string | null
+          payload: NonNullable<Json>
+          recipients: string[]
+          sent_at: string | null
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "push_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      push_enqueue: {
+        Args: {
+          _entity: string
+          _kind: string
+          _payload: Json
+          _recipients: string[]
+        }
+        Returns: undefined
+      }
       rbac_assign_role: {
         Args: { _role?: string; _user: string }
         Returns: undefined
@@ -10987,6 +11130,10 @@ export type Database = {
       refresh_pending_tank_readings: {
         Args: { _at: string; _tank: string }
         Returns: number
+      }
+      register_push_device: {
+        Args: { _lang?: string; _platform: string; _token: string }
+        Returns: undefined
       }
       reject_index_entry: {
         Args: { _id: string; _reason: string }
@@ -11070,6 +11217,7 @@ export type Database = {
         }[]
       }
       tenant_write_allowed: { Args: { _tenant_id: string }; Returns: boolean }
+      unregister_push_device: { Args: { _token: string }; Returns: undefined }
       validate_index_entry: {
         Args: { _comment?: string; _id: string }
         Returns: Json

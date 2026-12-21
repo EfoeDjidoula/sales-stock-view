@@ -1170,6 +1170,27 @@
       "when": 1797776257552,
       "tag": "0166_verify_internal_routines_security",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1797874386613,
+      "tag": "0167_mobile_push_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1797874497270,
+      "tag": "0168_mobile_push_table_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1797874506362,
+      "tag": "0169_verify_mobile_push_notifications",
+      "breakpoints": true
     }
   ]
 }
