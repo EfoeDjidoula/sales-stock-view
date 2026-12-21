@@ -1,6 +1,8 @@
 -- Privileged regression checks for mobile push alerts (run as a verification migration). Every change is rolled back by the inner block.
 DO $tests$
-DECLARE u1 uuid; u2 uuid; e uuid; d date; trip uuid; mgr uuid; n int; o record; tok text := 'ExponentPushToken[regression-check]';
+DECLARE u1 uuid; u2 uuid; e uuid; d date; trip uuid; mgr uuid; n int; o record; bad text;
+  tok text := 'fGc1:APA91b-regression_check';
+  long_tok text := 'fcm:' || (SELECT string_agg(md5(i::text), '') FROM generate_series(1, 127) i) || repeat('z', 28);
 BEGIN
  BEGIN
   IF has_function_privilege('authenticated', 'public.push_enqueue(text,uuid,uuid[],jsonb)', 'EXECUTE')
@@ -23,8 +25,17 @@ BEGIN
   PERFORM public.register_push_device(tok, 'ios', 'en');
   IF NOT EXISTS (SELECT 1 FROM public.push_devices WHERE token = tok AND user_id = u1 AND lang = 'en' AND platform = 'ios') THEN
     RAISE EXCEPTION 'Device not registered'; END IF;
-  BEGIN PERFORM public.register_push_device('not-a-token', 'ios', 'fr'); RAISE EXCEPTION 'Invalid token accepted';
-  EXCEPTION WHEN OTHERS THEN IF SQLERRM = 'Invalid token accepted' THEN RAISE; END IF; END;
+  -- Firebase tokens: any non-empty text without whitespace, 4096 characters at most.
+  FOREACH bad IN ARRAY ARRAY['', '   ', 'has space', E'line\nbreak', repeat('a', 4097)] LOOP
+    BEGIN PERFORM public.register_push_device(bad, 'android', 'fr'); RAISE EXCEPTION 'Invalid token accepted';
+    EXCEPTION WHEN OTHERS THEN IF SQLERRM = 'Invalid token accepted' THEN RAISE; END IF; END;
+  END LOOP;
+  PERFORM public.register_push_device(long_tok, 'android', 'fr');
+  PERFORM public.register_push_device('  ' || long_tok || ' ', 'android', 'en');
+  SELECT count(*) INTO n FROM public.push_devices WHERE token = long_tok AND user_id = u1 AND lang = 'en';
+  IF n <> 1 THEN RAISE EXCEPTION 'Long Firebase token not stored once, got %', n; END IF;
+  PERFORM public.unregister_push_device(long_tok);
+  IF EXISTS (SELECT 1 FROM public.push_devices WHERE token = long_tok) THEN RAISE EXCEPTION 'Long token not removed'; END IF;
   BEGIN PERFORM public.register_push_device(tok, 'windows', 'fr'); RAISE EXCEPTION 'Invalid platform accepted';
   EXCEPTION WHEN OTHERS THEN IF SQLERRM = 'Invalid platform accepted' THEN RAISE; END IF; END;
   PERFORM set_config('request.jwt.claim.sub', u2::text, true);
@@ -65,7 +76,7 @@ BEGIN
   IF trip IS NULL THEN RAISE EXCEPTION 'No trip towards an assigned station'; END IF;
   PERFORM set_config('request.jwt.claim.sub', mgr::text, true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', mgr, 'role', 'authenticated')::text, true);
-  PERFORM public.register_push_device('ExponentPushToken[regression-manager]', 'android', 'fr');
+  PERFORM public.register_push_device('fGc2:APA91b-regression_manager', 'android', 'fr');
   UPDATE public.logistics_trips SET status = 'in_transit' WHERE id = trip AND status <> 'in_transit';
   UPDATE public.logistics_trips SET status = 'arrived' WHERE id = trip;
   UPDATE public.logistics_trips SET status = 'in_transit' WHERE id = trip;
@@ -76,9 +87,11 @@ BEGIN
   IF NOT (mgr = ANY (o.recipients)) OR o.payload->>'trip_id' <> trip::text OR NOT (o.payload ? 'truck') OR NOT (o.payload ? 'reference') THEN
     RAISE EXCEPTION 'Wrong truck alert: %', row_to_json(o); END IF;
 
+  IF EXISTS (SELECT 1 FROM public.push_outbox WHERE delivered_devices <> '{}') THEN RAISE EXCEPTION 'New alerts must start with no served phone'; END IF;
+
   -- Sign-out removes the phone.
-  PERFORM public.unregister_push_device('ExponentPushToken[regression-manager]');
-  IF EXISTS (SELECT 1 FROM public.push_devices WHERE token = 'ExponentPushToken[regression-manager]') THEN RAISE EXCEPTION 'Device not removed'; END IF;
+  PERFORM public.unregister_push_device('fGc2:APA91b-regression_manager');
+  IF EXISTS (SELECT 1 FROM public.push_devices WHERE token = 'fGc2:APA91b-regression_manager') THEN RAISE EXCEPTION 'Device not removed'; END IF;
 
   RAISE EXCEPTION 'rollback' USING ERRCODE = 'P0999';
  EXCEPTION WHEN SQLSTATE 'P0999' THEN RAISE NOTICE 'PASS';
