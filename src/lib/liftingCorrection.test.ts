@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { correctionAllowed, correctionError, type CorrectionLine } from "./liftingCorrection";
+import { correctionAllowed, correctionError, patchCorrectionLine, type CorrectionLine } from "./liftingCorrection";
 const lines: CorrectionLine[] = [1, 2].map(n => ({ id: `l${n}`, compartment_id: `c${n}`, product_id: "gasoil", qty_litres: 5000, destination_type: "station", station_id: `s${n}`, client_id: null, stop_order: n }));
 const capacities = new Map([["c1", 6000], ["c2", 5000]]);
 const changed = () => lines.map(l => ({ ...l, station_id: "s3" }));
 describe("correction des BE signés", () => {
+  it("détache le BC quand un site B2B devient une station", () => { const l = { ...lines[0], destination_type: "client" as const, client_id: "site", station_id: null, customer_order_line_id: "bc" }; expect(patchCorrectionLine(l, { destination_type: "station", station_id: "s1", client_id: null }).customer_order_line_id).toBeNull(); });
+  it("demande un autre BC en cas de changement de site ou de produit", () => { const l = { ...lines[0], destination_type: "client" as const, client_id: "site", customer_order_line_id: "bc" }; expect(patchCorrectionLine(l, { client_id: "autre" }).customer_order_line_id).toBeNull(); expect(patchCorrectionLine(l, { product_id: "super" }).customer_order_line_id).toBeNull(); expect(patchCorrectionLine(l, { qty_litres: 4000 }).customer_order_line_id).toBe("bc"); });
+  it("verrouille aussi le BC d’un compartiment réceptionné", () => { const original = [{ ...lines[0], customer_order_line_id: "bc" }]; expect(correctionError(original, [{ ...original[0], customer_order_line_id: "autre" }], new Set(["l1"]), capacities)).toBe("Un compartiment déjà réceptionné ne peut pas être modifié."); });
   it("autorise un BE signé en déchargement, pas un transport terminé", () => { expect(correctionAllowed("signed", "unloading")).toBe(true); expect(correctionAllowed("signed", "delivered")).toBe(false); expect(correctionAllowed("cancelled", "planned")).toBe(false); });
   it("réaffecte les stations sans changer les 10000 L enlevés", () => { expect(correctionError(lines, changed(), new Set(), capacities)).toBeNull(); });
   it("verrouille un compartiment réceptionné", () => { expect(correctionError(lines, changed(), new Set(["l1"]), capacities)).toBe("Un compartiment déjà réceptionné ne peut pas être modifié."); });
