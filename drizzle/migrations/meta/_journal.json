@@ -1282,6 +1282,34 @@
       "when": 1798127690154,
       "tag": "0182_verify_permission_gated_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1798129029716,
+      "tag": "0183_reopen_station_trip_after_discharge_reversal",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1798129073736,
+      "tag": "0184_verify_station_discharge_mobile_reopening",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1798129141678,
+      "tag": "0185_preserve_checkin_with_pending_reversed_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798129149725,
+      "tag": "0186_verify_final_station_reopening_rules",
+      "breakpoints": true
     }
   ]
 }
