@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2 } from "lucide-react";
+import { Building2, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useScope } from "@/hooks/useScope";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -13,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -30,6 +33,12 @@ export const B2BSiteDeliveries = () => {
   const [site, setSite] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [qty, setQty] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const canFix = can("supplies.validate");
+  const [params, setParams] = useSearchParams();
+  const view = params.get("b2b_reception") === "history" ? "history" : "pending";
+  const setView = (v: string) => setParams((prev) => { const next = new URLSearchParams(prev); next.set("b2b_reception", v); return next; });
+  const [target, setTarget] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [reason, setReason] = useState("");
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["b2b-site-deliveries", tenantId, countryId],
@@ -67,7 +76,23 @@ export const B2BSiteDeliveries = () => {
     setSite(null); qc.invalidateQueries();
   };
 
+  /** Annulation tracée d'une livraison sur site (même principe que les dépotages stations) : le site revient dans « À réceptionner ». */
+  const reverse = async () => {
+    if (!reason.trim()) return toast.error(t("Un motif est obligatoire"));
+    setBusy(true);
+    const { error } = await db.rpc("logistics_site_delivery_reverse", { _trip: target.trip.id, _client: target.client_id, _reason: reason.trim() });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success(t("Livraison B2B annulée : le site est de nouveau à réceptionner"));
+    setTarget(null); setReason(""); qc.invalidateQueries();
+  };
+  const rows = (data?.rows ?? []).filter((r) => (view === "pending" ? r.pending > 0 : !r.pending));
+
   return (
+    <div className="space-y-3">
+    <Tabs value={view} onValueChange={setView}>
+      <TabsList aria-label="Suivi des réceptions B2B"><TabsTrigger value="pending">À réceptionner</TabsTrigger><TabsTrigger value="history">Historique & Registre</TabsTrigger></TabsList>
+    </Tabs>
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg"><Building2 className="h-5 w-5 text-primary" /> {t("Livraisons sites & chantiers B2B")}</CardTitle>
@@ -76,17 +101,19 @@ export const B2BSiteDeliveries = () => {
       <CardContent className="p-0">
         {isError ? <p role="alert" className="p-4 text-destructive">{t("Erreur lors du chargement des données")}</p>
         : isLoading ? <div className="space-y-2 p-4">{[0, 1].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
-        : !data?.rows.length ? <p className="py-8 text-center text-muted-foreground">{t("Aucune livraison vers un site B2B")}</p>
+        : !rows.length ? <p className="py-8 text-center text-muted-foreground">{view === "pending" ? t("Aucune livraison B2B à réceptionner") : t("Aucune livraison B2B confirmée")}</p>
         : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader><TableRow>
+                {view === "history" && canFix && <TableHead>{t("Action")}</TableHead>}
                 <TableHead>{t("Date")}</TableHead><TableHead>{t("Transport")}</TableHead><TableHead>{t("Site client")}</TableHead><TableHead>{t("Camion")}</TableHead><TableHead>BL</TableHead>
                 <TableHead className="text-right">{t("Prévu")}</TableHead><TableHead className="text-right">{t("Livré")}</TableHead><TableHead className="text-right">{t("Écart")}</TableHead><TableHead>{t("Statut")}</TableHead><TableHead />
               </TableRow></TableHeader>
               <TableBody>
-                {data.rows.map((r) => (
+                {rows.map((r) => (
                   <TableRow key={r.key}>
+                    {view === "history" && canFix && <TableCell><Button size="sm" variant="outline" className="gap-1 text-destructive" onClick={() => setTarget(r)}><Undo2 className="h-4 w-4" />{t("Annuler")}</Button></TableCell>}
                     <TableCell className="whitespace-nowrap">{d(r.last ?? r.trip.created_at)}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.trip.reference}</TableCell>
                     <TableCell>{nm(data.clients, r.client_id)}</TableCell>
@@ -124,6 +151,22 @@ export const B2BSiteDeliveries = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={!!target} onOpenChange={(o) => { if (!o) { setTarget(null); setReason(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Annuler ce dépotage B2B")}</DialogTitle>
+            <DialogDescription>
+              {target?.trip.reference} · {target ? nm(data?.clients, target.client_id) : ""} · {fmt(target?.delivered)} L. {t("La livraison confirmée sera retirée et sa valorisation non facturée supprimée ; l'annulation reste tracée dans l'historique du transport. Le site réapparaîtra dans « À réceptionner » pour ressaisir les bonnes quantités.")}
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea placeholder={t("Motif de l'annulation (obligatoire)")} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTarget(null)}>{t("Fermer")}</Button>
+            <Button variant="destructive" disabled={busy} onClick={reverse}>{t("Confirmer l'annulation")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
+    </div>
   );
 };

@@ -5442,6 +5442,67 @@ export type Database = {
           },
         ]
       }
+      logistics_delivery_reversals: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          client_id: string
+          consumption: Json | null
+          country_id: string
+          created_at: string
+          delivered_at: string
+          delivery_id: string
+          id: string
+          load_id: string
+          product_id: string | null
+          qty_delivered: number
+          qty_planned: number
+          reason: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          client_id: string
+          consumption?: Json | null
+          country_id: string
+          created_at?: string
+          delivered_at: string
+          delivery_id: string
+          id?: string
+          load_id: string
+          product_id?: string | null
+          qty_delivered: number
+          qty_planned: number
+          reason: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          trip_id: string
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          client_id?: string
+          consumption?: Json | null
+          country_id?: string
+          created_at?: string
+          delivered_at?: string
+          delivery_id?: string
+          id?: string
+          load_id?: string
+          product_id?: string | null
+          qty_delivered?: number
+          qty_planned?: number
+          reason?: string
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+          trip_id?: string
+        }
+        Relationships: []
+      }
       logistics_discharge_reversals: {
         Row: {
           author_id: string | null
@@ -10969,6 +11030,10 @@ export type Database = {
           _trip: string
         }
         Returns: Json
+      }
+      logistics_site_delivery_reverse: {
+        Args: { _client: string; _reason: string; _trip: string }
+        Returns: number
       }
       logistics_trip_action: {
         Args: { _action: string; _data?: Json; _id: string; _reason?: string }

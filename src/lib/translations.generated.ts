@@ -4205,5 +4205,11 @@ const generated: Record<string, string> = {
   "− Ventes (sorties nettes pistolets)": "− Sales (net nozzle throughput)",
   "− Ventes sur index (montants du jour)": "− Meter sales (daily amounts)",
   "🧪 Mode Démo & Bac à sable (Données simulées)": "🧪 Demo Mode & Sandbox (Simulated Data)",
+  "Annuler ce dépotage B2B": "Cancel this B2B unloading",
+  "Livraison B2B annulée : le site est de nouveau à réceptionner": "B2B delivery cancelled: the site is to be received again",
+  "Aucune livraison B2B à réceptionner": "No B2B delivery to receive",
+  "Aucune livraison B2B confirmée": "No confirmed B2B delivery",
+  "Suivi des réceptions B2B": "B2B receipt tracking",
+  "La livraison confirmée sera retirée et sa valorisation non facturée supprimée ; l'annulation reste tracée dans l'historique du transport. Le site réapparaîtra dans « À réceptionner » pour ressaisir les bonnes quantités.": "The confirmed delivery will be removed and its uninvoiced valuation deleted; the cancellation stays recorded in the trip history. The site will reappear under “To receive” so the correct quantities can be entered again.",
 };
 export default generated;
