@@ -39,3 +39,4 @@
 
 - Security: exact-permission restrictive write policies; closure_aa_price_guard pins prices; tenant_license_readable closes modules after contract end; why: no RBAC shortcut.
 - RBAC: no self role/permission changes or granting unheld permissions; names via tenant_member_names; manual closures need another validator; why: no self-authority.
+- Sensitive reads carry a RESTRICTIVE "Granular read" policy listing the view permissions of every screen that consumes the table; owner/author columns (user_id, created_by, entered_by) are pinned by triggers; why: scope alone is not a permission and authorship must not be client-chosen.

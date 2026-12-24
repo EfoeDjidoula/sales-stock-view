@@ -1419,6 +1419,7 @@ export type Database = {
           closure_id: string
           country_id: string
           created_at: string
+          entered_by: string | null
           id: string
           payment_method_id: string
           reference: string | null
@@ -1431,6 +1432,7 @@ export type Database = {
           closure_id: string
           country_id: string
           created_at?: string
+          entered_by?: string | null
           id?: string
           payment_method_id: string
           reference?: string | null
@@ -1442,6 +1444,7 @@ export type Database = {
           closure_id?: string
           country_id?: string
           created_at?: string
+          entered_by?: string | null
           id?: string
           payment_method_id?: string
           reference?: string | null
@@ -1485,6 +1488,7 @@ export type Database = {
           closure_id: string
           country_id: string
           created_at: string
+          entered_by: string | null
           id: string
           index_end: number | null
           index_start: number | null
@@ -1504,6 +1508,7 @@ export type Database = {
           closure_id: string
           country_id: string
           created_at?: string
+          entered_by?: string | null
           id?: string
           index_end?: number | null
           index_start?: number | null
@@ -1522,6 +1527,7 @@ export type Database = {
           closure_id?: string
           country_id?: string
           created_at?: string
+          entered_by?: string | null
           id?: string
           index_end?: number | null
           index_start?: number | null

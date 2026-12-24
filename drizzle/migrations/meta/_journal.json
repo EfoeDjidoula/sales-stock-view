@@ -1268,6 +1268,20 @@
       "when": 1798126620393,
       "tag": "0180_verify_po_only_compartment_correction",
       "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1798127570208,
+      "tag": "0181_permission_gated_reads_and_pinned_authorship",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1798127690154,
+      "tag": "0182_verify_permission_gated_reads",
+      "breakpoints": true
     }
   ]
 }
