@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accountClients, clientDestinationLabel, clientDestinations, clientsBySite, sitesOf } from "./clientSites";
+import { accountClients, attachableClients, clientDestinationLabel, clientDestinations, clientsBySite, sitesOf } from "./clientSites";
 
 const clients = [
   { id: "s2", name: "Bantè", parent_client_id: "a" },
@@ -21,6 +21,10 @@ describe("sites de livraison des clients", () => {
   });
   it("liste chaque compte suivi de ses sites", () => {
     expect(clientsBySite(clients).map((c) => [c.id, c.isSite, c.siteCount])).toEqual([["b", false, 0], ["a", false, 2], ["s1", true, 0], ["s2", true, 0]]);
+  });
+  it("ne propose au rattachement que les clients principaux sans site, hors le compte lui-même", () => {
+    expect(attachableClients(clients, "a").map((c) => c.id)).toEqual(["b"]);
+    expect(attachableClients(clients, "b")).toEqual([]);
   });
   it("garde visible un site dont le compte n'est pas listé", () => {
     expect(clientsBySite([{ id: "x", name: "Orphelin", parent_client_id: "absent" }]).map((c) => c.id)).toEqual(["x"]);

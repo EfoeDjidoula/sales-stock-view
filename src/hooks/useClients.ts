@@ -79,7 +79,7 @@ export const useClients = () => {
     }
   };
 
-  const updateClient = async (id: string, client: ClientInsert) => {
+  const updateClient = async (id: string, client: Partial<ClientInsert>) => {
     try {
       const { error } = await supabase.from("clients").update(client).eq("id", id);
       if (error) throw error;

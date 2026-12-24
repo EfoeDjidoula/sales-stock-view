@@ -6,6 +6,10 @@ const byName = (a: SiteClient, b: SiteClient) => a.name.localeCompare(b.name, "f
 export const accountClients = <T extends SiteClient>(clients: T[]) => clients.filter((c) => !c.parent_client_id);
 export const sitesOf = <T extends SiteClient>(clients: T[], accountId: string) => clients.filter((c) => c.parent_client_id === accountId).sort(byName);
 
+/** Existing clients that may become a site of this account: main accounts other than itself that have no site of their own (one level only). */
+export const attachableClients = <T extends SiteClient>(clients: T[], accountId: string) =>
+  clients.filter((c) => !c.parent_client_id && c.id !== accountId && !clients.some((s) => s.parent_client_id === c.id)).sort(byName);
+
 /** "Compte — Site" for a site, the plain name for a main account. */
 export function clientDestinationLabel(clients: SiteClient[], id: string | null | undefined) {
   const c = clients.find((x) => x.id === id);
