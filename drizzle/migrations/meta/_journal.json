@@ -1219,6 +1219,20 @@
       "when": 1798125111434,
       "tag": "0173_verify_b2b_site_delivery_reverse",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1798125285482,
+      "tag": "0174_site_delivery_reverse_signed_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798125293775,
+      "tag": "0175_verify_site_delivery_reverse_signed_only",
+      "breakpoints": true
     }
   ]
 }
