@@ -150,8 +150,9 @@ const handler = async (req: Request): Promise<Response> => {
     if (selectedRoleError || !selectedRole || (selectedRole.tenant_id !== null && selectedRole.tenant_id !== callerProfile.tenant_id)) {
       return new Response(JSON.stringify({ error: "Profil métier non autorisé" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
     }
-    const { data: mayAdminister } = await supabaseAdmin.rpc("has_permission", { _user_id: caller.id, _permission_code: "users.administer" });
-    if (!mayAdminister) {
+    // Même règle que rbac_self_escalation_guard : seul un super administrateur échappe à la comparaison des permissions.
+    const { data: platformAdmin } = await supabaseAdmin.from("platform_admins").select("user_id").eq("user_id", caller.id).maybeSingle();
+    if (!platformAdmin) {
       const [{ data: own, error: ownError }, { data: target, error: targetError }] = await Promise.all([
         supabaseAdmin.rpc("get_user_permissions", { _user_id: caller.id }),
         supabaseAdmin.from("role_permissions").select("permissions(code)").eq("role_id", selectedRole.id),
