@@ -360,6 +360,8 @@ export const translations: Record<string, string> = {
   "L'expiration doit suivre le début.": "The expiry date must be after the start date.",
   "Date d'activation": "Activation date",
   "Après la période de grâce": "After the grace period",
+  "{x} en retard, −25 pts chacune": "{x} overdue, −25 pts each",
+  "Rotation (l'ancienne clé cesse immédiatement)": "Rotation (the old key stops working immediately)",
   "Lecture seule (tout consultable)": "Read-only (all data visible)",
   "Accès limité (ventes, stock, historique)": "Limited access (sales, stock, history)",
   "Renouvellement automatique": "Automatic renewal",

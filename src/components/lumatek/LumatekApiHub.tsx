@@ -170,7 +170,7 @@ export function LumatekApiHub() {
                   <TableCell className="text-xs">{fmt(k.last_used_at)}</TableCell>
                   <TableCell><Badge variant={k.status === "active" && !expired ? "default" : "destructive"}>{k.status === "revoked" ? "Révoquée" : expired ? "Expirée" : k.expires_at ? `Expire ${fmt(k.expires_at)}` : "Active"}</Badge></TableCell>
                   <TableCell className="whitespace-nowrap">{k.status === "active" && !expired && <>
-                    <Button size="icon" variant="ghost" title="Rotation (ancienne clé valable 24 h)" onClick={async () => { const r = await call("api_key_rotate", { _id: k.id, _grace_hours: 24 }); if (r) setSecret({ v: r.key, t: "Clé après rotation" }); }}><RotateCw className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" title="Rotation (l'ancienne clé cesse immédiatement)" onClick={async () => { if (!window.confirm("Remplacer cette clé ? L'ancienne clé cessera de fonctionner immédiatement.")) return; const r = await call("api_key_rotate", { _id: k.id }); if (r) setSecret({ v: r.key, t: "Clé après rotation" }); }}><RotateCw className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" title="Révoquer" onClick={() => { const reason = prompt("Motif de révocation"); if (reason) call("api_key_revoke", { _id: k.id, _reason: reason }); }}><Ban className="h-4 w-4 text-destructive" /></Button></>}
                   </TableCell>
                 </TableRow>);

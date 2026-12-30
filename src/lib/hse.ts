@@ -25,8 +25,9 @@ export const complianceScore = (i: ComplianceInput): { score: number; factors: S
       value: i.safetyItemsTotal ? clamp(100 * (1 - i.safetyItemsExpired / i.safetyItemsTotal)) : 0,
       detail: i.safetyItemsTotal ? `${i.safetyItemsExpired}/${i.safetyItemsTotal} périmé(s) ou vérification dépassée` : "Aucun équipement enregistré" },
     { key: "deadlines", label: "Respect des échéances d'actions", weight: 10,
-      value: i.openActions ? clamp(100 * (1 - i.overdueActions / i.openActions)) : 100,
-      detail: `${i.overdueActions}/${i.openActions} action(s) en retard` },
+      // Pénalité par action en retard (et non un ratio) : ajouter des actions à échéance future n'améliore pas le score.
+      value: clamp(100 - 25 * i.overdueActions),
+      detail: `${i.overdueActions} en retard, −25 pts chacune` },
     { key: "drill", label: "Exercice incendie récent", weight: 10,
       value: i.daysSinceFireDrill != null && i.daysSinceFireDrill <= FIRE_DRILL_MAX_DAYS ? 100 : 0,
       detail: i.daysSinceFireDrill == null ? "Aucun exercice enregistré" : `Il y a ${i.daysSinceFireDrill} j (max ${FIRE_DRILL_MAX_DAYS} j)` },

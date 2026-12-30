@@ -1373,6 +1373,34 @@
       "when": 1798636463761,
       "tag": "0195_verify_selected_access_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1798639838444,
+      "tag": "0196_delegated_roles_child_reads_server_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1798639962992,
+      "tag": "0197_hse_independent_review_by_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1798640081023,
+      "tag": "0198_server_audit_for_keys_and_hse",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798640162094,
+      "tag": "0199_verify_delegated_roles_child_reads",
+      "breakpoints": true
     }
   ]
 }

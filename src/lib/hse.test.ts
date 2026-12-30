@@ -9,4 +9,10 @@ describe("compliance score", () => {
     expect(complianceScore({ ...base, openCriticalNc: 2 }).score).toBe(88));
   it("drops the fire drill factor after 180 days", () =>
     expect(complianceScore({ ...base, daysSinceFireDrill: 181 }).score).toBe(90));
+  it("penalises each overdue action and is not diluted by new future-due actions", () => {
+    const one = complianceScore({ ...base, openActions: 1, overdueActions: 1 }).score;
+    expect(one).toBe(98);
+    expect(complianceScore({ ...base, openActions: 10, overdueActions: 1 }).score).toBe(one);
+    expect(complianceScore({ ...base, openActions: 10, overdueActions: 4 }).score).toBe(90);
+  });
 });

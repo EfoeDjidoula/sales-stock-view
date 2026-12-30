@@ -10686,6 +10686,7 @@ export type Database = {
         Args: { _action: string; _data?: Json }
         Returns: Json
       }
+      b2b_portal_client_active: { Args: { _client: string }; Returns: boolean }
       b2b_portal_delivery_notes: {
         Args: Record<PropertyKey, never>
         Returns: Json
