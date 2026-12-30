@@ -7,7 +7,7 @@ import { logoutWelcomeUrl } from "@/lib/loginBranding";
 import { toast } from "sonner";
 import {
   ACTIVITY_KEY, BROWSER_SESSION_KEY, HEARTBEAT_KEY, TAB_HEARTBEAT_MS,
-  browserWasClosed, idleState, startBrowserSession, anotherTabAlive, answerTabPings,
+  browserWasClosed, idleState, offlineSessionAllowed, startBrowserSession, anotherTabAlive, answerTabPings,
 } from "@/lib/sessionGuard";
 
 const readNum = (k: string): number | null => {
@@ -23,6 +23,8 @@ const writeNum = (k: string, v: number) => { try { localStorage.setItem(k, Strin
 const storedOfflineUser = (): User | null => {
   if (typeof navigator === "undefined" || navigator.onLine) return null;
   try {
+    // Never trust a saved sign-in after the browser was closed or the session went idle.
+    if (!offlineSessionAllowed(sessionStorage.getItem(BROWSER_SESSION_KEY) === "1", readNum(ACTIVITY_KEY), Date.now())) return null;
     const ref = import.meta.env.VITE_SUPABASE_PROJECT_ID;
     const raw = localStorage.getItem(`sb-${ref}-auth-token`);
     return raw ? (JSON.parse(raw)?.user ?? null) : null;
@@ -101,7 +103,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.warn("Sign out error (clearing local state):", error);
     }
     await clearOfflineCache();
-    try { localStorage.removeItem("lumatek-demo-role"); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem("lumatek-demo-role");
+      // Offline, the auth client keeps the saved sign-in when the server is unreachable: drop it here.
+      localStorage.removeItem(`sb-${import.meta.env.VITE_SUPABASE_PROJECT_ID}-auth-token`);
+      sessionStorage.removeItem(BROWSER_SESSION_KEY);
+    } catch { /* ignore */ }
     // Force clear local state regardless of API response
     setSession(null);
     setUser(null);

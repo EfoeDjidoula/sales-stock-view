@@ -196,6 +196,14 @@ const HseModule = () => {
   const agentOpts = Object.fromEntries((d.hse_agents ?? []).filter((a) => a.status === "active" || a.id === f.agent_id).map((a) => [a.id, a.full_name]));
   const agentSel = (d.hse_agents ?? []).length ? sel("agent_id", "Agent HSE", agentOpts) : <p className="text-xs text-muted-foreground">Aucun agent HSE : ajoutez-en dans l'onglet Agents HSE.</p>;
   const stationOpts = Object.fromEntries((d.stations ?? []).map((s) => [s.id, s.name]));
+  // Postponing or clearing an existing deadline is refused by the server without hse.manage.
+  const origDue: string | null = dlg?.type === "nc" && f.id ? ((d.hse_nonconformities ?? []).find((n) => n.id === f.id)?.due_on ?? null) : null;
+  const dueLocked = !!origDue && !canManageAgents;
+  const dueInput = (
+    <div className="space-y-1"><Label>Échéance</Label>
+      <Input type="date" max={dueLocked ? origDue ?? undefined : undefined} value={f.due_on ?? ""} onChange={(e) => setF("due_on", e.target.value)} />
+      {dueLocked && <p className="text-xs text-muted-foreground">Le report d'une échéance est réservé au responsable HSE.</p>}</div>
+  );
   const fileInput = (
     <div className="space-y-1"><Label>Pièce jointe (≤ 20 Mo)</Label><Input type="file" onChange={(e) => setF("_file", e.target.files?.[0])} /></div>
   );
@@ -370,7 +378,7 @@ const HseModule = () => {
             {dlg?.type === "nc" && <>{sel("station_id", "Station", stationOpts)}{inp("title", "Intitulé")}{!f.id ? sel("severity", "Sévérité", NC_SEV) : <p className="text-sm">Sévérité : {NC_SEV[f.severity]}</p>}
               <div className="space-y-1"><Label>Description</Label><Textarea value={f.description ?? ""} onChange={(e) => setF("description", e.target.value)} /></div>
               <div className="space-y-1"><Label>Action corrective</Label><Textarea value={f.corrective_action ?? ""} onChange={(e) => setF("corrective_action", e.target.value)} /></div>
-              {inp("responsible", "Responsable")}{inp("due_on", "Échéance", "date")}{fileInput}</>}
+              {inp("responsible", "Responsable")}{dueInput}{fileInput}</>}
             {dlg?.type === "checklist" && <>{inp("name", "Nom")}{inp("category", "Catégorie (incendie, pistes, cuves…)")}
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.is_active ?? true} onCheckedChange={(v) => setF("is_active", !!v)} />Active</label></>}
             {dlg?.type === "item" && <>{inp("label", "Point de contrôle")}{inp("weight", "Poids", "number")}{inp("position", "Ordre", "number")}

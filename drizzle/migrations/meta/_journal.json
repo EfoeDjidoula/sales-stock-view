@@ -1359,6 +1359,20 @@
       "when": 1798633282925,
       "tag": "0193_closure_year_lock_per_country",
       "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1798636410085,
+      "tag": "0194_suspended_profiles_scoped_prices_pinned_authors_hse_deadlines",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1798636463761,
+      "tag": "0195_verify_selected_access_rules",
+      "breakpoints": true
     }
   ]
 }

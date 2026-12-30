@@ -38,6 +38,14 @@ export function browserWasClosed(hasTabMarker: boolean, lastHeartbeat: number | 
   return lastHeartbeat === null || now - lastHeartbeat > TAB_ALIVE_MS;
 }
 
+/**
+ * Without network the saved sign-in cannot be checked by the server. Keep showing it only
+ * in a tab whose session was opened by a real login in this browser session and is not idle.
+ */
+export function offlineSessionAllowed(hasTabMarker: boolean, lastActivity: number | null, now: number): boolean {
+  return hasTabMarker && lastActivity !== null && idleState(lastActivity, now) !== "expired";
+}
+
 export const TAB_CHANNEL = "lumatek.tabs";
 
 /** Ask other open tabs of the app whether they are alive (messages are not throttled like timers). */
