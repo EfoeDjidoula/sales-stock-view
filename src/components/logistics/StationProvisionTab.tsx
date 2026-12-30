@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useMemo, useState } from "react";
 import ExcelJS from "exceljs";
@@ -87,6 +88,7 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     hr.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3A3A2A" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; });
     const border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } } as const;
     const tot = [0, 0, 0, 0];
+    const bySite = new Map<string, number>();
     [...items].sort((a, b) => a.date.localeCompare(b.date)).forEach((it) => {
       const trip = (d.trips ?? []).find((t) => t.reference === it.tripRef); const be = (d.liftings ?? []).find((b) => b.trip_id === trip?.id);
       const st = (sts.data ?? []).find((x: Row) => x.id === it.stationId) ?? {};
@@ -103,6 +105,8 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
       if (myDis.length) myDis.forEach((x: Row) => { const k = slot(x.product_id, x.tank_id); if (k >= 0) vols[k] += Number(x.qty_bl); });
       else it.lines.forEach((l) => { const k = slot(l.productId); if (k >= 0) vols[k] += l.litres; });
       vols.forEach((v, i) => (tot[i] += v));
+      const site = st.name ?? name("stations", it.stationId);
+      bySite.set(site, (bySite.get(site) ?? 0) + vols.reduce((s, v) => s + v, 0));
       const depDate = myDis.map((x: Row) => x.discharge_date ?? x.created_at).filter(Boolean).sort()[0];
       sh.addRow([dmy(trip?.loaded_at ?? it.date), dmy(depDate), be?.number ?? "", bl?.number ?? "", [reg(be?.vehicle_id ?? trip?.vehicle_id), reg(be?.tanker_id ?? trip?.tanker_id)].filter(Boolean).join("/"),
         st.name ?? name("stations", it.stationId), st.location ?? "", st.perequation_locality ?? "", ...vols.map((v) => v || null), it.number]);
@@ -111,7 +115,17 @@ export const StationProvisionTab = ({ d, L }: { d: Record<string, Row[]>; L: (fr
     sh.eachRow((r) => r.eachCell({ includeEmpty: true }, (c, col) => { c.border = border; if (col >= 9 && col <= 12) c.numFmt = "# ##0"; }));
     [12, 14, 12, 12, 20, 28, 14, 16, 11, 11, 11, 11, 16].forEach((w, i) => (sh.getColumn(i + 1).width = w));
     sh.views = [{ state: "frozen", ySplit: 1 }];
-    const blob = new Blob([await ws.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const sites = [...bySite].sort((x, y) => y[1] - x[1]).slice(0, 15);
+    const buffer = await styledBuffer(ws, {
+      title: documentLabel("Mise à disposition"), subtitle: `${dmy(from)} → ${dmy(to)}`, auto: false,
+      kpis: [{ label: "Super (L)", value: tot[0] + tot[1] }, { label: `${documentLabel("Gasoil")} (L)`, value: tot[2] + tot[3] },
+        { label: "Total (L)", value: tot.reduce((s, v) => s + v, 0) }, { label: documentLabel("SITES LIVRES"), value: bySite.size }],
+      charts: [
+        { type: "hbar", title: documentLabel("Volume livré par site (L)"), labels: sites.map(([k]) => k), values: sites.map(([, v]) => v) },
+        { type: "donut", title: documentLabel("Volume livré par produit (L)"), labels: ["Super", documentLabel("Gasoil")], values: [tot[0] + tot[1], tot[2] + tot[3]] },
+      ],
+    });
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mise-a-disposition_${from}_${to}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
 

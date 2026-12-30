@@ -87,9 +87,9 @@ describe("document language rules", () => {
       await exportGlobalXlsx(days, "Super", "2026-12-20", "2026-12-20", "ACCOUNT 42");
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await blobs.at(-1)!.arrayBuffer());
-      const ws = wb.worksheets[0];
+      expect(wb.worksheets[0].name).toBe(lang === "en" ? "Visual summary" : "Synthèse visuelle");
       const values: unknown[] = [];
-      ws.eachRow(row => row.eachCell(cell => values.push(cell.value)));
+      wb.worksheets.slice(1).forEach(ws => ws.eachRow(row => row.eachCell(cell => values.push(cell.value))));
       expect(values).toContain(lang === "en" ? "Movement" : "Mouvement");
       expect(values).toContain("Station Française");
       expect(values).toContain(5500);

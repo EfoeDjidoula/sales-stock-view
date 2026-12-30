@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { useEffect, useMemo, useState } from "react";
 import ExcelJS from "exceljs";
 import { supabase } from "@/integrations/supabase/client";
@@ -198,7 +199,7 @@ export const PerequationBordereau = ({ entries, zones, stations, canEdit, onChan
         if (index > 3 && column >= 12) cell.numFmt = "#,##0";
       });
     }
-    const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const blob = new Blob([await styledBuffer(wb, { dashboard: false, language: "fr" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `bordereau-perequation_${from}_${to}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
 

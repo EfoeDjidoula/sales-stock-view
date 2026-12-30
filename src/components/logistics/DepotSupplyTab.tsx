@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -130,7 +131,28 @@ export const DepotSupplyTab = ({ canWrite, canValidate }: { canWrite: boolean; c
     ws.columns = [[documentLabel("N° BC"),"bc",16],["Date","date",12],["Pro-forma","pf",14],[documentLabel("Fournisseur"),"fournisseur",20],[documentLabel("Dépôt"),"depot",18],[documentLabel("Bénéficiaire"),"beneficiaire",22],[documentLabel("Produit"),"produit",14],[documentLabel("Quantité (L)"),"qte",14],[documentLabel("Enlevé (L)"),"enleve",14],[documentLabel("PU HT"),"pu",12],[documentLabel("Montant produit HT"),"base",18],["TSUPP","tsupp",14],[documentLabel("Total HT [B]"),"ht",16],["RCS","rcs",12],["STS","sts",12],[documentLabel("TVA"),"tva",14],[documentLabel("Montant TTC"),"ttc",16],[documentLabel("Reste (L)"),"reste",12],[documentLabel("Statut"),"statut",18]].map(([header,key,width]) => ({ header: header as string, key: key as string, width: width as number }));
     ws.getRow(1).font = { bold: true };
     rowsForExport().forEach((r) => ws.addRow(r));
-    const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const all = rowsForExport();
+    const group = (key: "fournisseur" | "produit" | "depot", value: "ttc" | "qte" | "reste") => {
+      const m = new Map<string, number>();
+      all.forEach((r) => m.set(r[key] || "—", (m.get(r[key] || "—") ?? 0) + Number(r[value] || 0)));
+      const top = [...m].sort((x, y) => y[1] - x[1]).slice(0, 12);
+      return { labels: top.map(([k]) => k), values: top.map(([, v]) => v) };
+    };
+    const total = (value: "ttc" | "qte" | "enleve" | "reste") => all.reduce((s, r) => s + Number(r[value] || 0), 0);
+    const buffer = await styledBuffer(wb, {
+      title: documentLabel("Bons de commande"), auto: false,
+      kpis: [{ label: documentLabel("Quantité (L)"), value: total("qte") }, { label: documentLabel("Enlevé (L)"), value: total("enleve") },
+        { label: documentLabel("Reste (L)"), value: total("reste") }, { label: documentLabel("Montant TTC"), value: total("ttc") }],
+      charts: [
+        { type: "hbar", title: documentLabel("Montant TTC par fournisseur"), ...group("fournisseur", "ttc") },
+        { type: "donut", title: documentLabel("Quantité commandée par produit (L)"), ...group("produit", "qte") },
+        { type: "hbar", title: documentLabel("Reste à enlever par dépôt (L)"), ...group("depot", "reste") },
+        { type: "bar", title: documentLabel("Commandé et enlevé par produit (L)"), labels: group("produit", "qte").labels,
+          series: [{ name: documentLabel("Quantité (L)"), values: group("produit", "qte").values },
+            { name: documentLabel("Enlevé (L)"), values: group("produit", "qte").labels.map((p) => all.filter((r) => (r.produit || "—") === p).reduce((s, r) => s + r.enleve, 0)) }] },
+      ],
+    });
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `bons-de-commande-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
   const exportPdfList = async () => {

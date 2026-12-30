@@ -1,4 +1,5 @@
 /** Dossier de clôture annuelle (Excel) : checklist, stocks de fin d'année, index et jauges de reprise, instances reportées. */
+import { styledBuffer } from "@/lib/excelStyle";
 import ExcelJS from "exceljs";
 import { documentLabel, documentLocale } from "@/lib/documentLanguage";
 import { CLOSING_ITEMS, CLOSING_SECTIONS, isBlockingItem, itemCount, type ClosingChecklist, type ClosingSummary } from "@/lib/fiscalClosing";
@@ -59,7 +60,23 @@ export async function exportClosingDossier(d: ClosingDossier, ctx: { company: st
     d.data.customer_orders.map((r) => [r.reference, day(r.order_date), r.status, L(r.is_global ? "Global" : "Site")]));
 
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+  const bySection = CLOSING_SECTIONS.map((s) => CLOSING_ITEMS.filter((i) => i.section === s.id).reduce((t, i) => t + (Number(itemCount(summary, i.n)) || 0), 0));
+  const stockByProduct = new Map<string, number>();
+  d.data.stocks.forEach((r) => stockByProduct.set(prod(r), (stockByProduct.get(prod(r)) ?? 0) + (num(r.theoretical_end) ?? 0)));
+  const buffer = await styledBuffer(wb, {
+    title: `${L("Clôture de l'exercice")} ${year}`, subtitle: `${ctx.company} — ${ctx.country}`, auto: false,
+    kpis: [
+      { label: L("Points bloquants à solder"), value: CLOSING_ITEMS.filter((i) => isBlockingItem(i) && Number(itemCount(summary, i.n)) > 0).length },
+      { label: L("Anomalies relevées"), value: bySection.reduce((t, v) => t + v, 0) },
+      { label: L("Points confirmés"), value: `${CLOSING_ITEMS.filter((i) => checklist.checked?.[String(i.n)]).length} / ${CLOSING_ITEMS.length}` },
+      { label: L("Stations sans saisie dans l'année"), value: stations.length },
+    ],
+    charts: [
+      { type: "bar", title: L("Anomalies par section"), labels: CLOSING_SECTIONS.map((s) => s.id), series: [{ name: L("Anomalies"), values: bySection }] },
+      { type: "donut", title: L("Stocks de fin d'année par produit (L)"), labels: [...stockByProduct.keys()], values: [...stockByProduct.values()] },
+    ],
+  });
+  a.href = URL.createObjectURL(new Blob([buffer]));
   a.download = `Cloture_${year}_${ctx.company.replace(/[^\p{L}\p{N}]+/gu, "_")}_${ctx.country.replace(/[^\p{L}\p{N}]+/gu, "_")}.xlsx`;
   a.click();
 }

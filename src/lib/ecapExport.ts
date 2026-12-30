@@ -1,3 +1,4 @@
+import { styledBuffer, type StyleOptions } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 /** Exports des récaps ECAP et des fiches d'inventaire (Excel calqué sur les modèles + PDF sur papier à en-tête). */
 import ExcelJS from "exceljs";
@@ -95,9 +96,9 @@ function signRow(ws: ExcelJS.Worksheet, labels: string[]) {
   const r = ws.addRow(labels.flatMap((l) => [l, ""]));
   r.font = { bold: true };
 }
-async function download(wb: ExcelJS.Workbook, name: string) {
+async function download(wb: ExcelJS.Workbook, name: string, style: StyleOptions = {}) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+  a.href = URL.createObjectURL(new Blob([await styledBuffer(wb, style)]));
   a.download = name;
   a.click();
 }
@@ -134,7 +135,22 @@ export async function exportEcapXlsx(sheets: EcapSheet[], company: string) {
   sheets.forEach((s) => ecapWorksheet(wb, s, company));
   const s = sheets[0];
   const who = sheets.length > 1 ? "toutes_stations" : safe(s.stationName);
-  await download(wb, `ECAP_${s.kind}_${who}_${s.from}_au_${s.to}.xlsx`);
+  const sum = (k: keyof SalesLine) => sheets.reduce((t, x) => t + (Number(x.total[k]) || 0), 0);
+  await download(wb, `ECAP_${s.kind}_${who}_${s.from}_au_${s.to}.xlsx`, {
+    title: documentLabel(ECAP_TITLES[s.kind]), subtitle: documentTemplate`PÉRIODE DU ${dateFr(s.from)} AU ${dateFr(s.to)}`, auto: false,
+    kpis: [{ label: documentLabel("Vente"), value: sum("vente") }, { label: documentLabel("À verser"), value: sum("aVerser") },
+      { label: documentLabel("Vers. banque"), value: sum("versementBanque") }, { label: documentLabel("Écart"), value: sum("ecart") }],
+    charts: [
+      sheets.length > 1
+        ? { type: "hbar", title: documentLabel("Ventes par station"), labels: sheets.map((x) => x.stationName), values: sheets.map((x) => x.total.vente) }
+        : { type: "bar", title: documentLabel("Ventes et versements par période"), labels: s.rows.map((l) => l.label),
+            series: [{ name: documentLabel("Vente"), values: s.rows.map((l) => l.vente) }, { name: documentLabel("Vers. banque"), values: s.rows.map((l) => l.versementBanque) }] },
+      { type: "donut", title: documentLabel("Répartition des encaissements"),
+        labels: documentLabels(["Vers. banque", "Bons société", "Bons clients", "Tickets valeur", "Cartes", "MoMo Pay"]),
+        values: [sum("versementBanque"), sum("bonsSociete"), sum("bonsClients"), sum("tickets"), sum("cartes"), sum("momo")] },
+      ...(sheets.length > 1 ? [] : [{ type: "line" as const, title: documentLabel("Écart de versement par période"), labels: s.rows.map((l) => l.label), series: [{ name: documentLabel("Écart"), values: s.rows.map((l) => l.ecart) }] }]),
+    ],
+  });
 }
 
 export async function exportInventoryXlsx(s: InventorySheet, company: string) {
@@ -152,7 +168,17 @@ export async function exportInventoryXlsx(s: InventorySheet, company: string) {
   ws.addRow([]);
   ws.addRow([documentLabel("OBSERVATION"), s.observation]).font = { bold: true };
   ws.columns.forEach((c, i) => { c.width = i === 0 ? 30 : 15; });
-  await download(wb, `Fiche_inventaire_${safe(s.stationName)}_${s.from}_au_${s.to}.xlsx`);
+  await download(wb, `Fiche_inventaire_${safe(s.stationName)}_${s.from}_au_${s.to}.xlsx`, {
+    title: documentLabel("FICHE DES DONNÉES D'INVENTAIRE PÉRIODIQUE DES STATIONS"), subtitle: s.stationName, auto: false,
+    kpis: [{ label: documentLabel("Montant"), value: s.cash.montant }, { label: documentLabel("Liquidité vendue"), value: s.cash.liquidite },
+      { label: documentLabel("Espèces comptées"), value: s.cash.especes }, { label: documentLabel("Écart"), value: s.cash.ecart }],
+    charts: [
+      { type: "bar", title: documentLabel("Stock théorique et jauge par cuve (L)"), labels: s.tanks.map((t) => t.name),
+        series: [{ name: documentLabel("Théorique"), values: s.tanks.map((t) => t.theorique) }, { name: documentLabel("Jauge du jour"), values: s.tanks.map((t) => t.jauge) }] },
+      { type: "hbar", title: documentLabel("Écart sur stock par cuve (L)"), labels: s.tanks.map((t) => t.name), values: s.tanks.map((t) => t.ecart) },
+      { type: "hbar", title: documentLabel("Sorties réelles par pompe (L)"), labels: s.pumps.lines.map((l) => l.name), values: s.pumps.lines.map((l) => l.net) },
+    ],
+  });
 }
 
 /* ---------------- PDF ---------------- */
@@ -238,7 +264,20 @@ export async function exportNetworkXlsx(rows: NetworkRow[], total: NetworkRow, f
   title(ws, [company, ...networkTitle(from, to, inc)], NETWORK_HEADERS.length);
   grid(ws, documentLabels(NETWORK_HEADERS), [...rows.map((x) => ({ cells: networkCells(x) })), { cells: networkCells({ ...total, station: documentLabel(total.station) }), bold: true }]);
   ws.columns.forEach((c, i) => { c.width = i === 0 ? 24 : i === 11 ? 20 : 15; });
-  await download(wb, `Bilan_ventes_reseau_${from}_au_${to}.xlsx`);
+  const top = [...rows].sort((a, b) => b.vente - a.vente).slice(0, 15);
+  await download(wb, `Bilan_ventes_reseau_${from}_au_${to}.xlsx`, {
+    title: networkTitle(from, to, inc)[0], auto: false,
+    kpis: [{ label: documentLabel("Vente totale"), value: total.vente }, { label: documentLabel("Vente réelle"), value: total.venteReelle },
+      { label: documentLabel("Montant versé"), value: total.verse }, { label: documentLabel("Écart"), value: total.ecart }],
+    charts: [
+      { type: "hbar", title: documentLabel("Ventes par station"), labels: top.map((x) => x.station), values: top.map((x) => x.vente) },
+      { type: "donut", title: documentLabel("Répartition des encaissements"),
+        labels: documentLabels(["Liquidité", "Bons société", "Bons clients & partenaires", "Tickets valeur", "Cartes prépayées", "MoMo Pay"]),
+        values: [total.liquidite, total.bonsSociete, total.bonsClients, total.tickets, total.cartes, total.momo] },
+      { type: "hbar", title: documentLabel("Écart de versement par station"), labels: [...rows].sort((a, b) => Math.abs(b.ecart) - Math.abs(a.ecart)).slice(0, 15).map((x) => x.station),
+        values: [...rows].sort((a, b) => Math.abs(b.ecart) - Math.abs(a.ecart)).slice(0, 15).map((x) => x.ecart) },
+    ],
+  });
 }
 
 export function exportNetworkPdf(rows: NetworkRow[], total: NetworkRow, from: string, to: string, inc: boolean) {
@@ -273,7 +312,21 @@ export async function exportGlobalXlsx(days: GsDay[], product: string, from: str
   title(ws, [company, ...globalTitle(product, from, to)], documentLabels(GLOBAL_HEADERS).length);
   grid(ws, documentLabels(GLOBAL_HEADERS), globalSheetRows(days));
   ws.columns.forEach((c, i) => { c.width = [12, 24, 18, 36, 14, 14, 14][i]; });
-  await download(wb, `Fiche_globale_${safe(product)}_${from}_au_${to}.xlsx`);
+  const byStation = new Map<string, number>();
+  days.forEach((d) => Object.entries(d.byStation).forEach(([k, v]) => byStation.set(k, (byStation.get(k) ?? 0) + v)));
+  const dest = [...byStation].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  await download(wb, `Fiche_globale_${safe(product)}_${from}_au_${to}.xlsx`, {
+    title: globalTitle(product, from, to)[0], subtitle: globalTitle(product, from, to)[1], auto: false,
+    kpis: days.length ? [{ label: documentLabel("Stock début de journée"), value: days[0].opening, unit: "L" },
+      { label: documentLabel("Entrées (L)"), value: days.reduce((t, d) => t + d.inQty, 0) }, { label: documentLabel("Sorties (L)"), value: days.reduce((t, d) => t + d.outQty, 0) },
+      { label: documentLabel("Stock fin de journée"), value: days[days.length - 1].closing, unit: "L" }] : [],
+    charts: [
+      { type: "line", title: documentLabel("Évolution du stock (L)"), labels: days.map((d) => dateFr(d.date).slice(0, 5)), series: [{ name: documentLabel("Stock (L)"), values: days.map((d) => d.closing) }] },
+      { type: "bar", title: documentLabel("Entrées et sorties par jour (L)"), labels: days.map((d) => dateFr(d.date).slice(0, 5)),
+        series: [{ name: documentLabel("Entrées (L)"), values: days.map((d) => d.inQty) }, { name: documentLabel("Sorties (L)"), values: days.map((d) => d.outQty) }] },
+      { type: "hbar", title: documentLabel("Répartition par destination (L)"), labels: dest.map(([k]) => k), values: dest.map(([, v]) => v) },
+    ],
+  });
 }
 export function exportGlobalPdf(days: GsDay[], product: string, from: string, to: string) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });

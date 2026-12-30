@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import ExcelJS from "exceljs";
 import { jsPDF } from "@/lib/pdf";
 import { gpsText, togoTotals, togoZoneSummary, type TogoLine } from "@/lib/perequationTogo";
@@ -32,7 +33,7 @@ export async function exportTogoXlsx(lines: TogoLine[], m: Meta) {
   togoZoneSummary(lines).forEach((z) => s.addRow([z.zone, z.rate, z.litres, z.supported, z.collected, z.net]));
   s.addRow(["TOTAL", "", t.litres, t.supported, t.collected, t.net]).font = { bold: true };
   s.columns.forEach((c) => { c.width = 18; });
-  const buf = await wb.xlsx.writeBuffer();
+  const buf = await styledBuffer(wb, { dashboard: false, language: "fr" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   a.download = `declaration-perequation-togo_${m.from}_${m.to}.xlsx`;

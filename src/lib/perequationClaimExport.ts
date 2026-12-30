@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import ExcelJS from "exceljs";
 import { supabase } from "@/integrations/supabase/client";
 import { jsPDF } from "@/lib/pdf";
@@ -112,6 +113,6 @@ export async function exportClaimXlsx(claim: Row, x: Dossier) {
     r.getCell(12).font = { bold: true, color: { argb: l.differential > 0 ? "FFC81E1E" : l.differential < 0 ? "FF148C3C" : "FF000000" } };
   });
   s2.columns.forEach((c) => { c.width = 16; });
-  const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const blob = new Blob([await styledBuffer(wb, { dashboard: false, language: "fr" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `reclamation-perequation_${claim.number}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
 }

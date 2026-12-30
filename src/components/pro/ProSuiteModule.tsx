@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { csvRow } from "@/lib/csv";
@@ -37,7 +38,7 @@ async function exportXlsx(name: string, headers: string[], rows: (string | numbe
   ws.addRow(documentLabels(headers, language)).font = { bold: true };
   rows.forEach((r) => ws.addRow(r));
   ws.columns.forEach((c) => (c.width = 18));
-  const buf = await wb.xlsx.writeBuffer();
+  const buf = await styledBuffer(wb, { title: documentLabel(name, language).replace(/_/g, " "), language, dashboard: language !== "fr" || name !== "Etat_perequation" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([buf]));
   a.download = `${name}.xlsx`;

@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale } from "@/lib/documentLanguage";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,7 +114,7 @@ export const LogisticsDashboardTab = ({ d, L }: Props) => {
       ws.addRow(sec.head).font = { bold: true }; sec.rows.forEach((r) => ws.addRow(r));
       ws.columns.forEach((c) => { c.width = 20; });
     }
-    const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const blob = new Blob([await styledBuffer(wb, { title: L("Tableau de bord logistique", "Logistics dashboard"), subtitle: `${L("Période", "Period")} : ${period} · ${L("Produit", "Product")} : ${pn}` })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `tableau-de-bord-logistique_${from}_${to}.xlsx`; a.click(); URL.revokeObjectURL(a.href);
   };
   const Kpi = ({ t, v, s }: { t: string; v: string; s?: string }) => <Card className="glass-card"><CardContent className="p-4"><p className="text-xs text-muted-foreground">{t}</p><p className="text-2xl font-bold">{v}</p>{s && <p className="text-xs text-muted-foreground">{s}</p>}</CardContent></Card>;

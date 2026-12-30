@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentTemplate } from "@/lib/documentLanguage";
 import { fetchDischargeReceptions } from "@/lib/depotageReceptions";
 import { useEffect, useMemo, useState } from "react";
@@ -178,7 +179,20 @@ export default function ManagerAccount() {
     result.days.forEach((d) => ws.addRow([dateFr(d.date), d.status === "valide" ? documentLabel("Validé N+1") : documentLabel("En attente"), d.ventes.super, d.ventes.gasoil, d.depotages.super, d.depotages.gasoil, d.jauge.super, d.jauge.gasoil, d.ecart.super, d.ecart.gasoil]));
     ws.columns.forEach((c, i) => { c.width = i === 0 ? 38 : 16; c.numFmt = "#,##0.00"; });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+    const dayLabels = result.days.map((d) => dateFr(d.date).slice(0, 5));
+    const buffer = await styledBuffer(wb, {
+      title: documentTemplate`COMPTE DES GÉRANTS — ${station?.name ?? ""}`, subtitle: documentTemplate`Du ${dateFr(from)} au ${dateFr(to)}`, auto: false,
+      kpis: [{ label: documentLabel("Vente globale"), value: f.venteGlobale }, { label: documentLabel("Montant à verser"), value: f.montantAVerser },
+        { label: documentLabel("Versement banque"), value: f.versementBanque }, { label: documentLabel("Écart de versement"), value: f.ecartVersement }],
+      charts: [
+        { type: "line", title: documentLabel("Ventes journalières (L)"), labels: dayLabels, series: [{ name: "Super", values: result.days.map((d) => d.ventes.super) }, { name: documentLabel("Gasoil"), values: result.days.map((d) => d.ventes.gasoil) }] },
+        { type: "bar", title: documentLabel("Écart de stock journalier (L)"), labels: dayLabels, series: [{ name: "Super", values: result.days.map((d) => d.ecart.super) }, { name: documentLabel("Gasoil"), values: result.days.map((d) => d.ecart.gasoil) }] },
+        { type: "donut", title: documentLabel("Répartition des encaissements"), labels: [documentLabel("Versement banque"), documentLabel("Autoconsommation"), documentLabel("Bons clients"), documentLabel("Tickets valeur"), documentLabel("Cartes"), "Mobile Money"],
+          values: [f.versementBanque, f.autoconso, f.bonsClients, f.tickets, f.cartes, f.momo] },
+        { type: "bar", title: documentLabel("Dépotages journaliers (L)"), labels: dayLabels, series: [{ name: "Super", values: result.days.map((d) => d.depotages.super) }, { name: documentLabel("Gasoil"), values: result.days.map((d) => d.depotages.gasoil) }] },
+      ],
+    });
+    a.href = URL.createObjectURL(new Blob([buffer]));
     a.download = `Compte_des_gerants_${(station?.name ?? "station").replace(/\s+/g, "_")}_${from}_au_${to}.xlsx`;
     a.click();
   };

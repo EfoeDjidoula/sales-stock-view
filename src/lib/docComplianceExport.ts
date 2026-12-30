@@ -54,7 +54,19 @@ export async function exportDocumentCompliance(rows: DocumentReportRow[], group:
       sheet.views = [{ state: "frozen", ySplit: 5 }];
       sheet.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:5" };
     }
-    const bytes = await workbook.xlsx.writeBuffer();
+    const { styledBuffer } = await import("./excelStyle");
+    const count = (s: DocState) => rows.filter((r) => r.state === s).length;
+    const order: DocState[] = ["expired", "urgent", "due_soon", "valid", "missing"];
+    const bytes = await styledBuffer(workbook, {
+      title: title(group, language), subtitle: `${language === "en" ? "As of" : "Situation au"} ${today}`, language, auto: false,
+      kpis: order.map((s) => ({ label: labels(language)[s], value: count(s) })),
+      charts: [
+        { type: "donut", title: language === "en" ? "Documents by status" : "Documents par état", labels: order.map((s) => labels(language)[s]), values: order.map(count) },
+        { type: "bar", title: language === "en" ? "Trucks and drivers by status" : "Camions et chauffeurs par état", labels: order.map((s) => labels(language)[s]),
+          series: (["vehicles", "drivers"] as const).map((e) => ({ name: e === "vehicles" ? (language === "en" ? "Trucks" : "Camions") : (language === "en" ? "Drivers" : "Chauffeurs"),
+            values: order.map((s) => rows.filter((r) => r.entity === e && r.state === s).length) })) },
+      ],
+    });
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a"); link.href = url; link.download = `${filename}.xlsx`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

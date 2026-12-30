@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentLabels } from "@/lib/documentLanguage";
 import { getActiveBrand } from "@/lib/branding";
 import { useState } from "react";
@@ -94,6 +95,8 @@ export const useExcelExport = () => {
       );
 
       const workbook = new ExcelJS.Workbook();
+      const byStation: { name: string; superL: number; gasoilL: number; amount: number }[] = [];
+      const byDay = new Map<string, number>();
 
       const blankRow = () => Array(31).fill("");
       const dash = (v: number) => (v > 0 ? v : "-");
@@ -113,8 +116,10 @@ export const useExcelExport = () => {
         const worksheet = workbook.addWorksheet(sheetName);
 
         // Add header rows
-        worksheet.addRow(documentLabels(HEADERS_ROW_1));
-        worksheet.addRow(documentLabels(HEADERS_ROW_2));
+        worksheet.addRow(documentLabels(HEADERS_ROW_1)).font = { bold: true };
+        worksheet.addRow(documentLabels(HEADERS_ROW_2)).font = { bold: true };
+        const stat = { name: station.name, superL: 0, gasoilL: 0, amount: 0 };
+        byStation.push(stat);
 
         for (const entry of stationEntries) {
           const [y, m, d] = entry.entry_date.split("-");
@@ -141,6 +146,8 @@ export const useExcelExport = () => {
           const superAmount = totalSuper * puSuper;
           const gasoilAmount = totalGasoil * puGasoil;
           const totalAmount = superAmount + gasoilAmount;
+          stat.superL += totalSuper; stat.gasoilL += totalGasoil; stat.amount += totalAmount;
+          byDay.set(entry.entry_date, (byDay.get(entry.entry_date) ?? 0) + totalAmount);
 
           const productRows: (string | number)[][] = [];
 
@@ -245,7 +252,21 @@ export const useExcelExport = () => {
       const fileName = `SUIVI_DES_INDEX_${getActiveBrand().companyName.replace(/[^A-Za-z0-9]+/g, "_").toUpperCase()}_${targetYear}_${targetMonth}.xlsx`;
 
       // Generate buffer and trigger download
-      const buffer = await workbook.xlsx.writeBuffer();
+      const top = [...byStation].sort((a, b) => b.amount - a.amount).slice(0, 15);
+      const dayKeys = [...byDay.keys()].sort();
+      const sumOf = (k: "superL" | "gasoilL" | "amount") => byStation.reduce((s, x) => s + x[k], 0);
+      // Structure du fichier de suivi conservée (31 colonnes, relue à l'import) : aucun titre inséré.
+      const buffer = await styledBuffer(workbook, {
+        title: documentLabel("Suivi des index"), subtitle: `${String(targetMonth).padStart(2, "0")}/${targetYear}`, keepLayout: true, auto: false,
+        kpis: [{ label: "Super (L)", value: sumOf("superL") }, { label: `${documentLabel("Gasoil")} (L)`, value: sumOf("gasoilL") },
+          { label: documentLabel("Montant"), value: sumOf("amount") }, { label: documentLabel("Stations"), value: byStation.filter((x) => x.amount > 0).length }],
+        charts: [
+          { type: "line", title: documentLabel("Ventes journalières du réseau"), labels: dayKeys.map((d) => d.slice(8)), series: [{ name: documentLabel("Montant"), values: dayKeys.map((d) => byDay.get(d) ?? 0) }] },
+          { type: "donut", title: documentLabel("Volume vendu par produit (L)"), labels: ["Super", documentLabel("Gasoil")], values: [sumOf("superL"), sumOf("gasoilL")] },
+          { type: "hbar", title: documentLabel("Ventes par station"), labels: top.map((x) => x.name), values: top.map((x) => x.amount) },
+          { type: "bar", title: documentLabel("Volume vendu par station (L)"), labels: top.map((x) => x.name), series: [{ name: "Super", values: top.map((x) => x.superL) }, { name: documentLabel("Gasoil"), values: top.map((x) => x.gasoilL) }] },
+        ],
+      });
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

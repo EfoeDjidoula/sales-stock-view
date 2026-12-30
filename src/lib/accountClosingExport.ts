@@ -1,3 +1,4 @@
+import { styledBuffer, type StyleOptions } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 /** Exports de l'arrêté des comptes (Excel fidèle au modèle papier + PDF sur papier à en-tête). */
 import ExcelJS from "exceljs";
@@ -63,9 +64,9 @@ export const TANK_HEADERS = ["Stock initial", "Approv. (BL)", "Sorties index", "
 const tankCells = (t: Pick<TankLine, "stockInitial" | "approv" | "sortie" | "theorique" | "jauge" | "ecart" | "ecartValorise">) =>
   [t.stockInitial, t.approv, t.sortie, t.theorique, t.jauge, t.ecart, t.ecartValorise];
 
-async function download(wb: ExcelJS.Workbook, name: string) {
+async function download(wb: ExcelJS.Workbook, name: string, style: StyleOptions = {}) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+  a.href = URL.createObjectURL(new Blob([await styledBuffer(wb, style)]));
   a.download = name;
   a.click();
 }
@@ -121,7 +122,19 @@ const addOne = (d: string) => { if (!d) return d; const x = new Date(d + "T00:00
 export async function exportStationXlsx(s: StationClosing) {
   const wb = new ExcelJS.Workbook();
   stationSheet(wb, s);
-  await download(wb, `Arrete_comptes_${safe(s.stationName)}_${s.prevControl}_au_${s.control}.xlsx`);
+  await download(wb, `Arrete_comptes_${safe(s.stationName)}_${s.prevControl}_au_${s.control}.xlsx`, {
+    title: headerLines(s)[0], subtitle: s.stationName, auto: false,
+    kpis: [{ label: documentLabel("Approvisionnement valorisé"), value: s.valuation.approvisionnement }, { label: documentLabel("Ventes"), value: s.valuation.ventes },
+      { label: documentLabel("Stock contrôle valorisé"), value: s.valuation.stockControle }, { label: documentLabel("Écart"), value: s.valuation.ecart }],
+    charts: [
+      { type: "bar", title: documentLabel("Ventes et versements par période"), labels: s.sales.rows.map((p) => p.label),
+        series: [{ name: documentLabel("Montant"), values: s.sales.rows.map((p) => p.montant) }, { name: documentLabel("Versement banque"), values: s.sales.rows.map((p) => p.versementBanque) }] },
+      { type: "bar", title: documentLabel("Stock théorique et jauge par cuve (L)"), labels: s.tanks.map((t) => t.name),
+        series: [{ name: documentLabel("SF théorique"), values: s.tanks.map((t) => t.theorique) }, { name: documentLabel("Jauge contrôle"), values: s.tanks.map((t) => t.jauge) }] },
+      { type: "hbar", title: documentLabel("Écart valorisé par cuve"), labels: s.tanks.map((t) => t.name), values: s.tanks.map((t) => t.ecartValorise) },
+      { type: "hbar", title: documentLabel("Sorties réelles par pompe (L)"), labels: s.pumps.map((p) => p.name), values: s.pumps.map((p) => p.net) },
+    ],
+  });
 }
 
 export async function exportNetworkXlsx(n: NetworkClosing) {
@@ -147,7 +160,20 @@ export async function exportNetworkXlsx(n: NetworkClosing) {
   ws.addRow([]);
   bold(ws.addRow(documentLabels(SIGNATAIRES)));
   ws.columns.forEach((c, i) => { c.width = i < 2 ? 26 : 16; c.numFmt = "#,##0.00"; });
-  await download(wb, `Bilan_controle_stations_${n.prevControl}_au_${n.control}.xlsx`);
+  const top = [...n.stations].sort((a, b) => b.sales.montant - a.sales.montant).slice(0, 15);
+  const gaps = n.stations.map((s) => ({ name: s.name, v: s.tanks.reduce((t, x) => t + x.ecartValorise, 0) })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 15);
+  await download(wb, `Bilan_controle_stations_${n.prevControl}_au_${n.control}.xlsx`, {
+    title: documentLabel("BILAN CTRL"), auto: false,
+    kpis: [{ label: documentLabel("Montant"), value: sum("montant") }, { label: documentLabel("Vente réelle"), value: sum("venteReelle") },
+      { label: documentLabel("Versement banque"), value: sum("versementBanque") }, { label: documentLabel("Écart"), value: sum("ecart") }],
+    charts: [
+      { type: "hbar", title: documentLabel("Ventes par station"), labels: top.map((s) => s.name), values: top.map((s) => s.sales.montant) },
+      { type: "hbar", title: documentLabel("Écart valorisé par station"), labels: gaps.map((g) => g.name), values: gaps.map((g) => g.v) },
+      { type: "bar", title: documentLabel("Stock théorique et jauge par produit (L)"), labels: documentLabels(["SUPER", "GASOIL"]),
+        series: [{ name: documentLabel("SF théorique"), values: [tot.super.theorique, tot.gasoil.theorique] }, { name: documentLabel("Jauge contrôle"), values: [tot.super.jauge, tot.gasoil.jauge] }] },
+      { type: "hbar", title: documentLabel("Écart de versement par station"), labels: n.stations.map((s) => s.name).slice(0, 15), values: n.stations.map((s) => s.sales.ecart).slice(0, 15) },
+    ],
+  });
 }
 
 /* ---------------- PDF ---------------- */

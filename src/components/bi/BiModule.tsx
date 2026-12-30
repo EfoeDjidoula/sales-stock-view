@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel } from "@/lib/documentLanguage";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
@@ -88,24 +89,45 @@ export function BiModule() {
     if (!view) return;
     const wb = new ExcelJS.Workbook();
     const k = wb.addWorksheet(t("Synthèse"));
+    k.addRow([documentLabel("Indicateur"), documentLabel("Valeur")]).font = { bold: true };
     k.addRow([t("Période"), `${start} → ${e}`]);
     Object.entries(view.k).forEach(([key, v]) => k.addRow([key, v ?? ""]));
     const s = wb.addWorksheet(t("Stations"));
-    s.addRow([documentLabel("Station"), documentLabel("Pays"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Rotation"), documentLabel("Ruptures"), documentLabel("Écart valeur"), documentLabel("Disponibilité %"), documentLabel("Conformité"), "Performance"]);
+    s.addRow([documentLabel("Station"), documentLabel("Pays"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Rotation"), documentLabel("Ruptures"), documentLabel("Écart valeur"), documentLabel("Disponibilité %"), documentLabel("Conformité"), "Performance"]).font = { bold: true };
     view.rows.forEach(({ s: st, k: x, perf }) => s.addRow([st.name, cname(st.country_id), x.volume, x.amount, x.margin ?? "", x.stock, x.rotation ?? "", x.ruptures, x.varianceValue, x.availability, x.compliance ?? "", perf]));
     const c = wb.addWorksheet(t("Pays"));
-    c.addRow([documentLabel("Pays"), documentLabel("Stations"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Créances")]);
+    c.addRow([documentLabel("Pays"), documentLabel("Stations"), "Volume (L)", documentLabel("CA"), documentLabel("Marge"), "Stock (L)", documentLabel("Créances")]).font = { bold: true };
     view.countryRows.forEach(({ cid, k: x }) => c.addRow([cname(cid), x.stations, x.volume, x.amount, x.margin ?? "", x.stock, x.receivables]));
     const tr = wb.addWorksheet(t("Tendance"));
-    tr.addRow(["Date", "Volume (L)", documentLabel("CA")]);
+    tr.addRow(["Date", "Volume (L)", documentLabel("CA")]).font = { bold: true };
     view.trend.forEach((r) => tr.addRow([r.key, r.volume, r.amount]));
     const ch = wb.addWorksheet(t("Canaux"));
-    ch.addRow([documentLabel("Canal"), documentLabel("Montant")]);
+    ch.addRow([documentLabel("Canal"), documentLabel("Montant")]).font = { bold: true };
     view.channels.forEach((r) => ch.addRow([documentLabel(CHANNEL_LABELS[r.channel]), r.amount]));
     const b = wb.addWorksheet("B2B");
-    b.addRow([documentLabel("Client"), "Litres", documentLabel("Créance"), documentLabel("En retard")]);
+    b.addRow([documentLabel("Client"), "Litres", documentLabel("Créance"), documentLabel("En retard")]).font = { bold: true };
     view.clients.forEach((r) => b.addRow([r.c.name, r.vol, r.k.receivables, r.k.overdue]));
-    const buf = await wb.xlsx.writeBuffer();
+    [k, s, c, tr, ch, b].forEach((w) => w.columns.forEach((col) => { col.width = 20; }));
+    const topStations = view.rows.slice(0, 12);
+    const buf = await styledBuffer(wb, {
+      title: documentLabel("Tableau de bord BI"), subtitle: `${start} → ${e}`, auto: false,
+      kpis: [
+        { label: documentLabel("Volume vendu"), value: view.k.volume, unit: "L" }, { label: documentLabel("Chiffre d'affaires"), value: view.k.amount },
+        { label: documentLabel("Marge brute"), value: view.k.margin ?? "—" }, { label: documentLabel("Stock disponible"), value: view.k.stock, unit: "L" },
+        { label: documentLabel("Créances B2B"), value: view.k.receivables }, { label: documentLabel("Écarts réconciliés"), value: view.k.varianceValue },
+        { label: documentLabel("Ruptures / critiques"), value: `${view.k.ruptures} / ${view.k.critical}` }, { label: documentLabel("Stations"), value: view.k.stations },
+      ],
+      charts: [
+        { type: "line", title: documentLabel("Évolution du chiffre d'affaires"), labels: view.trend.map((r) => r.key.slice(5).split("-").reverse().join("/")), series: [{ name: documentLabel("CA"), values: view.trend.map((r) => r.amount) }] },
+        { type: "line", title: documentLabel("Évolution du volume vendu (L)"), labels: view.trend.map((r) => r.key.slice(5).split("-").reverse().join("/")), series: [{ name: "Volume (L)", values: view.trend.map((r) => r.volume) }] },
+        { type: "hbar", title: documentLabel("Chiffre d'affaires par station"), labels: topStations.map((r) => r.s.name), values: topStations.map((r) => r.k.amount) },
+        { type: "donut", title: documentLabel("Ventes par canal"), labels: view.channels.map((r) => documentLabel(CHANNEL_LABELS[r.channel])), values: view.channels.map((r) => r.amount) },
+        { type: "bar", title: documentLabel("Stock et volume vendu par pays (L)"), labels: view.countryRows.map((r) => cname(r.cid)),
+          series: [{ name: "Volume (L)", values: view.countryRows.map((r) => r.k.volume) }, { name: "Stock (L)", values: view.countryRows.map((r) => r.k.stock) }] },
+        { type: "hbar", title: documentLabel("Créances B2B par client"), labels: [...view.clients].sort((x, y) => y.k.receivables - x.k.receivables).slice(0, 12).map((r) => r.c.name),
+          values: [...view.clients].sort((x, y) => y.k.receivables - x.k.receivables).slice(0, 12).map((r) => r.k.receivables) },
+      ],
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     a.download = `BI_${start}_${e}.xlsx`; a.click();

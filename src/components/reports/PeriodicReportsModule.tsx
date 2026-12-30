@@ -1,3 +1,4 @@
+import { styledBuffer } from "@/lib/excelStyle";
 import { documentLocale, documentLabel, documentLabels, documentTemplate } from "@/lib/documentLanguage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ExcelJS from "exceljs";
@@ -54,7 +55,7 @@ async function toXlsx(r: Report, sub: string) {
   r.rows.forEach((x) => ws.addRow(x));
   ws.columns.forEach((c) => (c.width = 20));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
+  a.href = URL.createObjectURL(new Blob([await styledBuffer(wb, { title: r.title, subtitle: sub })]));
   a.download = `${r.title.replace(/\s+/g, "_")}.xlsx`;
   a.click();
 }
