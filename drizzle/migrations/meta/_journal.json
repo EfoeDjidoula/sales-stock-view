@@ -1345,6 +1345,13 @@
       "when": 1798632791658,
       "tag": "0191_fiscal_close_delivery_note_warning",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1798633059554,
+      "tag": "0192_fiscal_dossier_pump_and_tank_names",
+      "breakpoints": true
     }
   ]
 }

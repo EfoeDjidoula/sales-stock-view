@@ -47,10 +47,10 @@ export async function exportClosingDossier(d: ClosingDossier, ctx: { company: st
   const prod = (r: Row) => ctx.products[String(r.product_id)] ?? String(r.product_type ?? "");
   sheet(wb, L("Stocks fin d'année"), ["Lieu", "Cuve", "Produit", "Stock théorique de fin (L)"],
     d.data.stocks.map((r) => [r.station ?? L(r.location_type === "depot" ? "Dépôt" : "Station"), r.tank ?? "", prod(r), num(r.theoretical_end)]));
-  sheet(wb, L("Index de reprise"), ["Station", "Produit", "Date du dernier index", "Index d'arrivée = index de départ suivant"],
-    d.data.meter_readings.map((r) => [r.station, L(String(r.product_type ?? "")), day(r.entry_date), num(r.next_start_reading)]));
-  sheet(wb, L("Jauges de reprise"), ["Station", "Produit", "Date", "Jauge physique (L)", "Stock théorique (L)"],
-    d.data.tank_readings.map((r) => [r.station, L(String(r.product_type ?? "")), day(r.entry_date), num(r.physical_end), num(r.theoretical_end)]));
+  sheet(wb, L("Index de reprise"), ["Station", "Pompe", "Produit", "Date du dernier index", "Index d'arrivée = index de départ suivant"],
+    d.data.meter_readings.map((r) => [r.station, r.pump ?? "", L(String(r.product_type ?? "")), day(r.entry_date), num(r.next_start_reading)]));
+  sheet(wb, L("Jauges de reprise"), ["Station", "Cuve", "Produit", "Date", "Jauge physique (L)", "Stock théorique (L)"],
+    d.data.tank_readings.map((r) => [r.station, r.tank ?? "", L(String(r.product_type ?? "")), day(r.entry_date), num(r.physical_end), num(r.theoretical_end)]));
   sheet(wb, L("Saisies non validées"), ["Station", "Date", "Statut"],
     d.data.pending_entries.map((r) => [r.station, day(r.entry_date), r.status]));
   sheet(wb, L("Transports en cours"), ["Référence", "Statut", "Quantité chargée (L)", "Départ prévu"],

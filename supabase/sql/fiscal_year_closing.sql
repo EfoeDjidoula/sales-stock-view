@@ -116,11 +116,11 @@ BEGIN
       WHERE m.tenant_id=_tenant AND m.country_id=_country AND m.status='validated' AND (m.movement_date AT TIME ZONE tz)::date<=d1
       GROUP BY m.location_type,m.station_id,m.depot_id,m.tank_id,m.product_id) b),'[]'::jsonb),
     'meter_readings',coalesce((SELECT jsonb_agg(to_jsonb(b)) FROM (
-      SELECT DISTINCT ON (p.pump_id) p.pump_id,p.tank_id,p.station_id,s.name AS station,p.product_type,p.entry_date,p.index_arrivee AS next_start_reading
+      SELECT DISTINCT ON (p.pump_id) p.pump_id,p.tank_id,p.station_id,s.name AS station,(SELECT pu.name FROM pumps pu WHERE pu.id=p.pump_id) AS pump,p.product_type,p.entry_date,p.index_arrivee AS next_start_reading
       FROM pump_index_entries p JOIN index_entries e ON e.id=p.entry_id JOIN stations s ON s.id=p.station_id
       WHERE p.tenant_id=_tenant AND p.country_id=_country AND p.entry_date<=d1 AND e.status='valide' ORDER BY p.pump_id,p.entry_date DESC,p.id DESC) b),'[]'::jsonb),
     'tank_readings',coalesce((SELECT jsonb_agg(to_jsonb(b)) FROM (
-      SELECT DISTINCT ON (r.tank_id) r.tank_id,r.station_id,s.name AS station,r.product_type,r.entry_date,r.jauge AS physical_end,r.stock_cloture AS theoretical_end
+      SELECT DISTINCT ON (r.tank_id) r.tank_id,r.station_id,s.name AS station,(SELECT tk.name FROM tanks tk WHERE tk.id=r.tank_id) AS tank,r.product_type,r.entry_date,r.jauge AS physical_end,r.stock_cloture AS theoretical_end
       FROM index_tank_readings r JOIN index_entries e ON e.id=r.entry_id JOIN stations s ON s.id=r.station_id
       WHERE r.tenant_id=_tenant AND r.country_id=_country AND r.entry_date<=d1 AND e.status='valide' ORDER BY r.tank_id,r.entry_date DESC,r.id DESC) b),'[]'::jsonb),
     'pending_entries',coalesce((SELECT jsonb_agg(jsonb_build_object('id',e.id,'station',s.name,'entry_date',e.entry_date,'status',e.status)) FROM index_entries e JOIN stations s ON s.id=e.station_id WHERE e.tenant_id=_tenant AND e.country_id=_country AND e.entry_date BETWEEN d0 AND d1 AND e.status<>'valide'),'[]'::jsonb),
