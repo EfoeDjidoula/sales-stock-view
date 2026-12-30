@@ -153,7 +153,7 @@ BEGIN PERFORM public.rbac_require_permission('transport.confirm_site');
   -- Automatic closure once every site is checked in; manual "deliver" stays available as fallback.
   SELECT count(*) INTO pending FROM public.logistics_trip_loads t WHERE t.trip_id = _trip
     AND (NOT EXISTS (SELECT 1 FROM public.logistics_load_deliveries x WHERE x.load_id = t.id)
-      OR (t.destination_type = 'station' AND EXISTS (SELECT 1 FROM public.logistics_discharge_reversals r WHERE r.load_id=t.id)
+      OR (t.destination_type = 'station' AND EXISTS (SELECT 1 FROM public.logistics_discharge_reversals rv WHERE rv.load_id=t.id)
         AND NOT EXISTS (SELECT 1 FROM public.logistics_discharges d WHERE d.load_id=t.id)));
   IF pending = 0 THEN
     BEGIN

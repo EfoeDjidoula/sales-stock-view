@@ -1310,6 +1310,20 @@
       "when": 1798129149725,
       "tag": "0186_verify_final_station_reopening_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798632492352,
+      "tag": "0187_fix_site_checkin_reversal_alias",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1798632524996,
+      "tag": "0188_verify_site_checkin_after_alias_fix",
+      "breakpoints": true
     }
   ]
 }
