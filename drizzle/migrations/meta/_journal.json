@@ -1352,6 +1352,13 @@
       "when": 1798633059554,
       "tag": "0192_fiscal_dossier_pump_and_tank_names",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1798633282925,
+      "tag": "0193_closure_year_lock_per_country",
+      "breakpoints": true
     }
   ]
 }
