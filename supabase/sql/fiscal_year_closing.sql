@@ -227,3 +227,12 @@ CREATE TRIGGER zz_fiscal_closed BEFORE INSERT OR UPDATE OR DELETE ON public.stoc
 CREATE TRIGGER zz_fiscal_closed BEFORE INSERT OR UPDATE OR DELETE ON public.daily_closures FOR EACH ROW EXECUTE FUNCTION public.check_fiscal_year_open();
 CREATE TRIGGER zz_fiscal_closed BEFORE INSERT OR UPDATE OR DELETE ON public.account_closings FOR EACH ROW EXECUTE FUNCTION public.check_fiscal_year_open();
 CREATE TRIGGER zz_fiscal_closed BEFORE INSERT OR UPDATE OR DELETE ON public.logistics_discharges FOR EACH ROW EXECUTE FUNCTION public.check_fiscal_year_open();
+
+-- Year status only (no checklist or closing data) for every user of the scope, e.g. the daily entry banner.
+CREATE OR REPLACE FUNCTION public.fiscal_year_statuses(_tenant uuid,_country uuid)
+RETURNS TABLE(year integer,status text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+  SELECT f.year,f.status FROM fiscal_years f
+  WHERE f.tenant_id=_tenant AND f.country_id=_country AND auth.uid() IS NOT NULL AND can_access_tenant_country(auth.uid(),_tenant,_country);
+$$;
+REVOKE ALL ON FUNCTION public.fiscal_year_statuses(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.fiscal_year_statuses(uuid,uuid) TO authenticated,service_role;

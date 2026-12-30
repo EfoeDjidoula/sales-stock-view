@@ -2822,7 +2822,9 @@ export type Database = {
       }
       fiscal_years: {
         Row: {
+          checklist: NonNullable<Json>
           closed_at: string | null
+          closing_snapshot: Json | null
           country_id: string | null
           created_at: string
           created_by: string
@@ -2835,7 +2837,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          checklist?: NonNullable<Json>
           closed_at?: string | null
+          closing_snapshot?: Json | null
           country_id?: string | null
           created_at?: string
           created_by: string
@@ -2847,7 +2851,9 @@ export type Database = {
           year: number
         }
         Update: {
+          checklist?: NonNullable<Json>
           closed_at?: string | null
+          closing_snapshot?: Json | null
           country_id?: string | null
           created_at?: string
           created_by?: string
@@ -10839,6 +10845,53 @@ export type Database = {
       edge_rate_limit_hit: {
         Args: { _bucket: string; _limit: number }
         Returns: boolean
+      }
+      fiscal_assert_writable_internal: {
+        Args: {
+          _country: string
+          _date: string
+          _decision?: boolean
+          _tenant: string
+        }
+        Returns: undefined
+      }
+      fiscal_year_action: {
+        Args: {
+          _action: string
+          _checklist?: Json
+          _country: string
+          _id: string
+          _reason?: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      fiscal_year_checklist: {
+        Args: { _country: string; _id: string; _tenant: string }
+        Returns: Json
+      }
+      fiscal_year_counts_internal: {
+        Args: { _country: string; _tenant: string; _year: number }
+        Returns: Json
+      }
+      fiscal_year_dossier: {
+        Args: { _country: string; _id: string; _tenant: string }
+        Returns: Json
+      }
+      fiscal_year_dossier_internal: {
+        Args: { _country: string; _tenant: string; _year: number }
+        Returns: Json
+      }
+      fiscal_year_ready_internal: {
+        Args: { _checklist: Json; _summary: Json }
+        Returns: undefined
+      }
+      fiscal_year_statuses: {
+        Args: { _country: string; _tenant: string }
+        Returns: {
+          status: string
+          year: number
+        }[]
       }
       fraud_alert_action: {
         Args: { _action: string; _comment: string; _id: string }

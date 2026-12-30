@@ -8,7 +8,7 @@ import { z } from "zod";
 import { HelpButton } from "@/components/help/HelpDrawer";
 import { formatNumber } from "@/data/stationsData";
 import { useStations, useSaveIndexEntry, type PumpEntryInput } from "@/hooks/useIndexEntries";
-import { useFiscalYears } from "@/hooks/useFiscalYears";
+import { useFiscalYearStatuses } from "@/hooks/useFiscalYears";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -159,7 +159,7 @@ const IndexEntry = () => {
   const { t } = useLanguage();
   const { isModuleEnabled, isLoading: modulesLoading } = useModules();
   const { data: dbStations, isLoading: stationsLoading } = useStations();
-  const { fiscalYears, isLoading: fiscalYearsLoading } = useFiscalYears();
+  const { fiscalYears, isLoading: fiscalYearsLoading } = useFiscalYearStatuses();
   const { user } = useAuth();
   const license = useLicenseState();
   const [selectedStation, setSelectedStation] = useState<{ id: string; name: string; location: string } | null>(null);

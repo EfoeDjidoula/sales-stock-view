@@ -1324,6 +1324,27 @@
       "when": 1798632524996,
       "tag": "0188_verify_site_checkin_after_alias_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1798632681404,
+      "tag": "0189_fiscal_year_closing_checklist",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1798632692816,
+      "tag": "0190_verify_fiscal_year_closing",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1798632791658,
+      "tag": "0191_fiscal_close_delivery_note_warning",
+      "breakpoints": true
     }
   ]
 }

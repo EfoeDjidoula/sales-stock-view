@@ -4,5 +4,4 @@
 - Google Search Console : connexion et vérification du site en attente d'autorisation.
 - Aperçus sociaux distincts : limite des aperçus sans exécution JavaScript ; nécessitent SSR pour une correction complète.
 
-- Clôture annuelle : checklist A/B/C bloquante et D–G informatifs, confirmations conservées et liens de correction.
-- Exercices : isolation société/pays, clôture et réouverture serveur, dossier Excel et tests.
+- Clôture 2026 : à lancer par l'utilisateur après le 31/12, une fois les points bloquants soldés.
