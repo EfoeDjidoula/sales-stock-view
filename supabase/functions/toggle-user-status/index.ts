@@ -81,6 +81,18 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    // Multi-company account: its status applies to every attached company, so only the platform admin changes it.
+    if (!platformAdmin) {
+      const { count, error: mErr } = await supabaseAdmin
+        .from("user_tenant_memberships").select("id", { count: "exact", head: true }).eq("user_id", user_id);
+      if (mErr || count) {
+        return new Response(
+          JSON.stringify({ error: "Compte rattaché à plusieurs sociétés : seul le super administrateur peut l'activer ou le désactiver" }),
+          { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+    }
+
     // Prevent admin from deactivating themselves
     if (user_id === caller.id && !is_active) {
       return new Response(

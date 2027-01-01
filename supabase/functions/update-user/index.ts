@@ -41,6 +41,18 @@ const handler = async (req: Request): Promise<Response> => {
       return json({ email: data.user?.email ?? "" });
     }
 
+    // Multi-company account: its sign-in address opens every attached company, so only the platform admin changes it.
+    if (email && !platformAdmin) {
+      const { count, error: mErr } = await admin.from("user_tenant_memberships").select("id", { count: "exact", head: true }).eq("user_id", user_id);
+      if (mErr) return json({ error: "Vérification du rattachement impossible" }, 500);
+      if (count) {
+        const { data: current } = await admin.auth.admin.getUserById(user_id);
+        if ((current.user?.email ?? "").toLowerCase() !== email) {
+          return json({ error: "Compte rattaché à plusieurs sociétés : seul le super administrateur peut modifier son adresse email" }, 403);
+        }
+      }
+    }
+
     const authUpdate: Record<string, unknown> = {};
     if (email) { authUpdate.email = email; authUpdate.email_confirm = true; }
     if (full_name !== undefined) authUpdate.user_metadata = { full_name };
