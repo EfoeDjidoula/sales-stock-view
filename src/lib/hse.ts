@@ -1,5 +1,11 @@
 export const FIRE_DRILL_MAX_DAYS = 180;
 export const COMPLIANCE_ALERT_THRESHOLD = 65;
+/** Délai maximal (jours) de la première échéance d'une action corrective sans le droit hse.manage — même barème que hse_nc_max_days côté serveur. */
+export const NC_MAX_DELAY_DAYS: Record<string, number> = { critical: 7, major: 15, minor: 30 };
+export const ncMaxDueDate = (severity: string | undefined, from: Date = new Date()): string => {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + (NC_MAX_DELAY_DAYS[severity ?? ""] ?? NC_MAX_DELAY_DAYS.minor));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export type ScoreFactor = { key: string; label: string; weight: number; value: number; detail: string };
 export type ComplianceInput = {

@@ -11024,6 +11024,7 @@ export type Database = {
         }
         Returns: string
       }
+      hse_nc_max_days: { Args: { _severity: string }; Returns: number }
       index_entry_sales_value: {
         Args: {
           _country: string

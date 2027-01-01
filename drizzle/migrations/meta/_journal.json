@@ -1415,6 +1415,20 @@
       "when": 1798821680874,
       "tag": "0201_verify_user_tenant_memberships",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1798823699212,
+      "tag": "0202_claim_links_suspended_rights_hse_initial_deadline",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1798823711966,
+      "tag": "0203_verify_claim_links_suspended_rights",
+      "breakpoints": true
     }
   ]
 }

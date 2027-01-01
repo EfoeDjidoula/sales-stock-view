@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { complianceScore, scoreTone, COMPLIANCE_ALERT_THRESHOLD } from "@/lib/hse";
+import { complianceScore, scoreTone, COMPLIANCE_ALERT_THRESHOLD, ncMaxDueDate } from "@/lib/hse";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -199,9 +199,12 @@ const HseModule = () => {
   // Postponing or clearing an existing deadline is refused by the server without hse.manage.
   const origDue: string | null = dlg?.type === "nc" && f.id ? ((d.hse_nonconformities ?? []).find((n) => n.id === f.id)?.due_on ?? null) : null;
   const dueLocked = !!origDue && !canManageAgents;
+  // A new corrective action gets a first deadline bounded by its severity unless the user manages HSE (server-enforced).
+  const firstDueMax = dlg?.type === "nc" && !f.id && !canManageAgents ? ncMaxDueDate(f.severity) : undefined;
   const dueInput = (
     <div className="space-y-1"><Label>Échéance</Label>
-      <Input type="date" max={dueLocked ? origDue ?? undefined : undefined} value={f.due_on ?? ""} onChange={(e) => setF("due_on", e.target.value)} />
+      <Input type="date" max={dueLocked ? origDue ?? undefined : firstDueMax} value={f.due_on ?? ""} onChange={(e) => setF("due_on", e.target.value)} />
+      {firstDueMax && <p className="text-xs text-muted-foreground">Délai maximal selon la gravité ; au-delà, l'échéance est fixée par le responsable HSE.</p>}
       {dueLocked && <p className="text-xs text-muted-foreground">Le report d'une échéance est réservé au responsable HSE.</p>}</div>
   );
   const fileInput = (

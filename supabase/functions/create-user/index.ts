@@ -54,6 +54,16 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    // Un compte suspendu ne crée plus de compte, même avec une session émise avant la suspension.
+    const { data: callerState, error: callerStateError } = await supabaseAdmin
+      .from("profiles").select("is_active").eq("user_id", caller.id).maybeSingle();
+    if (callerStateError || !callerState || callerState.is_active === false) {
+      return new Response(
+        JSON.stringify({ error: "Compte désactivé" }),
+        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     const { data: mayCreate, error: permissionError } = await supabaseAdmin.rpc("has_permission", {
       _user_id: caller.id, _permission_code: "users.create",
     });

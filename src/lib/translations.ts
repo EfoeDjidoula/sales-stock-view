@@ -1,6 +1,7 @@
 /** French is the source language. Keep domain data (names, references, IDs) untranslated. */
 export const translations: Record<string, string> = {
   "Pilotage & Direction": "Steering & management",
+  "Délai maximal selon la gravité ; au-delà, l'échéance est fixée par le responsable HSE.": "Maximum delay depends on severity; a later deadline is set by the HSE manager.",
   "Exploitation & Stations": "Operations & stations",
   "Stocks & Logistique": "Stock & logistics",
   "Audit, Contrôle & Finance": "Audit, control & finance",
