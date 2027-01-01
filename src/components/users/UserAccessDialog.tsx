@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { UserWorkspacesSection } from "@/components/users/UserWorkspacesSection";
 
 interface Props {
   open: boolean;
@@ -189,6 +190,8 @@ export const UserAccessDialog = ({ open, onOpenChange, targetUser, onToggleActiv
             </div>
             <Switch checked={isActive} onCheckedChange={setIsActive} />
           </div>
+
+          {targetUser && <UserWorkspacesSection userId={targetUser.id} enabled={open} />}
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>

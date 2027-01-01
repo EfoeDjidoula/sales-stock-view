@@ -9937,6 +9937,64 @@ export type Database = {
         }
         Relationships: []
       }
+      user_tenant_memberships: {
+        Row: {
+          country_ids: string[]
+          created_at: string
+          created_by: string | null
+          default_country_id: string | null
+          id: string
+          is_home: boolean
+          role_id: string | null
+          station_ids: string[]
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          default_country_id?: string | null
+          id?: string
+          is_home?: boolean
+          role_id?: string | null
+          station_ids?: string[]
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          country_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          default_country_id?: string | null
+          id?: string
+          is_home?: boolean
+          role_id?: string | null
+          station_ids?: string[]
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_tenant_memberships_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_tenant_memberships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_allowed_hosts: {
         Row: {
           created_at: string
@@ -11114,6 +11172,17 @@ export type Database = {
           vehicle_id: string
         }[]
       }
+      my_workspaces: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          is_current: boolean
+          is_home: boolean
+          name: string
+          tenant_id: string
+          trade_name: string
+        }[]
+      }
       perequation_build_tier_zones: {
         Args: {
           _country: string
@@ -11347,6 +11416,20 @@ export type Database = {
       }
       tenant_write_allowed: { Args: { _tenant_id: string }; Returns: boolean }
       unregister_push_device: { Args: { _token: string }; Returns: undefined }
+      user_workspaces: {
+        Args: { _user: string }
+        Returns: {
+          country_ids: string[]
+          country_names: string[]
+          is_current: boolean
+          is_home: boolean
+          role_id: string
+          role_name: string
+          station_ids: string[]
+          tenant_id: string
+          tenant_name: string
+        }[]
+      }
       validate_index_entry: {
         Args: { _comment?: string; _id: string }
         Returns: Json
@@ -11447,6 +11530,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      workspace_apply_internal: {
+        Args: { _tenant: string; _user: string }
+        Returns: undefined
+      }
+      workspace_attach_user: {
+        Args: {
+          _countries: string[]
+          _role: string
+          _stations?: string[]
+          _tenant: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      workspace_detach_user: {
+        Args: { _tenant: string; _user: string }
+        Returns: undefined
+      }
+      workspace_snapshot_internal: {
+        Args: { _user: string }
+        Returns: undefined
+      }
+      workspace_switch: { Args: { _tenant: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "manager" | "operator"

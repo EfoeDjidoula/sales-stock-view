@@ -32,6 +32,15 @@ export interface Tenant {
   powered_by_label?: string | null;
 }
 
+export interface Workspace {
+  tenant_id: string;
+  name: string;
+  trade_name: string | null;
+  code: string;
+  is_home: boolean;
+  is_current: boolean;
+}
+
 const STORAGE_KEY = "lumatek.selectedTenantId";
 
 interface TenantContextType {
@@ -41,6 +50,10 @@ interface TenantContextType {
   homeTenantId: string | null;
   isLoading: boolean;
   canSwitchTenant: boolean;
+  /** Sociétés rattachées au compte (vide pour un compte mono-société). */
+  workspaces: Workspace[];
+  /** Bascule serveur vers une autre société rattachée, puis recharge l'application. */
+  switchWorkspace: (id: string) => Promise<void>;
   setTenantId: (id: string) => void;
   refetchTenants: () => void;
 }
@@ -90,6 +103,25 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     },
     enabled: !!user?.id,
   });
+
+  // Sociétés rattachées au compte : les droits ne sont actifs que dans une seule à la fois (bascule côté serveur).
+  const workspacesQuery = useQuery({
+    queryKey: ["my-workspaces", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_workspaces");
+      if (error) throw error;
+      return (data || []) as Workspace[];
+    },
+    enabled: !!user?.id,
+  });
+
+  const switchWorkspace = async (id: string) => {
+    const { error } = await supabase.rpc("workspace_switch", { _tenant: id });
+    if (error) throw error;
+    window.localStorage.setItem(STORAGE_KEY, id);
+    // Rechargement complet : aucune donnée de la société précédente ne reste en mémoire.
+    window.location.assign(`${window.location.pathname}?tenant=${id}`);
+  };
 
   const homeTenantId = profileQuery.data ?? null;
   const tenants = useMemo(() => tenantsQuery.data ?? [], [tenantsQuery.data]);
@@ -142,6 +174,8 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     homeTenantId,
     isLoading: profileQuery.isLoading || tenantsQuery.isLoading,
     canSwitchTenant: tenants.length > 1,
+    workspaces: workspacesQuery.data ?? [],
+    switchWorkspace,
     setTenantId,
     refetchTenants: () => {
       tenantsQuery.refetch();
